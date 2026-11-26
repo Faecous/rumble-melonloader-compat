@@ -1,0 +1,4 @@
+# Keep the files from the published kits byte-identical on Windows and Unix.
+* -text
+*.bundle binary
+*.png binary

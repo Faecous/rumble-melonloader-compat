@@ -1,0 +1,7 @@
+*.zip
+*.dll
+*.pdb
+bin/
+obj/
+TestProfiles/
+.vs/

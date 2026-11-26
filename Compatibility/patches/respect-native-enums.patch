@@ -1,0 +1,50 @@
+diff --git a/Il2CppInterop.Runtime/Injection/EnumInjector.cs b/Il2CppInterop.Runtime/Injection/EnumInjector.cs
+index 4dd71e1..7a0fa8d 100644
+--- a/Il2CppInterop.Runtime/Injection/EnumInjector.cs
++++ b/Il2CppInterop.Runtime/Injection/EnumInjector.cs
+@@ -16,6 +16,15 @@ namespace Il2CppInterop.Runtime.Injection;
+ 
+ public static unsafe class EnumInjector
+ {
++    internal static bool DisabledByConfiguration =>
++        System.AppContext.TryGetSwitch("Il2CppInterop.DisableEnumInjection", out var disabled) && disabled;
++
++    private static void EnsureEnumInjectionEnabled()
++    {
++        if (DisabledByConfiguration)
++            throw new System.NotSupportedException("This loader profile disables native enum injection. Existing Unity enum values remain available.");
++    }
++
+     // fieldInfo : defaultValueBlob
+     private static readonly ConcurrentDictionary<IntPtr, IntPtr> s_DefaultValueOverrides = new();
+ 
+@@ -33,6 +42,7 @@ public static unsafe class EnumInjector
+ 
+     public static void InjectEnumValues(Type type, Dictionary<string, object> valuesToAdd)
+     {
++        EnsureEnumInjectionEnabled();
+         if (type == null)
+             throw new ArgumentException("Type argument cannot be null");
+         if (!type.IsEnum)
+@@ -184,6 +194,7 @@ public static unsafe class EnumInjector
+ 
+     public static void RegisterEnumInIl2Cpp(Type type, bool logSuccess = true)
+     {
++        EnsureEnumInjectionEnabled();
+         if (type == null)
+             throw new ArgumentException("Type argument cannot be null");
+ 
+diff --git a/Il2CppInterop.Runtime/Injection/InjectorHelpers.cs b/Il2CppInterop.Runtime/Injection/InjectorHelpers.cs
+index 9418c06..62f52fe 100644
+--- a/Il2CppInterop.Runtime/Injection/InjectorHelpers.cs
++++ b/Il2CppInterop.Runtime/Injection/InjectorHelpers.cs
+@@ -76,7 +76,8 @@ namespace Il2CppInterop.Runtime.Injection
+             else
+                 GenericMethodGetMethodHook.ApplyHook();
+             GetTypeInfoFromTypeDefinitionIndexHook.ApplyHook();
+-            GetFieldDefaultValueHook.ApplyHook();
++            if (!EnumInjector.DisabledByConfiguration)
++                GetFieldDefaultValueHook.ApplyHook();
+             ClassInit ??= FindClassInit();
+             FromIl2CppTypeHook.ApplyHook();
+             FromNameHook.ApplyHook();
