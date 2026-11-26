@@ -1,7 +1,7 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param(
-    [string]$GameRoot = 'F:/Steam/steamapps/common/RUMBLE',
+    [Alias('GameRoot')][Parameter(Mandatory)][string]$BinaryRoot,
     [Parameter(Mandatory)][string]$InteropSource,
     [Parameter(Mandatory)][string]$UniverseSource,
     [Parameter(Mandatory)][string]$Cpp2ILSource,
@@ -13,7 +13,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.1-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.2-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))
@@ -42,23 +42,23 @@ function Write-SourceArchive([string]$Tree,[string]$Commit,[string]$Name,[string
 }
 
 $payloadFiles = [ordered]@{
-    'MelonLoader/net6/Il2CppInterop.Common.dll'='CD9F943EC991747BC8812833A636038B22A5EAA23CBA7EACDE289F1DD0947595'
-    'MelonLoader/net6/Il2CppInterop.Runtime.dll'='8C88E739A5DA428A70DB3C33EF025B783C29C141DECA55A0BEB17B37AD8874C8'
-    'MelonLoader/net6/Il2CppInterop.HarmonySupport.dll'='3C772306CB7B016B97D0D2EB574127B3848EF7A395B275B91587AA841BA59EA3'
-    'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll'='C24789A9B086E44BF1115BEEFDF05265F488E129D4A0438D1E597DB6DF240C89'
+    'MelonLoader/net6/Il2CppInterop.Common.dll'='AFCF3F33C51893A870AC6D6C9C99CC89D736301F5B5971C2F5BC7DC2A396149E'
+    'MelonLoader/net6/Il2CppInterop.Runtime.dll'='E2809E3D9E29B8D6C59BD9C91CA50487BA64B2F416635CD485C85AED96C5FBB2'
+    'MelonLoader/net6/Il2CppInterop.HarmonySupport.dll'='F4CDF454EBF299E2B45B02DE86FBC70BE43D1C97791603DD294AA6D20BF9BB61'
+    'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll'='54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883'
 }
 foreach ($rel in $payloadFiles.Keys) {
-    Copy-Pinned (Join-Path $GameRoot $rel) ('payload/' + [IO.Path]::GetFileName($rel)) $payloadFiles[$rel]
+    Copy-Pinned (Join-Path $BinaryRoot $rel) ('payload/' + [IO.Path]::GetFileName($rel)) $payloadFiles[$rel]
 }
 if (!$DownloadReader) {
     Copy-Pinned "$DownloadCache/Cpp2IL-upstream-win-x64.zip" 'payload/Cpp2IL-upstream-win-x64.zip' 'C7568016465827312C20979B6B004EAED8742CE14EA0E03878A4DEEA66B9F1EA'
 }
 Copy-Pinned "$DownloadCache/upstream-plugin.nupkg" 'payload/upstream-plugin.nupkg' 'F059DFE7BA308E1EC99D82E2D93252CADA95CF0B2ACAACE3C0FCECF83656E000'
-Copy-Pinned "$DownloadCache/community-6000.6.patch" 'Compatibility/patches/il2cppinterop-unity-6000.6.patch' '870E55E7090465EFD95CEEEC6326CEA9FE1C090B8FEFB11CD97537D438EAAB0B'
+Copy-Pinned "$PSScriptRoot/patches/il2cppinterop-unity-6000.6.patch" 'Compatibility/patches/il2cppinterop-unity-6000.6.patch' '870E55E7090465EFD95CEEEC6326CEA9FE1C090B8FEFB11CD97537D438EAAB0B'
 foreach ($name in @('Start RUMBLE Test.cmd','Start-RumbleTest.ps1','SOURCES.md','README.md')) { Copy-Item -LiteralPath "$PSScriptRoot/TestKit/$name" -Destination $kit }
-foreach ($name in @('New-Rumble06Profile.ps1','Install-Rumble06Profile.ps1','Test-RumbleUpdate.ps1')) { Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$kit/Compatibility" }
+foreach ($name in @('Build-RumbleLibraries.ps1','New-Rumble06Profile.ps1','Install-Rumble06Profile.ps1')) { Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$kit/Compatibility" }
 foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
-Copy-Item -LiteralPath "$PSScriptRoot/../docs/ThirdPartyChanges.md" -Destination "$kit/docs"
+foreach ($name in @('ThirdPartyChanges.md','Installation.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
 
 Write-SourceArchive $InteropSource '81a6f78c8b653e0da4a3420ac4cd00819e8b6292' 'Il2CppInterop-patched' @(
     'Il2CppInterop.Common','Il2CppInterop.Runtime','Il2CppInterop.HarmonySupport','Directory.Build.props','global.json','logo','README.md','LICENSE'

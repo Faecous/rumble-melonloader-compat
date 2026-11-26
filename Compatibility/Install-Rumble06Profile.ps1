@@ -4,6 +4,7 @@ param(
     [string]$GameRoot = 'F:/Steam/steamapps/common/RUMBLE',
     [Parameter(Mandatory,ParameterSetName='Install')][string]$ProfileRoot,
     [Parameter(ParameterSetName='Install')][string]$DummyDirectory,
+    [Parameter(ParameterSetName='Install')][switch]$IncludeUniverseLib,
     [Parameter(Mandatory,ParameterSetName='Restore')][string]$RestoreBackup
 )
 
@@ -108,7 +109,11 @@ if ($options.runtimeOptions.configProperties.'Il2CppInterop.DisableEnumInjection
 $backup = Join-Path $env:LOCALAPPDATA ('RumbleModding/Backups/steam06-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0,8))
 [void][IO.Directory]::CreateDirectory($backup)
 $sources = @{}
-foreach ($rel in $fixed) { $sources[$rel] = (Get-Item -LiteralPath (Join-Path $ProfileRoot $rel)).FullName }
+$useUniverseLib = $IncludeUniverseLib -or (Test-Path -LiteralPath (Join-Path $GameRoot 'Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll'))
+foreach ($rel in $fixed) {
+    if ($rel -eq 'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll' -and !$useUniverseLib) { continue }
+    $sources[$rel] = (Get-Item -LiteralPath (Join-Path $ProfileRoot $rel)).FullName
+}
 # Merge the two settings files with the user's own options.
 $destCfg = Get-Content -LiteralPath (Get-Destination "$generator/Config.cfg")
 foreach ($key in @('GameAssemblyHash','OldFiles','UnityVersion','DeobfuscationRegex')) {

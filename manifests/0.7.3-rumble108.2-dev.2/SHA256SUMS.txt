@@ -1,0 +1,2 @@
+9136ee07d3b6345b3d7bdffeef5136cfefd6db79671161a625cee33db0dc9dd5  RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.2-win-x64-small.zip
+527356d1a8a3031b81d1307825b3a7c3cd653c8a09ade6f742608368c1a633c8  RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.2-win-x64.zip

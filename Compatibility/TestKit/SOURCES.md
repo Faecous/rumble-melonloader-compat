@@ -1,6 +1,6 @@
 # Source, credits and build inputs
 
-The four patched DLLs in `payload/` are the binaries tested in the Gym. `SHA256SUMS.txt` identifies the contents of the kit. The [maintainer change log](docs/ThirdPartyChanges.md) records original and tested binaries, the symptoms each change addressed, and remaining limitations.
+The public DLLs in `payload/` use anonymous compiler source paths. All 3,352 compiled method bodies match the instructions in the original Gym test build. `SHA256SUMS.txt` identifies the exact contents of this kit. [Maintainer change log](docs/ThirdPartyChanges.md)
 
 | Component | Provenance |
 | --- | --- |
@@ -10,15 +10,16 @@ The four patched DLLs in `payload/` are the binaries tested in the Gym. `SHA256S
 | Cpp2IL and StrippedCodeRegSupport | Original reader archive from run 1743 at `b5ad444b82267cb1e4b88b8b373c008105bdea52` and matching author's NuGet package `2022.1.0-development.1743`. Both editions bundle the plugin. The small edition retrieves the reader from the pinned CI artifact. The larger edition bundles the identical upstream archive. [Reader source](https://github.com/SamboyCoding/Cpp2IL/tree/b5ad444b82267cb1e4b88b8b373c008105bdea52) · [Official CI run](https://github.com/SamboyCoding/Cpp2IL/actions/runs/34694167702) · [Plugin feed](https://nuget.samboy.dev/v3/index.json) |
 | Binding generator and reference assemblies | First setup downloads the official Il2CppInterop.CLI 1.5.3 NuGet package, TerraFX.Interop.Windows 10.0.22621.2 and the MelonLoader Unity 6000.6.6 reference archive. The included script pins their SHA-256 values and runs the published generator through the .NET 6 host. [Il2CppInterop.CLI](https://www.nuget.org/packages/Il2CppInterop.CLI/1.5.3) · [TerraFX](https://www.nuget.org/packages/TerraFX.Interop.Windows/10.0.22621.2) · [Unity references](https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/tag/6000.6.6) |
 
-The upstream notices and license texts are under `licenses/`. The project containing itsRevela's patch also includes its own license. Packaging and local fixes are dated 2026-11-26.
+The upstream notices and license texts are under `licenses/`. The runtime changes were tested on 2026-11-26. The public rebuild is dated 2026-11-27.
 
 ## Rebuilding the modified libraries
 
-From the extracted kit, the following command retrieves the pinned upstream trees including their build-time reference libraries, applies the patches and builds the sources. Install Git, a .NET SDK and the diagnostic mods listed in the main README for this developer path. Use a new output directory and an initialized stock MelonLoader 0.7.3 installation. The source archives under `source/` allow inspection of the actual modified code without a checkout. Use the upstream repositories for their external binary references.
+From the extracted kit, use Git, PowerShell and a .NET SDK. The command fetches the pinned sources and build references, applies the patches and builds the four managed DLLs. The release used .NET SDK `9.0.318` on Windows x64. A copy of RUMBLE is optional for this build step.
 
 ```powershell
 $out = Join-Path $env:TEMP ('RumbleSourceBuild-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-.\Compatibility\New-Rumble06Profile.ps1 -GameRoot 'D:\SteamLibrary\steamapps\common\RUMBLE' -OutputDirectory $out
+.\Compatibility\Build-RumbleLibraries.ps1 -OutputDirectory $out
+Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-For an individual build, use `dotnet build Il2CppInterop.HarmonySupport/Il2CppInterop.HarmonySupport.csproj -c Release -p:VersionPrefix=1.5.3 -p:VersionSuffix=rumble108.2` in the patched Interop tree, or `dotnet build src/UniverseLib.csproj -c Release_IL2CPP_Interop_ML` in the patched UniverseLib tree. A different build directory can change whole-file hashes.
+The compiler maps source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Each DLL had the same SHA-256 in two separate build directories. Compare your results with the `payload/` entries in the tag's [published checksum lists](https://github.com/Faecous/rumble-melonloader-compat/tree/v0.7.3-rumble108.2-dev.2/manifests/0.7.3-rumble108.2-dev.2).

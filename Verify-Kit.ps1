@@ -11,6 +11,9 @@ if ($archiveFile.Name -notmatch '^RUMBLE-MelonLoader-(?<tag>[0-9A-Za-z.\-]+?)-wi
 }
 $tag = $Matches.tag
 $edition = if ($Matches.small) { 'small' } else { 'bundled' }
+$launcherText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Compatibility/TestKit/Start-RumbleTest.ps1'))
+$checkedOutVersion = [regex]::Match($launcherText,"(?m)^\x24package = '([^']+)'").Groups[1].Value
+if ($tag -cne $checkedOutVersion) { throw "To compare this ZIP to its published source, check out tag v$tag and run its verifier." }
 $receiptDir = Join-Path $PSScriptRoot "manifests/$tag"
 
 function Read-Manifest([string]$Path) {

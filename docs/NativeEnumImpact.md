@@ -1,0 +1,7 @@
+# Which mods use native enum injection?
+
+We found no direct calls from RUMBLE mods to either disabled method, `EnumInjector.RegisterEnumInIl2Cpp` or `EnumInjector.InjectEnumValues`. This check covers the latest listed version of all 265 packages in the RUMBLE Thunderstore feed on November 27, 2026, including 131 deprecated packages, and 85 additional versions pinned by their dependencies. [RUMBLE package feed](https://thunderstore.io/c/rumble/api/v1/package/) · [Exact archive versions and SHA-256 hashes](../manifests/thunderstore-2026-11-27.txt)
+
+The archives contained 1,634 managed binary entries, or 789 distinct binaries by SHA-256. We searched for the injector type and method names in metadata and string literals, then used Mono.Cecil to read matching call sites without executing the mods. Only the runtime shipped with MelonLoader contained calls. Its generic overloads call their own non-generic implementations. A separate test assembly confirmed the check detects direct calls, generic calls and a method name stored as a string literal.
+
+The public DLLs for InteractiveTutorials were checked. One encrypted archive inside its user data could not be inspected. Dynamically constructed method names and code loaded from elsewhere can escape static inspection. Other compatibility issues in RUMBLE 0.6 require separate testing. [InteractiveTutorials package](https://thunderstore.io/c/rumble/p/oreotroll/InteractiveTutorials/) · [Exact opt-out patch](../Compatibility/patches/respect-native-enums.patch)

@@ -4,11 +4,12 @@ param(
     [string]$GameRoot,
     [string]$ProfileHome,
     [string]$DownloadCache = (Join-Path $env:LOCALAPPDATA 'RumbleModding/Downloads'),
-    [switch]$PrepareOnly
+    [switch]$PrepareOnly,
+    [switch]$IncludeUniverseLib
 )
 
 $ErrorActionPreference = 'Stop'
-$package = '0.7.3-rumble108.2-dev.1'
+$package = '0.7.3-rumble108.2-dev.2'
 $nativeHash = '01BA7079928AC1593732A17015E7B8E5B6B9A8194182E10546C78A727E9F8DA4AEEE7A6F1A9A8889923024D4CCC1171DD4D59961555C3FA96CE8FBF79776220B'
 $metadataHash = '0D892E808489A5646B02096013A678466755DFFEE5C56C40C2289CFE39A87274'
 $steam = Get-ItemProperty -LiteralPath 'HKCU:/Software/Valve/Steam' -ErrorAction SilentlyContinue
@@ -76,13 +77,21 @@ try {
         $out = Join-Path $ProfileHome $run
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         Write-Host "Preparing a separate RUMBLE profile. Build logs are in $out\build"
-        & (Join-Path $PSScriptRoot 'Compatibility/New-Rumble06Profile.ps1') -GameRoot $GameRoot -OutputDirectory $out -BinaryPayload (Join-Path $PSScriptRoot 'payload') -DownloadCache $DownloadCache
+        & (Join-Path $PSScriptRoot 'Compatibility/New-Rumble06Profile.ps1') -GameRoot $GameRoot -OutputDirectory $out -BinaryPayload (Join-Path $PSScriptRoot 'payload') -DownloadCache $DownloadCache -IncludeUniverseLib:$IncludeUniverseLib
         $profileDir = Join-Path $out 'profile'
         $receipt = Get-Content -Raw -LiteralPath (Join-Path $profileDir 'generation.json') | ConvertFrom-Json
         if ($receipt.generatedFiles -ne 183 -or $receipt.gameAssemblySHA512 -ne $nativeHash) { throw 'Profile generation produced unexpected output.' }
         $temp = "$pointer.$([guid]::NewGuid()).tmp"
         [IO.File]::WriteAllText($temp,$run)
         [IO.File]::Move($temp,$pointer)
+    }
+    # An Explorer DLL may have been added to this test profile after the initial setup.
+    $universeName = 'UniverseLib.ML.IL2CPP.Interop.dll'
+    $universeDest = Join-Path "$profileDir/UserLibs" $universeName
+    if (($IncludeUniverseLib -or (Test-Path -LiteralPath "$profileDir/Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll")) -and !(Test-Path -LiteralPath $universeDest)) {
+        $supplied = Join-Path "$PSScriptRoot/payload" $universeName
+        if ((Get-FileHash -LiteralPath $supplied).Hash -ne '54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883') { throw 'UniverseLib differs from the release hash.' }
+        [IO.File]::Copy($supplied,$universeDest)
     }
     Write-Host "Test profile: $profileDir"
     Write-Host "Test mods go in: $profileDir\Mods"

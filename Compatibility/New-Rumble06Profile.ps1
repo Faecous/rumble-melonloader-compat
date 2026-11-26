@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [string]$DownloadCache = (Join-Path $env:LOCALAPPDATA 'RumbleModding/Downloads'),
     [switch]$BuildReaderFromSource,
-    [string]$BinaryPayload
+    [string]$BinaryPayload,
+    [switch]$IncludeUniverseLib
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,7 +39,6 @@ $generator = Join-Path $loader $genRel
 $cpp = Join-Path $generator 'Cpp2IL'
 $bindings = Join-Path $loader 'Il2CppAssemblies'
 $unity = Join-Path $generator 'UnityDependencies'
-$patches = Join-Path $PSScriptRoot 'patches'
 $DownloadCache = [IO.Path]::GetFullPath($DownloadCache)
 foreach ($dir in @($work,$loader,$generator,$bindings,$unity,$cpp,"$cpp/Plugins",$DownloadCache,
         "$profileDir/Mods","$profileDir/UserLibs","$profileDir/UserData","$profileDir/Plugins")) { [void][IO.Directory]::CreateDirectory($dir) }
@@ -81,7 +81,7 @@ function Copy-Required([string]$From,[string]$To) {
 
 $native = Join-Path $GameRoot 'GameAssembly.dll'
 $nativeHash = (Get-FileHash -Algorithm SHA512 -LiteralPath $native).Hash
-Write-Host 'Preparing the isolated loader and diagnostic mods'
+Write-Host 'Preparing the isolated loader'
 foreach ($name in @('net6','net35','net472','Documentation')) {
     if (Test-Path -LiteralPath "$sourceLoader/$name") { Copy-Item -LiteralPath "$sourceLoader/$name" -Destination $loader -Recurse }
 }
@@ -90,12 +90,13 @@ foreach ($part in Get-ChildItem -LiteralPath "$sourceLoader/Dependencies") {
 }
 foreach ($file in Get-ChildItem -LiteralPath "$sourceLoader/$genRel" -File) { Copy-Required $file.FullName "$generator/$($file.Name)" }
 if (Test-Path -LiteralPath "$sourceLoader/$genRel/Il2CppInterop") { Copy-Item -LiteralPath "$sourceLoader/$genRel/Il2CppInterop" -Destination $generator -Recurse }
-$modHashes = @{}
-foreach ($name in @('RumbleProbe.dll','UnityExplorer.ML.IL2CPP.CoreCLR.dll')) {
-    if ($BinaryPayload -and !(Test-Path -LiteralPath "$GameRoot/Mods/$name")) { continue }
-    Copy-Required "$GameRoot/Mods/$name" "$profileDir/Mods/$name"
-    $modHashes[$name] = (Get-FileHash -LiteralPath "$profileDir/Mods/$name").Hash
+$explorer = 'UnityExplorer.ML.IL2CPP.CoreCLR.dll'
+$explorerHash = $null
+if (Test-Path -LiteralPath "$GameRoot/Mods/$explorer") {
+    Copy-Required "$GameRoot/Mods/$explorer" "$profileDir/Mods/$explorer"
+    $explorerHash = (Get-FileHash -LiteralPath "$profileDir/Mods/$explorer").Hash
 }
+$useUniverseLib = $IncludeUniverseLib -or $null -ne $explorerHash
 if (!$BinaryPayload -and (Test-Path -LiteralPath "$GameRoot/UserData/Loader.cfg")) { Copy-Required "$GameRoot/UserData/Loader.cfg" "$profileDir/UserData/Loader.cfg" }
 
 $pluginVersion = '2022.1.0-development.1743'
@@ -133,14 +134,15 @@ foreach ($name in @('Il2CppRUMBLE.Runtime.dll','Il2Cppmscorlib.dll','UnityEngine
 Copy-Required "$cli/Il2CppInterop.Generator.dll" "$loader/net6/Il2CppInterop.Generator.dll"
 if ($BinaryPayload) {
     $binaries = [ordered]@{
-        'Il2CppInterop.Common.dll'='CD9F943EC991747BC8812833A636038B22A5EAA23CBA7EACDE289F1DD0947595'
-        'Il2CppInterop.HarmonySupport.dll'='3C772306CB7B016B97D0D2EB574127B3848EF7A395B275B91587AA841BA59EA3'
-        'Il2CppInterop.Runtime.dll'='8C88E739A5DA428A70DB3C33EF025B783C29C141DECA55A0BEB17B37AD8874C8'
-        'UniverseLib.ML.IL2CPP.Interop.dll'='C24789A9B086E44BF1115BEEFDF05265F488E129D4A0438D1E597DB6DF240C89'
+        'Il2CppInterop.Common.dll'='AFCF3F33C51893A870AC6D6C9C99CC89D736301F5B5971C2F5BC7DC2A396149E'
+        'Il2CppInterop.HarmonySupport.dll'='F4CDF454EBF299E2B45B02DE86FBC70BE43D1C97791603DD294AA6D20BF9BB61'
+        'Il2CppInterop.Runtime.dll'='E2809E3D9E29B8D6C59BD9C91CA50487BA64B2F416635CD485C85AED96C5FBB2'
+        'UniverseLib.ML.IL2CPP.Interop.dll'='54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883'
     }
     foreach ($name in $binaries.Keys) {
         $file = Join-Path $BinaryPayload $name
         if ((Get-FileHash -LiteralPath $file).Hash -ne $binaries[$name]) { throw "Tested binary digest differs for $name" }
+        if ($name -like 'UniverseLib.*' -and !$useUniverseLib) { continue }
         $target = if ($name -like 'UniverseLib.*') { "$profileDir/UserLibs/$name" } else { "$loader/net6/$name" }
         Copy-Required $file $target
     }
@@ -148,22 +150,12 @@ if ($BinaryPayload) {
     $zip = [IO.Compression.ZipFile]::OpenRead($terraZip)
     try { [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry('lib/net6.0/TerraFX.Interop.Windows.dll'),"$loader/net6/TerraFX.Interop.Windows.dll",$true) } finally { $zip.Dispose() }
 } else {
-    $community = Get-PinnedFile 'community-6000.6.patch' 'https://raw.githubusercontent.com/itsRevela/Moon-Sweeper-Mahjong/9693fee5b8c58880b312c48882c21469580a3ea2/patches/il2cppinterop-unity-6000.6.patch' '870E55E7090465EFD95CEEEC6326CEA9FE1C090B8FEFB11CD97537D438EAAB0B'
-    $interop = Get-Source 'Il2CppInterop' 'https://github.com/BepInEx/Il2CppInterop.git' '81a6f78c8b653e0da4a3420ac4cd00819e8b6292'
-    Invoke-Logged 'apply-community-layouts' git @('-C',$interop,'apply',$community)
-    Invoke-Logged 'apply-enum-opt-out' git @('-C',$interop,'apply',"$patches/respect-native-enums.patch")
-    Invoke-Logged 'build-interop-runtime' dotnet @('build',"$interop/Il2CppInterop.HarmonySupport/Il2CppInterop.HarmonySupport.csproj",'-c','Release','-p:VersionPrefix=1.5.3','-p:VersionSuffix=rumble108.2')
-    foreach ($name in @('Il2CppInterop.Common.dll','Il2CppInterop.HarmonySupport.dll','Il2CppInterop.Runtime.dll')) {
-        Copy-Required "$interop/bin/Il2CppInterop.HarmonySupport/net6.0/$name" "$loader/net6/$name"
+    $libraries = Join-Path $work 'managed'
+    & (Join-Path $PSScriptRoot 'Build-RumbleLibraries.ps1') -OutputDirectory $libraries
+    foreach ($name in @('Il2CppInterop.Common.dll','Il2CppInterop.HarmonySupport.dll','Il2CppInterop.Runtime.dll','TerraFX.Interop.Windows.dll')) {
+        Copy-Required "$libraries/profile/MelonLoader/net6/$name" "$loader/net6/$name"
     }
-    $assets = Get-Content -Raw -LiteralPath "$interop/Il2CppInterop.Runtime/obj/project.assets.json" | ConvertFrom-Json
-    $terra = @($assets.packageFolders.PSObject.Properties.Name | ForEach-Object { Join-Path $_ 'terrafx.interop.windows/10.0.22621.2/lib/net6.0/TerraFX.Interop.Windows.dll' } | Where-Object { [IO.File]::Exists($_) })[0]
-    if (!$terra) { throw 'TerraFX.Interop.Windows 10.0.22621.2 was missing after restore.' }
-    Copy-Required $terra "$loader/net6/TerraFX.Interop.Windows.dll"
-    $universe = Get-Source 'UniverseLib' 'https://github.com/blankochan/UniverseLib-Rumble.git' '9c422939d5863c3b52113dc917c6dc15b63fde40'
-    Invoke-Logged 'apply-public-scene-api' git @('-C',$universe,'apply',"$patches/unity-6000.6-scene-roots.patch")
-    Invoke-Logged 'build-universelib' dotnet @('build',"$universe/src/UniverseLib.csproj",'-c','Release_IL2CPP_Interop_ML')
-    Copy-Required "$universe/Release/UniverseLib.Il2Cpp.Interop/UniverseLib.ML.IL2CPP.Interop.dll" "$profileDir/UserLibs/UniverseLib.ML.IL2CPP.Interop.dll"
+    if ($useUniverseLib) { Copy-Required "$libraries/profile/UserLibs/UniverseLib.ML.IL2CPP.Interop.dll" "$profileDir/UserLibs/UniverseLib.ML.IL2CPP.Interop.dll" }
 }
 
 $runtimeconfig = "$loader/net6/MelonLoader.runtimeconfig.json"
@@ -180,6 +172,6 @@ if ((Get-FileHash -Algorithm SHA512 -LiteralPath $native).Hash -ne $nativeHash) 
 [IO.File]::WriteAllLines("$generator/Config.cfg",[string[]]$config)
 [ordered]@{unity=$engine; metadata=108; gameAssemblySHA512=$nativeHash; readerSHA256=(Get-FileHash -LiteralPath "$cpp/Cpp2IL.exe").Hash
     runtimeDumpSHA256=(Get-FileHash -LiteralPath "$cpp/cpp2il_out/RUMBLE.Runtime.dll").Hash; generatedFiles=$outputs.Count
-    probeSHA256=$modHashes['RumbleProbe.dll']; explorerSHA256=$modHashes['UnityExplorer.ML.IL2CPP.CoreCLR.dll']
+    explorerSHA256=$explorerHash
 } | ConvertTo-Json | Set-Content -LiteralPath "$profileDir/generation.json" -Encoding utf8
 Write-Output "Prepared $($outputs.Count) binding files. Profile: $profileDir"

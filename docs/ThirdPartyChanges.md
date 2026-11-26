@@ -1,8 +1,8 @@
 # Third-party change log
 
-## 2026-11-26 · Steam RUMBLE 0.6 on Windows x64
+## 2026-11-27 · Public Windows test kit
 
-Steam build `26953873` runs Unity `6000.6.6f1 (d20c9ac777da)` with IL2CPP metadata `108`. Our previous working build used Unity `6000.3.0f1`. The test used MelonLoader `0.7.3`, RumbleProbe `0.1.0` from Supercopia, and the RUMBLE fork of UnityExplorer `4.13.1`. The Steam launch reached the Gym with the normal mod set. [RUMBLE release notes](https://steamcommunity.com/games/890550/announcements/detail/714545101887505045)
+Steam RUMBLE `0.6`, build `26953873`, runs Unity `6000.6.6f1` with IL2CPP metadata `108`. The kit uses official MelonLoader `0.7.3`. [Game release notes](https://steamcommunity.com/games/890550/announcements/detail/714545101887505045)
 
 | Project | Failure observed | Exact local change |
 | --- | --- | --- |
@@ -12,34 +12,21 @@ Steam build `26953873` runs Unity `6000.6.6f1 (d20c9ac777da)` with IL2CPP metada
 | MelonLoader | The reader, generator and runtime reached different failure points. In a separate issue, MelonLoader reports the game's application version as `UNKNOWN`. | Kept the stock loader core and bootstrap. In `net6/MelonLoader.runtimeconfig.json` enabled the enum opt-out described above. Updated its managed dependencies and generated cache. The loader's package selection strings still describe its bundled reader. The actual installed reader identifies itself as development.1743. |
 | UniverseLib, supplied by the RUMBLE UnityExplorer fork | The Explorer initialization callback threw `NotImplementedException` during scene root enumeration at the implicit `EntityId` conversion. Subsequent frames repeated `UnityExplorer.UI.UIManager.Update()`. | On Unity `6000.6.*` in the IL2CPP interop build, enumerate loaded scenes through public `Scene.GetRootGameObjects()` and read `Scene.rootCount`. Unloaded scenes return an empty list/count. Rebuilt `UniverseLib.ML.IL2CPP.Interop.dll` from revision `9c42293`, keeping assembly identity `1.6.1.0`. An isolated trial of the existing ICall bypass preference still reproduced the failure. We restored that trial setting. [UniverseLib fork](https://github.com/blankochan/UniverseLib-Rumble/tree/9c422939d5863c3b52113dc917c6dc15b63fde40) · [Exact patch](../Compatibility/patches/unity-6000.6-scene-roots.patch) |
 
-### Evidence for Supercopia and the Explorer maintainers
+### What changed in the public build
 
-- The installed **original Probe DLL** logged SHA-256 `4A6B2DC5113E36457A5D8C5CD38D1C581A65AF898AC93DA058CE416C6B8BEF9B`. The **original UnityExplorer DLL** logged `C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E`. The source change for Explorer lives in its UniverseLib dependency. [UnityExplorer fork revision](https://github.com/blankochan/UnityExplorer-Rumble/tree/90126c3112e2df569c0eec4a408a93f8f7d30b31)
-- In the isolated profile, Probe found the calibration object `Loader T pose`, read `activeInHierarchy=true`, found both children and returned camera handles. The patched Explorer completed initialization with zero occurrences of the former initialization and update exceptions.
-- On the normal Steam launch, LoaderSkipper used the saved T-pose. Probe reported `Gym` (build index 1), found the active `MatchConsole` with 13 children, read its `Il2CppRUMBLE.Environment.Matchmaking.MatchmakeConsole` component and read `Headset.enabled=true` on the camera. Both Explorer UI roots existed in the Gym. The private Park helper reported that the Gym Park Board was ready. The player also confirmed seeing the spawn area. Match play, two-player behavior and direct interaction with the Explorer overlay still need tests.
-- Under the live `Player Controller(Clone)/VR` hierarchy, 69 complete samples over two minutes showed changes in both the headset and controller transforms. This identifies the live rig separately from the tutorial ghosts. It does not measure tracking accuracy or verify buttons.
-- A debug resolver miss for `Il2CppSystem.Private.CoreLib` preceded successful registration of `MelonLoader.Support.SM_Component`. In this Interop source, `ClassInjector.RewriteType` first tries an assembly-qualified lookup derived from the .NET type, then searches loaded assemblies for the wrapper type. These bindings contain `Il2Cppmscorlib.dll`. The screenshot is consistent with that fallback. Probe continued answering afterwards.
-- Separate issues in the normal run include Flight Convenience's explicit `0.5.1.8` guard, Volleyball's assembly type enumeration failing on duplicate `DebuggerProxy` types in the generated MathematicsModule, and a `Transform child out of bounds` error from RumbleModdingAPI's Gym starter-guide button lookup. Unity's player log also repeated input, hand presence, scaling and voice exceptions. The cause of those player exceptions has not been established. The wrist menu was already broken before this update.
+Kit `0.7.3-rumble108.2-dev.2` rebuilds the same library sources with anonymous debug paths. Two independent builds on Windows x64 with .NET SDK `9.0.318` produced identical SHA-256 values for all four DLLs. The 225 embedded compiler documents use `/_/Il2CppInterop` or `/_/UniverseLib`. All 3,352 managed method bodies matched the IL instructions from the private pilot, and all 3,875 method signatures matched.
 
-### Reproduction and rollback checks
+The kit contains the runtime libraries, the public UniverseLib patch and the upstream reader plugin. It generates the game bindings on the recipient’s PC. The only game mod the launcher can copy is an already-installed copy of the public RUMBLE UnityExplorer DLL. The kit installs UniverseLib when that mod is present or the tester explicitly requests it with `-IncludeUniverseLib`.
 
-The [profile builder](../Compatibility/New-Rumble06Profile.ps1) ran again in a fresh directory on the same PC with fresh downloads and source checkouts. It generated 183 files. Ten compiled method bodies in `EnumInjector`, `InjectorHelpers.Setup` and `Il2CppProvider` matched the managed instructions in the live build. Whole-file hashes can vary with each build. On a separate test directory, the [installer](../Compatibility/Install-Rumble06Profile.ps1) verified all 422 files it changed, detected a deliberate independent edit before rollback, and then restored all ten original files byte-for-byte. That directory held the inputs for the installation test, including custom user data. The running Steam installation provided the live Gym test.
+### Public library SHA-256
 
-The two local source patches and upstream inputs are available for maintainer review. The downloadable Cpp2IL artifact route was exercised. The optional source-build fallback for an expired artifact, a trial on another PC and multiplayer remain open. The full [mod compatibility check](../Compatibility/Test-RumbleUpdate.ps1) produced four successful builds out of six and passed all four offline suites. It also reproduced Flight Convenience's missing hold callback and Volleyball's missing compile reference to `UnityEngine.MathematicsModule`.
+| DLL | Public build |
+| --- | --- |
+| `Il2CppInterop.Common.dll` | `AFCF3F33C51893A870AC6D6C9C99CC89D736301F5B5971C2F5BC7DC2A396149E` |
+| `Il2CppInterop.Runtime.dll` | `E2809E3D9E29B8D6C59BD9C91CA50487BA64B2F416635CD485C85AED96C5FBB2` |
+| `Il2CppInterop.HarmonySupport.dll` | `F4CDF454EBF299E2B45B02DE86FBC70BE43D1C97791603DD294AA6D20BF9BB61` |
+| `UniverseLib.ML.IL2CPP.Interop.dll` | `54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883` |
 
-### Binary fingerprints
+The public build reached the Gym with the four DLLs above loaded from the test profile. The active matchmaking console had 13 children. A second launch used UnityExplorer 4.13.1, local saved calibration from LoaderSkipper and a test-only scene logger that recorded `Scene 1 Gym`. Explorer initialized in both runs. Its earlier scene-root and per-frame exceptions did not recur. Explorer still logged reflection warnings for some types it could not cache. Multiplayer and Linux remain untested.
 
-The private Windows test kit is versioned `0.7.3-rumble108.2-dev.1`. Both editions carry the four exact locally built DLLs in the table, the patched library sources, upstream notices and patches. The smaller edition downloads the reader and the larger edition includes its original archive. The tester runs an isolated profile using their own stock MelonLoader 0.7.3 bootstrap and game files. The published NuGet CLI runs on the .NET 6 runtime and generates the game bindings locally. On the original PC a fresh stock loader directory, without diagnostic mods or an existing generator cache, produced all 183 binding files using Windows PowerShell 5.1.
-
-These SHA-256 values identify the exact tested files. Local source builds can produce different digests on another machine. The installer saves before/after hashes for every file it changes in its rollback receipt.
-
-| File | Original local install | Tested file |
-| --- | --- | --- |
-| Cpp2IL.exe | `663FB432433B4371FD1EE0EBC321A8FFF2A9AAC5AC4230C843F9E03DDEE4E04C` | `AB1951A094CED84741914070B24077640F1BD38551ABC3CF0A53BA0C6AAB3775` |
-| Cpp2IL.Plugin.StrippedCodeRegSupport.dll | `2CC4F8C66541F18B4DAED5410149EE7859C3190454D30BDA5CCD0895D2989EE6` | `2239F15CC82E5AEE545E10B71A924A11B3825E45E6625211F434636A161476D7` |
-| Il2CppInterop.Common.dll | `AFA35EB0822336A17D00071EC49E4E2ECAFF6F3861E1AE73E4F0963C88610B3E` | `CD9F943EC991747BC8812833A636038B22A5EAA23CBA7EACDE289F1DD0947595` |
-| Il2CppInterop.Generator.dll | `84DE44214ABF234A419A991F0B9DC91E2E39FCEB2CC0A4136A79FA369777FF23` | `95364BF2686F50D114784E482A0E78C472F6A649D07EA31A075328B2B756899D` |
-| Il2CppInterop.HarmonySupport.dll | `F64C53D389FC76A910FFAB86F7AC6D27E437B0C7C0C60918565A5D9F34F8AD06` | `3C772306CB7B016B97D0D2EB574127B3848EF7A395B275B91587AA841BA59EA3` |
-| Il2CppInterop.Runtime.dll | `3878CE0BA0C60385F76F2BA37E07AD0EE3649D019703AEC8695DB3402ABEEDD7` | `8C88E739A5DA428A70DB3C33EF025B783C29C141DECA55A0BEB17B37AD8874C8` |
-| TerraFX.Interop.Windows.dll | Absent | `6E3DD6E4CDBBC4A9439EAD4F6A49A25911379680C6342562132C3E6B6192969B` |
-| UniverseLib.ML.IL2CPP.Interop.dll | `039DEBED2E60EF308D47F36FAF88C37AE0D03AC8176A7FA5E6711D1B72CC59F2` | `C24789A9B086E44BF1115BEEFDF05265F488E129D4A0438D1E597DB6DF240C89` |
+The `v0.7.3-rumble108.2-dev.1` tag records source and hashes for the earlier private ZIPs. The public release attachments are `dev.2`. [Source build](../Compatibility/Build-RumbleLibraries.ps1) · [Isolated and normal installation](Installation.md)
