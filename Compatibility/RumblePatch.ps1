@@ -3,7 +3,8 @@
 param(
     [string]$GameRoot,
     [string]$DownloadCache = (Join-Path $env:LOCALAPPDATA 'RumbleModding/Downloads'),
-    [switch]$IncludeUniverseLib
+    [switch]$IncludeUniverseLib,
+    [switch]$Proton
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,10 +39,19 @@ if (!(Test-Path -LiteralPath $gameExe)) { throw "RUMBLE.exe was not found in $Ga
 if (!(Test-Path -LiteralPath $core) -or (Get-Item -LiteralPath $core).VersionInfo.FileVersion -ne '0.7.3.0') {
     throw 'Install official MelonLoader 0.7.3 x64 in this game folder first. See README.md.'
 }
-$bootstrap = @(Get-ChildItem -LiteralPath $GameRoot -File -Filter '*.dll' | Where-Object {
-    $_.VersionInfo.FileDescription -eq 'MelonLoader.Bootstrap' -and $_.VersionInfo.FileVersion -eq '0.7.3.0'
-})
-if (!$bootstrap.Count) { throw 'The MelonLoader 0.7.3 Windows bootstrap is missing beside RUMBLE.exe. See README.md.' }
+if ($Proton) {
+    # Wine can report its own version.dll resources for the official proxy on disk.
+    $proxy = Join-Path $GameRoot 'version.dll'
+    if (!(Test-Path -LiteralPath $proxy -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $proxy).Hash -ne '0CE7A4E530C7F83F172A2C44AED45EEDB3BDCF06B83760F143A0FBA6885FA929') {
+        throw 'RUMBLE needs version.dll from the official Windows x64 MelonLoader 0.7.3 ZIP beside RUMBLE.exe.'
+    }
+} else {
+    $bootstrap = @(Get-ChildItem -LiteralPath $GameRoot -File -Filter '*.dll' | Where-Object {
+        $_.VersionInfo.FileDescription -eq 'MelonLoader.Bootstrap' -and $_.VersionInfo.FileVersion -eq '0.7.3.0'
+    })
+    if (!$bootstrap.Count) { throw 'The MelonLoader 0.7.3 Windows bootstrap is missing beside RUMBLE.exe. See README.md.' }
+}
 if (Get-Process RUMBLE -ErrorAction SilentlyContinue | Where-Object Path -eq $gameExe) { throw 'Close RUMBLE and run the installer again.' }
 $dotnet = Join-Path $env:ProgramW6432 'dotnet/dotnet.exe'
 if (!(Test-Path -LiteralPath $dotnet)) { $dotnet = (Get-Command dotnet.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }

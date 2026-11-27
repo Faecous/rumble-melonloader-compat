@@ -1,5 +1,15 @@
 # Verify or rebuild the public DLLs
 
+## Linux Proton kit
+
+From the Linux release checkout, run `python3 Compatibility/Proton/package.py verify <linux-zip>` to compare the entire ZIP and every file against the release checksums. To rebuild, run `python3 Compatibility/Proton/package.py build <bundled-windows-dev.11-zip> <PowerShell-7.2.24-win-fxdependent.zip>`. The packager verifies both upstream archives before extracting them and derives the dependency download list from the Windows installer. [Microsoft's runner](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Linux release checksums](../manifests/0.7.3-rumble108.2-dev.11-linux.1/)
+
+On Debian 13.8 x86-64 with GE-Proton 11-14, Steam Linux Runtime 4 and Protontricks 1.15.1, the installer generated all 183 filenames present in the Windows dev.11 binding set. Starting the actual RUMBLE player in batch mode loaded the dev.11 MelonLoader core, reused those bindings and registered RMAPI 5.4.2 and UnityExplorer 4.13.1. The log also recorded the repaired Explorer and UniverseLib SHA-256 values. The guest had no headset or OpenXR runtime. The headset, Gym and visible Explorer UI still require a Linux VR playtest.
+
+The rollback test checked all 428 entries against the saved receipt. It recovered the nine original files, removed all 419 additions and preserved an existing user-data file. Rebuilding the kit on Windows and Debian produced byte-identical ZIPs. Run `python3 tests/test_proton_launcher.py` on Linux for the launcher regression tests, including external-library paths, Flatpak argument handling and missing completion receipts.
+
+## Windows kits
+
 Check out `v0.7.3-rumble108.2-dev.11` to verify the public kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
 
 ```powershell

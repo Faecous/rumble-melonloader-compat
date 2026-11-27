@@ -1,5 +1,7 @@
 # RUMBLE 0.6 MelonLoader patch
 
+**Linux with Steam Proton** has a one-time installer on this branch. Extract the Linux ZIP, close RUMBLE and run `bash "Install RUMBLE Patch.sh"`, then use Play in Steam. [Linux setup and rollback](Compatibility/Proton/README.md)
+
 **Install once, then press Play in Steam.** On Windows x64, install MelonLoader 0.7.3 and the .NET 6 x64 runtime, close RUMBLE, extract the ZIP and double-click **Install RUMBLE Patch.cmd**. After it says **Installed**, close the window. Steam uses the game's regular mods, settings and logs. Rollback files are in **backups for rollback** inside RUMBLE. [Download the Windows installer ZIP](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.11/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.11-win-x64.zip) Â· [Installation and rollback](docs/Installation.md)
 
 The installer reads RUMBLE's own files and builds its C# bindings. On later launches the installed loader checks the game DLL, metadata and generated files. Compatible updates and missing bindings trigger a rebuild. This version targets Unity `6000.6.6f1` and IL2CPP metadata `108`.

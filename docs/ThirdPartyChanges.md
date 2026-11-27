@@ -111,3 +111,9 @@ Supercopia's `UECrashFix 1.0.0-dev.1` identified both the Rigidbody flag test an
 | Reverb & Spice's UiF 0.10.2 | The original 0.10.2 DLL reproduced `Assembly UIFramework.dll is not registered in il2cpp` during adapter registration. Explorer still initialized and a separate mod received a frame. The installer identifies this UiF build and points players to the author's 0.10.3 for menu repairs. The same error was absent with patched UiF 0.10.3 in the Gym. |
 
 [Loader selection source](../Compatibility/SteamGenerator/RumbleExplorerSelection.cs) · [Loader entry points](../Compatibility/patches/explorer-selection.patch) · [RMAPI selection](../Compatibility/StartupCompatibility/StartupCompatibility.cs) · [Windows game checks](evidence/dev11-explorer-26953873.json)
+
+## Linux installer for dev.11
+
+Linux uses the same patched MelonLoader, Explorer, UniverseLib and mod adapters as the Windows dev.11 ZIP. Protontricks selects app 890550. The installer runs the shared PowerShell scripts in that prefix using Microsoft's unmodified PowerShell 7.2.24 .NET 6 runner. It records and applies Wine's `version.dll` preference for `RUMBLE.exe` so that Steam Play can load the installed proxy. Its rollback receipt is saved with the original game files. [Linux installer source](../Compatibility/Proton/) · [Microsoft runner and checksums](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [MelonLoader's Proton instructions](https://github.com/LavaGang/MelonWiki/blob/master/docs/gettingstarted.md#linux-launch-instructions)
+
+In the GE-Proton 11-14 test, Windows file-version lookup identified the official MelonLoader proxy as Wine's own `5.1.2600.2180` version.dll. The Linux installer verifies the proxy against the SHA-256 of the official 0.7.3 x64 ZIP member. It gives PowerShell a terminal when output is redirected and reports success after the file transaction and Wine setting are confirmed.
