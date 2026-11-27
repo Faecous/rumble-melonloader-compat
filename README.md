@@ -6,6 +6,6 @@ The installer reads RUMBLE's own files and builds its C# bindings. On later laun
 
 The patch also repairs three optional mods when it finds their official DLLs. UnityExplorer 4.13.1 can browse the persistent scene, UiF 0.10.3 restores screen input and older custom controls, and RumbleModUI 2.1.2 can open its settings window in the Gym. [Steam and Explorer tests](docs/SteamPlay.md) · [Third-party changes](docs/ThirdPartyChanges.md)
 
-On dev.7, Steam regenerated all 183 binding files after one was removed and reused them on the next launch. The generator also restores the Unity style constructor used by TextDisplayMod. Menu tests covered 101 UiF tabs and checked screen input in the Gym and at calibration. [Dev.7 Steam results](docs/evidence/dev7-steam-26953873.json) · [Mod menu results](docs/MenuCompatibility.md)
+On dev.7, Steam regenerated all 183 binding files after one was removed and reused them on the next launch. The generator also restores the Unity style constructor used by TextDisplayMod. Tests covered 259 Thunderstore packages at startup and 101 UiF tabs. [Dev.7 Steam results](docs/evidence/dev7-steam-26953873.json) · [Startup results by mod](docs/ModCompatibility.md) · [UiF menu tests](docs/MenuCompatibility.md)
 
 To verify a kit, check out the matching release tag and run `./Verify-Kit.ps1 <downloaded-zip>`. [Checksums](manifests/) · [Source patches](Compatibility/patches/) · [Rebuild the DLLs](docs/Rebuilding.md)
