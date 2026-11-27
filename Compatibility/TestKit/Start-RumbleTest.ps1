@@ -11,7 +11,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$package = '0.7.3-rumble108.2-dev.5'
+$package = '0.7.3-rumble108.2-dev.6'
 # Source-only developer launcher. KitRoot supplies the released payload and checksum manifest.
 $compat = Split-Path -Parent $PSScriptRoot
 . (Join-Path $compat 'RumbleBindingCache.ps1')
@@ -78,7 +78,7 @@ if (!$ProfileHome) {
     $family = $package -replace '-dev\.\d+$',''
     $ProfileHome = Join-Path $profiles ($family + '-' + $pathKey)
     if (!(Test-Path -LiteralPath (Join-Path $ProfileHome 'active-run.txt'))) {
-        foreach ($version in @('dev.4','dev.3','dev.2')) {
+        foreach ($version in @('dev.5','dev.4','dev.3','dev.2')) {
             $previous = Join-Path $profiles ("$family-$version-" + $pathKey)
             if (Test-Path -LiteralPath (Join-Path $previous 'active-run.txt')) { $ProfileHome = $previous; break }
         }

@@ -23,6 +23,11 @@ public static class StartupCompatibility
         {
             switch (assembly.GetName().Name)
             {
+                case "MoveRestrictor":
+                    InstallKnown(assembly, new Guid("60e29394-95a8-4268-97d2-1ce1a19a9690"),
+                        "E93F22E460543983110C6304F85EE67C7EC740D0BD42C62807821DF34381A522",
+                        "rumble.compatibility.moverestrictor.poses", MoveRestrictorPoses.Install, log, error);
+                    break;
                 case "GrassEnabler":
                     InstallKnown(assembly, new Guid("6c59038c-b6c4-4159-b208-0555886a908c"),
                         "E9464F042E68BAB1725075427FE6B8E50CB58E54FC2B41C2F7C0AD3989AB186B",

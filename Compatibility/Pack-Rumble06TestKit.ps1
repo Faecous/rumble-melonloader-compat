@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.5-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.6-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))
@@ -76,7 +76,7 @@ foreach ($name in @('Install RUMBLE Patch.cmd','SOURCES.md','README.md')) { Copy
 foreach ($name in @('Build-RumbleLibraries.ps1','Build-BindingGenerator.ps1','Build-RumbleExplorer.ps1','Build-SteamGenerator.ps1','Prepare-RumbleBindings.ps1','Install-Rumble06Profile.ps1','RumbleBindingCache.ps1','RumblePatch.ps1','RumbleRollback.ps1','RumbleProviderPatch.ps1')) { Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$kit/Compatibility" }
 [void][IO.Directory]::CreateDirectory("$kit/Compatibility/UiFramework/StockTransform")
 foreach ($name in @('Build-RumbleUiFramework.ps1','Provider.csproj','uif-0.10.3-custom-entries.patch',
-        'make-delta.py','UiF-0.10.3-custom-entries.delta.json','StockTransform/Program.cs','StockTransform/StockTransform.csproj')) {
+        'MenuScreenInput.cs','uif-screen-input-and-numbers.patch','make-delta.py','UiF-0.10.3-compat.delta.json','UiF-dev5-to-dev6.delta.json','StockTransform/Program.cs','StockTransform/StockTransform.csproj')) {
     Copy-Item -LiteralPath "$PSScriptRoot/UiFramework/$name" -Destination "$kit/Compatibility/UiFramework/$name"
 }
 [void][IO.Directory]::CreateDirectory("$kit/Compatibility/ModUI")
@@ -88,10 +88,10 @@ foreach ($name in @('Build-RumbleModUI.ps1','ModUI-2.1.2-screen-overlay.delta.js
 [void][IO.Directory]::CreateDirectory("$kit/Compatibility/StartupCompatibility")
 Get-ChildItem -LiteralPath "$PSScriptRoot/StartupCompatibility" -File | Copy-Item -Destination "$kit/Compatibility/StartupCompatibility"
 foreach ($name in @('Il2CppAssemblyGenerator.csproj','RumbleBindingCache.cs')) { Copy-Item -LiteralPath "$PSScriptRoot/SteamGenerator/$name" -Destination "$kit/Compatibility/SteamGenerator" }
-foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch','unityexplorer-persistent-scene.patch','steam-binding-cache.patch','binding-generator.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
-foreach ($name in @('ThirdPartyChanges.md','Installation.md','SteamPlay.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
+foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch','unityexplorer-persistent-scene.patch','steam-binding-cache.patch','preferences-create-parent.patch','binding-generator.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
+foreach ($name in @('ThirdPartyChanges.md','Installation.md','SteamPlay.md','MenuCompatibility.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
 [void][IO.Directory]::CreateDirectory("$kit/docs/evidence")
-foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json')) {
+foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json','menu-coverage-26953873.csv','menu-actions-26953873.csv')) {
     Copy-Item -LiteralPath "$PSScriptRoot/../docs/evidence/$name" -Destination "$kit/docs/evidence"
 }
 

@@ -27,6 +27,8 @@ Push-Location -LiteralPath $tree
 try {
     git -c core.autocrlf=false apply --no-index --whitespace=error (Join-Path $PSScriptRoot 'patches/steam-binding-cache.patch')
     if ($LASTEXITCODE) { throw 'MelonLoader source patch failed.' }
+    git -c core.autocrlf=false apply --no-index --whitespace=error (Join-Path $PSScriptRoot 'patches/preferences-create-parent.patch')
+    if ($LASTEXITCODE) { throw 'MelonLoader preferences source patch failed.' }
 } finally { Pop-Location }
 $project = Join-Path $tree 'Dependencies/Il2CppAssemblyGenerator'
 foreach ($file in @('Il2CppAssemblyGenerator.csproj','RumbleBindingCache.cs')) {

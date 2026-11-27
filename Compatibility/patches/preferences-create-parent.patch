@@ -1,0 +1,63 @@
+--- a/MelonLoader/Preferences/IO/File.cs
++++ b/MelonLoader/Preferences/IO/File.cs
+@@ -93,6 +93,11 @@
+             if (_waserror || !ShouldSave)
+                 return;
+             
++            var parent = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(FilePath));
++            if (parent != null)
++                System.IO.Directory.CreateDirectory(parent);
++            FileWatcher.AttachAfterDirectoryCreated();
++
+             IsSaving = true;
+             
+             System.IO.File.WriteAllText(FilePath, document.SerializedValue);
+--- a/MelonLoader/Preferences/IO/Watcher.cs
++++ b/MelonLoader/Preferences/IO/Watcher.cs
+@@ -13,9 +13,22 @@
+         private object SyncLock = new();
+         private DateTime LastReadTimeUtc = DateTime.MinValue;
+ 
++        private bool waitingForDirectory;
++
+         internal Watcher(File preffile)
+         {
+             PrefFile = preffile;
++            Attach();
++        }
++
++        internal void AttachAfterDirectoryCreated()
++        {
++            if (waitingForDirectory)
++                Attach();
++        }
++
++        private void Attach()
++        {
+             if (ShouldDisableFileWatcherFunctionality)
+                 return;
+             try
+@@ -30,7 +43,14 @@
+                     return;
+                 }
+ 
+-                FileWatcher = new FileSystemWatcher(Path.GetDirectoryName(preffile.FilePath), Path.GetFileName(preffile.FilePath))
++                var directory = Path.GetDirectoryName(Path.GetFullPath(PrefFile.FilePath));
++                if (!Directory.Exists(directory))
++                {
++                    waitingForDirectory = true;
++                    return;
++                }
++                waitingForDirectory = false;
++                FileWatcher = new FileSystemWatcher(directory, Path.GetFileName(PrefFile.FilePath))
+                 {
+                     NotifyFilter = NotifyFilters.LastAccess | NotifyFilters.LastWrite,
+                     EnableRaisingEvents = true
+@@ -49,6 +69,7 @@
+ 
+         internal void Destroy()
+         {
++            waitingForDirectory = false;
+             if (ShouldDisableFileWatcherFunctionality || (FileWatcher == null))
+                 return;
+             try

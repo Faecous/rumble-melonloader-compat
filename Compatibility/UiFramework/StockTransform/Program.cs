@@ -6,11 +6,11 @@ using dnlib.DotNet.Writer;
 internal static class Program
 {
     private const string StockHash = "9604AA73250154B5A4E8943A7A823E48D315C7C76A175FA31B538A5616085E2C";
-    private const string PatchedHash = "CCFDEBD5B45BD5AED55F35F978CED84FFE2E50F3418836E7767A19068AD78503";
+    private const string PatchedHash = "2D2611EC3B8736E70C21666E481A32DA423E814313FD697A1820E42015E977CE";
 
     // This identifies the tested stock-plus-compatibility image. Regenerated reference
     // assemblies can have different MVIDs while compiling identical compatibility IL.
-    private static readonly Guid PatchedModuleId = new("dd54d291-be68-e306-1625-d1130d0c96eb");
+    private static readonly Guid PatchedModuleId = new("cba5c325-47d0-45f0-8c68-4a96fe635aae");
 
     private static void Main(string[] args)
     {
@@ -74,6 +74,7 @@ internal sealed class CompatibilityImport
     // Preserve the original module. Import only these types and members from the patched source.
     private static readonly string[] AddedTypes =
     {
+        "UIFramework.MenuScreenInput",
         "UIFramework.InputType",
         "UIFramework.Adapters.IChildable",
         "UIFramework.Adapters.PrefEntryAdapter",
@@ -83,6 +84,8 @@ internal sealed class CompatibilityImport
 
     private static readonly Dictionary<string, string[]> UpdatedTypes = new()
     {
+        ["UIFramework.Core"] = new[] { "OnUpdate" },
+        ["UIFramework.Adapters.NumericEntryAdapter"] = new[] { "DisplayData" },
         ["UIFramework.UI"] = new[] { "GetPrefab" },
         ["UIFramework.Models.IHoldSubmodels"] = new[] { "AddSubmodel" },
         ["UIFramework.Models.IEntry"] = new[] { "get_OnUICreated", "set_OnUICreated" },

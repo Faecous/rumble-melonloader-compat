@@ -35,17 +35,18 @@ $explorer = 'Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll'
 $menuRepairs = @{
     'Mods/UIFramework.dll' = @{
         Name = 'UiF 0.10.3'
-        Reason = 'Restoring support for older custom menu controls.'
-        Original = '9604AA73250154B5A4E8943A7A823E48D315C7C76A175FA31B538A5616085E2C'
-        Patched = 'CCFDEBD5B45BD5AED55F35F978CED84FFE2E50F3418836E7767A19068AD78503'
-        Recipe = 'UiFramework/UiF-0.10.3-custom-entries.delta.json'
+        Reason = 'Restoring screen input, custom controls and numeric editing.'
+        Patched = '2D2611EC3B8736E70C21666E481A32DA423E814313FD697A1820E42015E977CE'
+        Inputs = @{
+            '9604AA73250154B5A4E8943A7A823E48D315C7C76A175FA31B538A5616085E2C' = 'UiFramework/UiF-0.10.3-compat.delta.json'
+            'CCFDEBD5B45BD5AED55F35F978CED84FFE2E50F3418836E7767A19068AD78503' = 'UiFramework/UiF-dev5-to-dev6.delta.json'
+        }
     }
     'Mods/ModUI.dll' = @{
         Name = 'RumbleModUI 2.1.2'
         Reason = 'Restoring the settings window and pointer input in the Gym.'
-        Original = 'A331CEA6049D190C92CA6717536347F95BAF125B9D34D671798EEE6B06D3D01B'
         Patched = '4C57596BA880B9B7CB29AE1D540FC9B6D45C892A7EDD91DA62FAB517F7B8D406'
-        Recipe = 'ModUI/ModUI-2.1.2-screen-overlay.delta.json'
+        Inputs = @{ 'A331CEA6049D190C92CA6717536347F95BAF125B9D34D671798EEE6B06D3D01B' = 'ModUI/ModUI-2.1.2-screen-overlay.delta.json' }
     }
 }
 $fixed = @($components.Keys) + @($menuRepairs.Keys) + @($explorer,"$generator/Cpp2IL/Cpp2IL.exe","$generator/Cpp2IL/Plugins/Cpp2IL.Plugin.StrippedCodeRegSupport.dll",
@@ -173,19 +174,21 @@ $installedExplorer = Get-Digest (Get-Destination $explorer)
 $useUniverseLib = $IncludeUniverseLib -or $installedExplorer -in @(
     'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E',
     'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823')
+$menuInputHashes = @{}
 foreach ($rel in $fixed) {
     if ($menuRepairs.ContainsKey($rel)) {
         $repair = $menuRepairs[$rel]
         $installedPath = Get-Destination $rel
         $installedHash = Get-Digest $installedPath
         if (!$installedHash -or $installedHash -eq $repair.Patched) { continue }
-        if ($installedHash -ne $repair.Original) {
-            Write-Host "Keeping $rel. The menu repair recognizes the official $($repair.Name) release."
+        if (!$repair.Inputs.ContainsKey($installedHash)) {
+            Write-Host "Keeping $rel. This $($repair.Name) build has a different checksum."
             continue
         }
         $prepared = Join-Path $backup ('prepared-' + [IO.Path]::GetFileName($rel))
-        Write-RumbleProviderDll -Original $installedPath -Destination $prepared -ExpectedInput $repair.Original `
-            -ExpectedOutput $repair.Patched -Recipe (Join-Path $PSScriptRoot $repair.Recipe)
+        $menuInputHashes[$rel] = $installedHash
+        Write-RumbleProviderDll -Original $installedPath -Destination $prepared -ExpectedInput $installedHash `
+            -ExpectedOutput $repair.Patched -Recipe (Join-Path $PSScriptRoot $repair.Inputs[$installedHash])
         Write-Host "$($repair.Name) found. $($repair.Reason)"
         $sources[$rel] = $prepared
         continue
@@ -217,7 +220,7 @@ foreach ($rel in $fixed) {
         $from = Join-Path $PSScriptRoot ('../payload/' + [IO.Path]::GetFileName($rel))
         if (![IO.File]::Exists($from)) { $from = Join-Path $ProfileRoot $rel }
         if ((Get-Digest $from) -ne $components[$rel]) { throw "The prepared loader component differs from the release checksum: $rel" }
-        if ($rel -eq "$runtime/MelonLoader.dll" -and (Get-Digest (Get-Destination $rel)) -notin @('BDD43DC0F3893C208C95389B863AB61C967AE14204DA0DD8051647E754C8709B',$components[$rel])) {
+        if ($rel -eq "$runtime/MelonLoader.dll" -and (Get-Digest (Get-Destination $rel)) -notin @('BDD43DC0F3893C208C95389B863AB61C967AE14204DA0DD8051647E754C8709B','8BBFBA5AF9E5FAA3D8527D1382A8CA57AC6703F7D6CCD6FB7A3D302E42A6E1D0',$components[$rel])) {
             throw 'The installed MelonLoader core is a custom build. This patch supports the official Windows x64 MelonLoader 0.7.3 core.'
         }
         $sources[$rel] = $from
@@ -285,7 +288,7 @@ Write-RumbleFileProgress 'Checking installed loader and binding files' 0 $source
 foreach ($rel in ($sources.Keys | Sort-Object)) {
     $dest = Get-Destination $rel
     $before = Get-Digest $dest
-    if ($menuRepairs.ContainsKey($rel) -and $before -ne $menuRepairs[$rel].Original) { throw "$rel changed during preparation. Run the installer again." }
+    if ($menuInputHashes.ContainsKey($rel) -and $before -ne $menuInputHashes[$rel]) { throw "$rel changed during preparation. Run the installer again." }
     $after = $null
     if ($sources[$rel]) { $after = Get-Digest $sources[$rel] }
     Write-RumbleFileProgress 'Checking installed loader and binding files' (++$checked) $sources.Count

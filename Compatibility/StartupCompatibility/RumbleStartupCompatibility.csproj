@@ -7,7 +7,7 @@
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/_/StartupCompatibility</PathMap>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
-    <InformationalVersion>0.7.3-rumble108.2-dev.5</InformationalVersion>
+    <InformationalVersion>0.7.3-rumble108.2-dev.6</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Bindings>$(GameRoot)/MelonLoader/Il2CppAssemblies</Bindings>
     <Loader>$(GameRoot)/MelonLoader/net6</Loader>

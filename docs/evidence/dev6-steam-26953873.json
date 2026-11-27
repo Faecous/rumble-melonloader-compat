@@ -1,0 +1,18 @@
+{
+  "steamBuild": 26953873,
+  "upgradedFrom": "0.7.3-rumble108.2-dev.5",
+  "kit": "0.7.3-rumble108.2-dev.6",
+  "launch": "Install RUMBLE Patch.cmd once, then Steam Play with the kit closed",
+  "firstAttempt": "All 183 files regenerated. The session ended before Explorer had initialized. The test's cleanup error obscured the original cause.",
+  "repeat": [
+    {"withheld": "MethodAddressToToken.db", "regenerated": 183, "explorerInitialized": true, "idleHeadsetWait": true},
+    {"withheld": null, "reused": 183, "explorerInitialized": true, "idleHeadsetWait": true}
+  ],
+  "otherError": "An installed mod's own RUMBLE 0.5.1.8 requirement was reported in both completed launches.",
+  "installationBoundary": {
+    "observedFilesInModsPluginsUserLibsUserData": 40,
+    "differencesAfterChecksAndLogRestoration": ["Mods/UIFramework.dll"],
+    "restorationCompared": ["SHA-256", "last write time"]
+  },
+  "disposableInstallChecks": ["Absent optional providers", "Customized providers", "Locked provider and transactional rollback", "Original provider checksums", "Reapplication of identical prepared files", "Upgrade from dev.5", "Full byte-exact restore"]
+}

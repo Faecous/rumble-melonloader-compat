@@ -1,0 +1,35 @@
+--- a/src/_CoreMod/Core.cs
++++ b/src/_CoreMod/Core.cs
+@@ -72,6 +72,7 @@
+ 
+ 		public override void OnUpdate()
+ 		{
++			MenuScreenInput.Sync(UI.MainWindow);
+ 			UiToggleInputCheck();
+ 
+ 			if (isFirstLoad)
+--- a/src/Adapters/Entries.cs
++++ b/src/Adapters/Entries.cs
+@@ -330,10 +330,18 @@
+ 			//Call the original displaydata method
+ 			base.DisplayData(boxedValue);
+ 
+-			//Take the string, convert it to the correct type, then convert it back to a string with the correct number of decimal places
+-			if (boxedValue.GetType() != typeof(int))
+-			{
+-				TextField.text = Convert.ToSingle(boxedValue).ToString($"F{NumericSettings?.DecimalPlaces ?? 1}");
++			// An explicit descriptor sets the display precision. For a plain field, keep
++			// the TOML representation when rounding it to one decimal would change its value.
++			if (boxedValue is not int && NumericSettings is { } descriptor)
++			{
++				TextField.text = ((IFormattable)boxedValue).ToString("F" + descriptor.DecimalPlaces, System.Globalization.CultureInfo.InvariantCulture);
++			}
++			else if (boxedValue is float single && float.IsFinite(single) || boxedValue is double number && double.IsFinite(number))
++			{
++				var culture = System.Globalization.CultureInfo.InvariantCulture;
++				string rounded = ((IFormattable)boxedValue).ToString("F1", culture);
++				if (Equals(boxedValue, Convert.ChangeType(rounded, boxedValue.GetType(), culture)))
++					TextField.text = rounded;
+ 			}
+ 			//If marked as readonly, disable the increment and decrement buttons
+ 			if (BehaviorDescriptor?.IsReadOnly == true)

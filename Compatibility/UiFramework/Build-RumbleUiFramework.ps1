@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 $sourceRevision = '630a0c20e970eaa817c15e766a8813c2b906b582'
 $sourceUrl = 'https://github.com/Reverb-And-Spice/UIFramework.git'
 $stockHash = '9604AA73250154B5A4E8943A7A823E48D315C7C76A175FA31B538A5616085E2C'
-$patchedHash = 'CCFDEBD5B45BD5AED55F35F978CED84FFE2E50F3418836E7767A19068AD78503'
+$patchedHash = '2D2611EC3B8736E70C21666E481A32DA423E814313FD697A1820E42015E977CE'
 
 $game = (Resolve-Path -LiteralPath $GameRoot).Path
 if (!$StockUiFramework) {
@@ -49,6 +49,10 @@ try {
     [IO.Compression.ZipFile]::ExtractToDirectory($archive, $out)
     git -c core.autocrlf=false apply --no-index --whitespace=error (Join-Path $PSScriptRoot 'uif-0.10.3-custom-entries.patch')
     if ($LASTEXITCODE) { throw 'Could not apply the custom-entry source patch.' }
+
+    git -c core.autocrlf=false apply --no-index --whitespace=error (Join-Path $PSScriptRoot 'uif-screen-input-and-numbers.patch')
+    if ($LASTEXITCODE) { throw 'Could not apply the screen input and numeric formatting patch.' }
+    [IO.File]::Copy((Join-Path $PSScriptRoot 'MenuScreenInput.cs'), (Join-Path $out 'src/_CoreMod/MenuScreenInput.cs'))
 
     $refs = [IO.Directory]::CreateDirectory((Join-Path $out 'refs')).FullName
     $loader = Join-Path $game 'MelonLoader'
