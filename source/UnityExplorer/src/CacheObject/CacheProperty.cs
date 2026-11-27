@@ -10,11 +10,17 @@ namespace UnityExplorer.CacheObject
         public override bool IsStatic => m_isStatic ?? (bool)(m_isStatic = PropertyInfo.GetAccessors(true)[0].IsStatic);
         private bool? m_isStatic;
 
-        public override bool ShouldAutoEvaluate => !HasArguments;
+        public override bool ShouldAutoEvaluate => !HasArguments && !manualRead;
+        private readonly bool manualRead;
 
         public CacheProperty(PropertyInfo pi)
         {
             this.PropertyInfo = pi;
+            // Unity implements these obsolete getters by logging an error and returning
+            // zero. Keep the Evaluate button, including when Auto Update is enabled.
+            manualRead = pi.DeclaringType == typeof(AudioSource)
+                && pi.Name is "minVolume" or "maxVolume" or "rolloffFactor"
+                && Application.unityVersion.StartsWith("6000.6.", StringComparison.Ordinal);
         }
 
         public override void SetInspectorOwner(ReflectionInspector inspector, MemberInfo member)

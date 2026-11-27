@@ -8,7 +8,7 @@ The installer finds RUMBLE in your Steam libraries, prepares the C# bindings in 
 
 Steam starts RUMBLE with its normal game directory. Each mod controls where it stores its own files, including paths it resolves relative to the game. Continue using the same mod manager, folders and preferences after installing the patch.
 
-The installer recognizes three optional releases by SHA-256. It repairs the RUMBLE UnityExplorer 4.13.1 scene browser and updates its matching UniverseLib dependency. It restores screen input, numeric editing and older custom controls in `Mods/UIFramework.dll` for UiF 0.10.3 or its dev.5 repair and repairs the Gym settings window in `Mods/ModUI.dll` for RumbleModUI 2.1.2. If you add or reinstall one of those original DLLs later, run the installer once to apply its repair. [Exact changes and hashes](ThirdPartyChanges.md)
+The installer recognizes three optional releases by SHA-256. It upgrades the official RUMBLE UnityExplorer 4.13.1 and known previous patch builds, including their matching UniverseLib. Dev.9 repairs the scene browser, component inspection and material preview. It also restores screen input, numeric editing and older custom controls in UiF 0.10.3 and repairs the Gym settings window in RumbleModUI 2.1.2. If you add or reinstall one of those original DLLs later, run the installer once to apply its repair. [Exact changes and hashes](ThirdPartyChanges.md)
 
 ## When a mod fails to load
 

@@ -100,7 +100,7 @@ namespace UniverseLib.Runtime.Il2Cpp
         protected internal override GameObject[] Internal_GetRootGameObjects(Scene scene)
         {
 #if INTEROP
-            if (UsePublicSceneApi)
+            if (IsUnity6000_6)
                 return scene.isLoaded ? scene.GetRootGameObjects().ToArray() : Array.Empty<GameObject>();
 #endif
             if (!scene.isLoaded || scene.handle == -1)
@@ -120,14 +120,14 @@ namespace UniverseLib.Runtime.Il2Cpp
         protected internal override int Internal_GetRootCount(Scene scene)
         {
 #if INTEROP
-            if (UsePublicSceneApi)
+            if (IsUnity6000_6)
                 return scene.isLoaded ? scene.rootCount : 0;
 #endif
             return GetRootCount(scene.handle);
         }
 
 #if INTEROP
-        private static readonly bool UsePublicSceneApi =
+        internal static readonly bool IsUnity6000_6 =
             Application.unityVersion.StartsWith("6000.6.", StringComparison.Ordinal);
 #endif
 

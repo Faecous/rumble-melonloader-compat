@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-if ((Get-FileHash -LiteralPath $UniverseLib).Hash -ne '54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883') { throw 'Use the UniverseLib DLL from this kit.' }
+if ((Get-FileHash -LiteralPath $UniverseLib).Hash -ne 'C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306') { throw 'Use the UniverseLib DLL from this kit.' }
 $out = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $out) { throw 'Choose a new build directory.' }
 [void][IO.Directory]::CreateDirectory($out)
@@ -31,6 +31,8 @@ Push-Location -LiteralPath $tree
 try {
     git apply --no-index --whitespace=nowarn (Join-Path $PSScriptRoot 'patches/unityexplorer-persistent-scene.patch')
     if ($LASTEXITCODE) { throw 'The Explorer source patch failed.' }
+    git apply --no-index --whitespace=nowarn (Join-Path $PSScriptRoot 'patches/unityexplorer-manual-audio-properties.patch')
+    if ($LASTEXITCODE) { throw 'The Explorer audio inspector patch failed.' }
     dotnet build src/UnityExplorer.csproj -c ML_Cpp_CoreCLR -p:DebugType=none -p:DebugSymbols=false -p:Deterministic=true "-p:PathMap=$tree=/_/UnityExplorer" --nologo
     if ($LASTEXITCODE) { throw 'The Explorer build failed.' }
     # The C# console is part of the upstream release DLL. Using a deterministic

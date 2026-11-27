@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $revision = 'dbda1cb353b0f4253345dc45136d170b9e50a5a0'
-$digest = 'D1E8CF6D4E37998963E9A3D819CF6A5BF03AB64326B651589C070488D610434F'
+$digest = 'EF86AAB3D70C42C9F81F5A22B09D8165622CA686D82855BEC7FB4221335AE679'
 $patchFile = (Resolve-Path -LiteralPath $Patch).Path
 $path = [IO.Path]::GetFullPath($OutputDirectory)
 $checkout = Join-Path $path 'source'

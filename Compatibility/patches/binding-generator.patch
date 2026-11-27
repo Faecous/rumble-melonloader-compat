@@ -299,11 +299,113 @@ index 739d58a..9ae7a45 100644
      }
  
      private static TypeDefinition CloneEnum(TypeDefinition sourceEnum, RuntimeAssemblyReferences imports)
+diff --git a/Il2CppInterop.Generator/Passes/Pass80UnstripFields.cs b/Il2CppInterop.Generator/Passes/Pass80UnstripFields.cs
+index 63bc0a9..fcc3ac1 100644
+--- a/Il2CppInterop.Generator/Passes/Pass80UnstripFields.cs
++++ b/Il2CppInterop.Generator/Passes/Pass80UnstripFields.cs
+@@ -1,8 +1,10 @@
+ using AsmResolver.DotNet;
++using AsmResolver.DotNet.Signatures;
+ using AsmResolver.PE.DotNet.Metadata.Tables;
+ using Il2CppInterop.Common;
+ using Il2CppInterop.Generator.Contexts;
+ using Il2CppInterop.Generator.Extensions;
++using Il2CppInterop.Generator.Utils;
+ using Microsoft.Extensions.Logging;
+ 
+ namespace Il2CppInterop.Generator.Passes;
+@@ -38,7 +40,7 @@ public static class Pass80UnstripFields
+                     var processedField = processedType.TryGetFieldByUnityAssemblyField(unityField);
+                     if (processedField != null) continue;
+ 
+-                    var fieldType =
++                    var fieldType = RestoreFixedBuffer(unityField, processedType) ??
+                         Pass80UnstripMethods.ResolveTypeInNewAssemblies(context, unityField.Signature!.FieldType, imports);
+                     if (fieldType == null)
+                     {
+@@ -51,6 +53,7 @@ public static class Pass80UnstripFields
+                         (unityField.Attributes & ~FieldAttributes.FieldAccessMask) | FieldAttributes.Public, fieldType);
+ 
+                     if (unityField.HasConstant()) newField.Constant = unityField.Constant;
++                    if (processedType.NewType.IsExplicitLayout) newField.FieldOffset = unityField.FieldOffset;
+ 
+                     processedType.NewType.Fields.Add(newField);
+ 
+@@ -62,4 +65,33 @@ public static class Pass80UnstripFields
+         Logger.Instance.LogInformation("Restored {FieldsUnstripped} fields", fieldsUnstripped);
+         Logger.Instance.LogInformation("Failed to restore {FieldsIgnored} fields", fieldsIgnored);
+     }
++
++    private static TypeSignature? RestoreFixedBuffer(FieldDefinition field, TypeRewriteContext owner)
++    {
++        if (owner.OriginalType != null || field.IsStatic ||
++            !field.CustomAttributes.Any(a => a.Constructor?.DeclaringType?.FullName == "System.Runtime.CompilerServices.FixedBufferAttribute"))
++            return null;
++
++        // The length and alignment of a C# fixed buffer live on its nested storage type.
++        // Restoring only the containing type gives native getters the wrong output size.
++        var source = field.DeclaringType!.NestedTypes.SingleOrDefault(t => t.FullName == field.Signature!.FieldType.FullName);
++        if (source?.ClassLayout is not { ClassSize: > 0 } layout ||
++            source.Fields.Count != 1 || source.Fields[0].Name != "FixedElementField" ||
++            source.Fields[0].Signature?.FieldType is not CorLibTypeSignature element || !element.IsPrimitive())
++            return null;
++
++        var module = owner.AssemblyContext.Imports.Module;
++        var storage = owner.NewType.NestedTypes.SingleOrDefault(t => t.Name == source.Name);
++        if (storage == null)
++        {
++            storage = new TypeDefinition(source.Namespace, source.Name, source.Attributes, module.ValueType().ToTypeDefOrRef());
++            owner.NewType.NestedTypes.Add(storage);
++            owner.AssemblyContext.RegisterTypeRewrite(new TypeRewriteContext(owner.AssemblyContext, null, storage));
++        }
++        storage.ClassLayout = new ClassLayout(layout.PackingSize, layout.ClassSize);
++        if (storage.Fields.Count == 0)
++            storage.Fields.Add(new FieldDefinition("FixedElementField", FieldAttributes.Public,
++                module.CorLibTypeFactory.FromElementType(element.ElementType)!));
++        return storage.ToTypeSignature();
++    }
+ }
 diff --git a/Il2CppInterop.Generator/Passes/Pass80UnstripMethods.cs b/Il2CppInterop.Generator/Passes/Pass80UnstripMethods.cs
-index 04a285b..0eeb906 100644
+index 04a285b..c174b8a 100644
 --- a/Il2CppInterop.Generator/Passes/Pass80UnstripMethods.cs
 +++ b/Il2CppInterop.Generator/Passes/Pass80UnstripMethods.cs
-@@ -200,6 +200,20 @@ public static class Pass80UnstripMethods
+@@ -95,7 +95,13 @@ public static class Pass80UnstripMethods
+                         newMethod.GenericParameters.Add(newParameter);
+                     }
+ 
+-                    if (isICall)
++                    if (isICall && MissingNativeArrayElement(context, unityMethod.Signature.ReturnType) is { } missing)
++                    {
++                        processedType.NewType.Methods.Add(newMethod);
++                        UnstripTranslator.ReplaceBodyWithException(newMethod, imports,
++                            $"{unityType.FullName}.{unityMethod.Name} is unavailable: the game metadata lacks the array element {missing}.");
++                    }
++                    else if (isICall)
+                     {
+                         var delegateType =
+                             UnstripGenerator.CreateDelegateTypeForICallMethod(unityMethod, newMethod, imports);
+@@ -138,6 +144,20 @@ public static class Pass80UnstripMethods
+         Logger.Instance.LogInformation("Failed to restore {IgnoredMethods} methods", methodsIgnored);
+     }
+ 
++    private static string? MissingNativeArrayElement(RewriteGlobalContext context, TypeSignature result)
++    {
++        if (result is not SzArrayTypeSignature { BaseType: TypeDefOrRefSignature element } || !element.IsValueType())
++            return null;
++
++        // A managed wrapper restored from Unity's references does not register a
++        // corresponding native class for an internal call that allocates T[].
++        var type = element.Type.Resolve();
++        if (type?.DeclaringModule?.Assembly?.Name is not { } assemblyName)
++            return null;
++        return context.TryGetAssemblyByName(assemblyName)?.TryGetTypeByName(type.FullName) is { OriginalType: null }
++            ? type.FullName : null;
++    }
++
+     private static PropertyDefinition GetOrCreateProperty(MethodDefinition unityMethod, MethodDefinition newMethod)
+     {
+         var unityProperty =
+@@ -200,6 +220,20 @@ public static class Pass80UnstripMethods
              if (resolvedElementType == null) return null;
              if (resolvedElementType.FullName == "System.String")
                  return imports.Il2CppStringArray;
@@ -523,3 +625,93 @@ index 0000000..28b54e2
 +    private static bool Calls(CilInstruction instruction, string method) =>
 +        instruction.OpCode == OpCodes.Call && instruction.Operand is IMethodDescriptor target && target.FullName == method;
 +}
+diff --git a/Il2CppInterop.Generator/Utils/UnstripTranslator.cs b/Il2CppInterop.Generator/Utils/UnstripTranslator.cs
+index a65934b..f709ada 100644
+--- a/Il2CppInterop.Generator/Utils/UnstripTranslator.cs
++++ b/Il2CppInterop.Generator/Utils/UnstripTranslator.cs
+@@ -249,7 +249,35 @@ public static class UnstripTranslator
+                     newMethod = memberReference;
+                 }
+ 
+-                var newInstruction = targetBuilder.Add(bodyInstruction.OpCode, imports.Module.DefaultImporter.ImportMethod(newMethod));
++                var importedMethod = imports.Module.DefaultImporter.ImportMethod(newMethod);
++                if (bodyInstruction.OpCode.Code is CilCode.Call or CilCode.Callvirt &&
++                    targetBuilder.Count > 0 && targetBuilder[targetBuilder.Count - 1].OpCode.Code == CilCode.Ldstr &&
++                    newMethodSignature.ParameterTypes.LastOrDefault() is { FullName: "Il2CppSystem.Object" } objectType)
++                {
++                    // The literal is a CLR string. Convert it on this fall-through path.
++                    // A branch directly to the original call can already supply a native object.
++                    var signature = MethodSignature.CreateStatic(objectType, imports.Module.CorLibTypeFactory.String);
++                    var conversion = objectType.Resolve()?.Methods.FirstOrDefault(m => m.Name == "op_Implicit" &&
++                        SignatureComparer.Default.Equals(m.Signature, signature));
++                    if (conversion == null) return false;
++                    targetBuilder.Add(OpCodes.Call, imports.Module.DefaultImporter.ImportMethod(conversion));
++                }
++                CilInstruction newInstruction;
++                if (methodArg.FullName == "System.Boolean System.Enum::HasFlag(System.Enum)" &&
++                    methodArg.DeclaringType?.Scope?.Name?.ToString() is "mscorlib" or "System.Runtime" or "netstandard" or "System.Private.CoreLib")
++                {
++                    // A constrained receiver is a managed pointer. Only ordinary object calls
++                    // can use the two enum representations handled below.
++                    if (bodyInstruction.OpCode.Code is not (CilCode.Call or CilCode.Callvirt) ||
++                        targetBuilder.Count > 0 && targetBuilder[targetBuilder.Count - 1].OpCode.OpCodeType == CilOpCodeType.Prefix)
++                        return false;
++
++                    newInstruction = EmitEnumHasFlag(target.CilMethodBody, imports.Module, importedMethod);
++                }
++                else
++                {
++                    newInstruction = targetBuilder.Add(bodyInstruction.OpCode, importedMethod);
++                }
+                 instructionMap.Add(bodyInstruction, newInstruction);
+             }
+             else if (bodyInstruction.OpCode.OperandType == CilOperandType.InlineType)
+@@ -480,12 +508,46 @@ public static class UnstripTranslator
+         return true;
+     }
+ 
+-    public static void ReplaceBodyWithException(MethodDefinition newMethod, RuntimeAssemblyReferences imports)
++    private static CilInstruction EmitEnumHasFlag(CilMethodBody body, ModuleDefinition module, IMethodDescriptor nativeHasFlag)
++    {
++        // "box" produces a real CLR enum even in a generated Unity assembly. An enum
++        // returned as Il2CppSystem.Enum is a native object wrapper. Check both operands
++        // before either implementation can read them.
++        var managedEnum = module.Enum();
++        var managedType = managedEnum.ToTypeDefOrRef();
++        var managedHasFlag = new MemberReference(managedType, "HasFlag",
++            MethodSignature.CreateInstance(module.CorLibTypeFactory.Boolean, managedEnum));
++        var nativeType = nativeHasFlag.DeclaringType!.ToTypeDefOrRef();
++        var flag = new CilLocalVariable(module.CorLibTypeFactory.Object);
++        body.LocalVariables.Add(flag);
++
++        var il = body.Instructions;
++        var native = new CilInstructionLabel();
++        var done = new CilInstructionLabel();
++        var first = il.Add(OpCodes.Stloc, flag);
++        il.Add(OpCodes.Dup);
++        il.Add(OpCodes.Isinst, managedType);
++        il.Add(OpCodes.Brfalse, native);
++        il.Add(OpCodes.Castclass, managedType);
++        il.Add(OpCodes.Ldloc, flag);
++        il.Add(OpCodes.Castclass, managedType);
++        il.Add(OpCodes.Callvirt, managedHasFlag);
++        il.Add(OpCodes.Br, done);
++        native.Instruction = il.Add(OpCodes.Castclass, nativeType);
++        il.Add(OpCodes.Ldloc, flag);
++        il.Add(OpCodes.Castclass, nativeType);
++        il.Add(OpCodes.Callvirt, nativeHasFlag);
++        done.Instruction = il.Add(OpCodes.Nop);
++        return first;
++    }
++
++    public static void ReplaceBodyWithException(MethodDefinition newMethod, RuntimeAssemblyReferences imports,
++        string message = "Method unstripping failed")
+     {
+         newMethod.CilMethodBody = new();
+         var processor = newMethod.CilMethodBody.Instructions;
+ 
+-        processor.Add(OpCodes.Ldstr, "Method unstripping failed");
++        processor.Add(OpCodes.Ldstr, message);
+         processor.Add(OpCodes.Newobj, imports.Module.NotSupportedExceptionCtor());
+         processor.Add(OpCodes.Throw);
+         processor.Add(OpCodes.Ret);

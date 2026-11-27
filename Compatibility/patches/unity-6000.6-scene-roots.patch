@@ -1,5 +1,5 @@
 diff --git a/src/Runtime/Il2Cpp/Il2CppProvider.cs b/src/Runtime/Il2Cpp/Il2CppProvider.cs
-index 069ee55..708a3cb 100644
+index 069ee55..9fa507e 100644
 --- a/src/Runtime/Il2Cpp/Il2CppProvider.cs
 +++ b/src/Runtime/Il2Cpp/Il2CppProvider.cs
 @@ -99,6 +99,10 @@ namespace UniverseLib.Runtime.Il2Cpp
@@ -7,7 +7,7 @@ index 069ee55..708a3cb 100644
          protected internal override GameObject[] Internal_GetRootGameObjects(Scene scene)
          {
 +#if INTEROP
-+            if (UsePublicSceneApi)
++            if (IsUnity6000_6)
 +                return scene.isLoaded ? scene.GetRootGameObjects().ToArray() : Array.Empty<GameObject>();
 +#endif
              if (!scene.isLoaded || scene.handle == -1)
@@ -21,14 +21,14 @@ index 069ee55..708a3cb 100644
 +        protected internal override int Internal_GetRootCount(Scene scene)
 +        {
 +#if INTEROP
-+            if (UsePublicSceneApi)
++            if (IsUnity6000_6)
 +                return scene.isLoaded ? scene.rootCount : 0;
 +#endif
 +            return GetRootCount(scene.handle);
 +        }
 +
 +#if INTEROP
-+        private static readonly bool UsePublicSceneApi =
++        internal static readonly bool IsUnity6000_6 =
 +            Application.unityVersion.StartsWith("6000.6.", StringComparison.Ordinal);
 +#endif
  
@@ -38,6 +38,43 @@ index 069ee55..708a3cb 100644
      }
  }
  
+-#endif
+\ No newline at end of file
++#endif
+diff --git a/src/Runtime/Il2Cpp/Il2CppTextureHelper.cs b/src/Runtime/Il2Cpp/Il2CppTextureHelper.cs
+index 3b909ae..02615f6 100644
+--- a/src/Runtime/Il2Cpp/Il2CppTextureHelper.cs
++++ b/src/Runtime/Il2Cpp/Il2CppTextureHelper.cs
+@@ -60,18 +60,17 @@ namespace UniverseLib.Runtime.Il2Cpp
+         protected internal override Sprite Internal_CreateSprite(Texture2D texture)
+         {
+             var rect = new Rect(0, 0, texture.width, texture.height);
+-            return
+-                ConfigManager.Bypass_UniverseLib_ICall ?
+-                Sprite.Create(texture, rect, Vector2.zero, 100f, 0u, SpriteMeshType.Tight, Vector4.zero) :
+-                CreateSpriteImpl(texture, rect, Vector2.zero, 100f, 0u, Vector4.zero);
++            return Internal_CreateSprite(texture, rect, Vector2.zero, 100f, 0u, Vector4.zero);
+         }
+ 
+         protected internal override Sprite Internal_CreateSprite(Texture2D texture, Rect rect, Vector2 pivot, float pixelsPerUnit, uint extrude, Vector4 border)
+         {
+-            return
+-                ConfigManager.Bypass_UniverseLib_ICall ?
+-                Sprite.Create(texture, rect, pivot, pixelsPerUnit, extrude, SpriteMeshType.Tight, border) :
+-                CreateSpriteImpl(texture, rect, pivot, pixelsPerUnit, extrude, border);
++            bool publicApi = ConfigManager.Bypass_UniverseLib_ICall;
++#if INTEROP
++            publicApi |= Il2CppProvider.IsUnity6000_6;
++#endif
++            return publicApi ? Sprite.Create(texture, rect, pivot, pixelsPerUnit, extrude, SpriteMeshType.Tight, border)
++                             : CreateSpriteImpl(texture, rect, pivot, pixelsPerUnit, extrude, border);
+         }
+ 
+         internal static Sprite CreateSpriteImpl(Texture texture, Rect rect, Vector2 pivot, float pixelsPerUnit, uint extrude, Vector4 border)
+@@ -103,4 +102,4 @@ namespace UniverseLib.Runtime.Il2Cpp
+         }
+     }
+ }
 -#endif
 \ No newline at end of file
 +#endif

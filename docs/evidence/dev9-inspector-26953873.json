@@ -1,0 +1,169 @@
+{
+  "game": "Steam RUMBLE 0.6",
+  "steamBuild": 26953873,
+  "unity": "6000.6.6f1",
+  "platform": "Windows x64",
+  "scene": "Gym",
+  "before": {
+    "kit": "0.7.3-rumble108.2-dev.8",
+    "run": "20261127T162416226Z-",
+    "physicsSha256": "50D42D8CCD653D0B500959907DCD050B17115F8170609F72B43DF8B53A4B1A54",
+    "selected": "UnityEngine.Rigidbody",
+    "process": "game-exited",
+    "windowsException": "0xc0000005",
+    "managedStack": [
+      "UnityExplorer.CacheObject.CacheProperty.TryEvaluate",
+      "UnityEngine.Rigidbody.get_freezeRotation",
+      "Il2CppSystem.Enum.HasFlag",
+      "Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase.get_Pointer",
+      "Il2CppInterop.Runtime.IL2CPP.il2cpp_gchandle_get_target"
+    ]
+  },
+  "after": {
+    "kit": "0.7.3-rumble108.2-dev.9",
+    "run": "20261127T165344729Z-",
+    "generatorSha256": "EF86AAB3D70C42C9F81F5A22B09D8165622CA686D82855BEC7FB4221335AE679",
+    "testedPhysicsSha256": "417DB81C4B0F973739DAFC4F766C6DEC7C43036A324AF6378114E01D43195B88",
+    "process": "qa-reported-complete",
+    "entryPoint": "Clicked the visible UnityEngine.Rigidbody row in the GameObject Inspector Components pane. Read the default properties, used the filter and enabled Auto Update.",
+    "targets": [
+      {
+        "kind": "local player",
+        "object": "Player Controller(Clone)/Visuals/Skelington",
+        "members": 654,
+        "visibleDefaultRows": 29,
+        "visiblePropertyErrors": [],
+        "displayedAndComparedToUnity": {
+          "mass": 1,
+          "useGravity": false,
+          "freezeRotation": true,
+          "isKinematic": false
+        },
+        "unityConstraints": 126,
+        "autoUpdateEnabled": true,
+        "secondsAfterSelection": 19.62,
+        "framesAfterSelection": 6197
+      },
+      {
+        "kind": "Gym object",
+        "object": "INTERACTABLES/Gondola/Interactive Bell/Anchor",
+        "members": 654,
+        "visibleDefaultRows": 29,
+        "visiblePropertyErrors": [],
+        "displayedAndComparedToUnity": {
+          "mass": 1,
+          "useGravity": true,
+          "freezeRotation": false,
+          "isKinematic": true
+        },
+        "unityConstraints": 0,
+        "autoUpdateEnabled": true,
+        "secondsAfterSelection": 19.6,
+        "framesAfterSelection": 6179
+      }
+    ],
+    "directModApi": [
+      {
+        "constraints": 0,
+        "expected": false,
+        "observed": false
+      },
+      {
+        "constraints": 16,
+        "expected": false,
+        "observed": false
+      },
+      {
+        "constraints": 112,
+        "expected": true,
+        "observed": true
+      },
+      {
+        "constraints": 126,
+        "expected": true,
+        "observed": true
+      }
+    ],
+    "explorerSha256": "900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916",
+    "universeLibSha256": "C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306"
+  },
+  "material": {
+    "originalRun": "20261127T163926560Z-",
+    "originalResult": "MissingMethodException resolving Sprite.CreateSprite_Injected; preview stayed closed.",
+    "repairedUniverseLibRun": "20261127T164428900Z-",
+    "renderer": "INTERACTABLES/BeltRack/Text/BOULDER",
+    "preview": {
+      "label": "Hide Material",
+      "active": true,
+      "imageActive": true,
+      "sprite": true,
+      "texture": "GOODDP__ SDF Atlas",
+      "width": 1024,
+      "height": 1024
+    },
+    "closed": true
+  },
+  "audioSource": {
+    "originalRun": "20261127T164009938Z-",
+    "originalFailure": "AudioSource.get_containerActivePlayables_Injected",
+    "secondRun": "20261127T164555248Z-",
+    "secondFailure": "AudioSource.get_maxVolume -> Debug.LogError(Il2CppSystem.Object)",
+    "repairedRun": "20261127T165250105Z-",
+    "object": "INTERACTABLES/BeltRack/Rank Status Slab/StatusForm/RankStatusFormCanvas/Rank up bar",
+    "defaultPanel": {
+      "count": 664,
+      "visible": 29,
+      "explicitEvaluation": [
+        "maxVolume",
+        "minVolume"
+      ],
+      "errors": [
+        "AudioSource.containerActivePlayables: UnityEngine.AudioSource.get_containerActivePlayables_Injected is unavailable: the game metadata lacks the array element UnityEngine.ActivePlayable."
+      ]
+    },
+    "value": {
+      "property": "volume",
+      "value": "0.2",
+      "expected": "0.2",
+      "autoUpdate": true,
+      "match": true,
+      "elapsedFrames": 3325
+    },
+    "obsoleteVolumeLogMessagesDuringInspection": 0
+  },
+  "photonVoice": {
+    "run": "20261127T164045624Z-",
+    "component": "Photon.Voice.Unity.Recorder",
+    "read": {
+      "property": "SourceType",
+      "value": "Microphone",
+      "expected": "Microphone",
+      "autoUpdate": true,
+      "match": true,
+      "elapsedFrames": 2624
+    },
+    "gameObjectsNamedInputSource": [],
+    "scope": "The exact audio object in the original report is unknown."
+  },
+  "boxCollider": {
+    "originalRun": "20261127T163552545Z-",
+    "originalGetter": "UnityEngine.Collider.GeometryHolder",
+    "fixedBufferBytes": 48,
+    "repairedRun": "20261127T164626927Z-",
+    "panel": {
+      "selected": true,
+      "visible": 29,
+      "geometryType": "UnityEngine.LowLevelPhysics.GeometryHolder",
+      "geometryError": null
+    }
+  },
+  "scope": "Live desktop Explorer controls in the Gym with the headset idle. The runtime hashes above identify the release-candidate Rigidbody and AudioSource checks. The material, Photon and collider controls used the individual repairs under test.",
+  "historicalWorkaround": {
+    "name": "UECrashFix",
+    "author": "Supercopia",
+    "version": "1.0.0-dev.1",
+    "archiveSha256": "5C5A2805EE27A64B95211107917B0732B82BB7EADD4F276574E1A6313DC2A186",
+    "releaseDllSha256": "927B3557E162831D9BDA68047848039B4053E6B9DDDB3BD99072BF431668EEBA",
+    "compared": "Source and release DLL metadata both identify the Rigidbody rotation-bit test and the Explorer audio member blacklist."
+  }
+}

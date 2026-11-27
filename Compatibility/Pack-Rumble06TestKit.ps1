@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.8-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.9-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))
@@ -53,7 +53,7 @@ $payloadFiles = [ordered]@{
     'MelonLoader/net6/Il2CppInterop.Common.dll'='AFCF3F33C51893A870AC6D6C9C99CC89D736301F5B5971C2F5BC7DC2A396149E'
     'MelonLoader/net6/Il2CppInterop.Runtime.dll'='B3D4BEF6C9F8DDB2544348238636D01418EB84B0713003121F2BDDA428609194'
     'MelonLoader/net6/Il2CppInterop.HarmonySupport.dll'='F4CDF454EBF299E2B45B02DE86FBC70BE43D1C97791603DD294AA6D20BF9BB61'
-    'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll'='54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883'
+    'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll'='C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306'
 }
 foreach ($rel in $payloadFiles.Keys) {
     Copy-Pinned (Join-Path $BinaryRoot $rel) ('payload/' + [IO.Path]::GetFileName($rel)) $payloadFiles[$rel]
@@ -65,8 +65,8 @@ foreach ($rel in $components.Keys) {
     $name = [IO.Path]::GetFileName($rel)
     Copy-Pinned $steamFiles[$name] "payload/$name" $components[$rel]
 }
-Copy-Pinned $ExplorerBinary 'payload/UnityExplorer.ML.IL2CPP.CoreCLR.dll' 'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823'
-Copy-Pinned $GeneratorBinary 'payload/Il2CppInterop.Generator.dll' 'D1E8CF6D4E37998963E9A3D819CF6A5BF03AB64326B651589C070488D610434F'
+Copy-Pinned $ExplorerBinary 'payload/UnityExplorer.ML.IL2CPP.CoreCLR.dll' '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916'
+Copy-Pinned $GeneratorBinary 'payload/Il2CppInterop.Generator.dll' 'EF86AAB3D70C42C9F81F5A22B09D8165622CA686D82855BEC7FB4221335AE679'
 if (!$DownloadReader) {
     Copy-Pinned "$DownloadCache/Cpp2IL-upstream-win-x64.zip" 'payload/Cpp2IL-upstream-win-x64.zip' 'C7568016465827312C20979B6B004EAED8742CE14EA0E03878A4DEEA66B9F1EA'
 }
@@ -88,10 +88,10 @@ foreach ($name in @('Build-RumbleModUI.ps1','ModUI-2.1.2-screen-overlay.delta.js
 [void][IO.Directory]::CreateDirectory("$kit/Compatibility/StartupCompatibility")
 Get-ChildItem -LiteralPath "$PSScriptRoot/StartupCompatibility" -File | Copy-Item -Destination "$kit/Compatibility/StartupCompatibility"
 foreach ($name in @('Il2CppAssemblyGenerator.csproj','RumbleBindingCache.cs')) { Copy-Item -LiteralPath "$PSScriptRoot/SteamGenerator/$name" -Destination "$kit/Compatibility/SteamGenerator" }
-foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch','unityexplorer-persistent-scene.patch','steam-binding-cache.patch','preferences-create-parent.patch','mod-load-isolation.patch','validate-injected-signatures.patch','binding-generator.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
+foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch','unityexplorer-persistent-scene.patch','unityexplorer-manual-audio-properties.patch','steam-binding-cache.patch','preferences-create-parent.patch','mod-load-isolation.patch','validate-injected-signatures.patch','binding-generator.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
 foreach ($name in @('ThirdPartyChanges.md','Installation.md','SteamPlay.md','MenuCompatibility.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
 [void][IO.Directory]::CreateDirectory("$kit/docs/evidence")
-foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json','menu-coverage-26953873.csv','menu-actions-26953873.csv','mod-load-isolation-26953873.json')) {
+foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json','menu-coverage-26953873.csv','menu-actions-26953873.csv','mod-load-isolation-26953873.json','dev9-inspector-26953873.json')) {
     Copy-Item -LiteralPath "$PSScriptRoot/../docs/evidence/$name" -Destination "$kit/docs/evidence"
 }
 

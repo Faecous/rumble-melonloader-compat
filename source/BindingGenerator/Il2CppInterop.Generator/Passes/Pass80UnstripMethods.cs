@@ -95,7 +95,13 @@ public static class Pass80UnstripMethods
                         newMethod.GenericParameters.Add(newParameter);
                     }
 
-                    if (isICall)
+                    if (isICall && MissingNativeArrayElement(context, unityMethod.Signature.ReturnType) is { } missing)
+                    {
+                        processedType.NewType.Methods.Add(newMethod);
+                        UnstripTranslator.ReplaceBodyWithException(newMethod, imports,
+                            $"{unityType.FullName}.{unityMethod.Name} is unavailable: the game metadata lacks the array element {missing}.");
+                    }
+                    else if (isICall)
                     {
                         var delegateType =
                             UnstripGenerator.CreateDelegateTypeForICallMethod(unityMethod, newMethod, imports);
@@ -136,6 +142,20 @@ public static class Pass80UnstripMethods
 
         Logger.Instance.LogInformation("Restored {UnstrippedMethods} methods", methodsUnstripped);
         Logger.Instance.LogInformation("Failed to restore {IgnoredMethods} methods", methodsIgnored);
+    }
+
+    private static string? MissingNativeArrayElement(RewriteGlobalContext context, TypeSignature result)
+    {
+        if (result is not SzArrayTypeSignature { BaseType: TypeDefOrRefSignature element } || !element.IsValueType())
+            return null;
+
+        // A managed wrapper restored from Unity's references does not register a
+        // corresponding native class for an internal call that allocates T[].
+        var type = element.Type.Resolve();
+        if (type?.DeclaringModule?.Assembly?.Name is not { } assemblyName)
+            return null;
+        return context.TryGetAssemblyByName(assemblyName)?.TryGetTypeByName(type.FullName) is { OriginalType: null }
+            ? type.FullName : null;
     }
 
     private static PropertyDefinition GetOrCreateProperty(MethodDefinition unityMethod, MethodDefinition newMethod)

@@ -173,7 +173,7 @@ $sources = @{}
 $installedExplorer = Get-Digest (Get-Destination $explorer)
 $useUniverseLib = $IncludeUniverseLib -or $installedExplorer -in @(
     'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E',
-    'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823')
+    'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823', '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916')
 $menuInputHashes = @{}
 foreach ($rel in $fixed) {
     if ($menuRepairs.ContainsKey($rel)) {
@@ -198,21 +198,21 @@ foreach ($rel in $fixed) {
         $libraryHash = Get-Digest (Get-Destination $rel)
         if (!$IncludeUniverseLib -and $libraryHash -and $libraryHash -notin @(
             '039DEBED2E60EF308D47F36FAF88C37AE0D03AC8176A7FA5E6711D1B72CC59F2',
-            '54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883')) {
+            '54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883', 'C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306')) {
             Write-Host 'Keeping your custom UniverseLib build.'
             continue
         }
     }
     if ($rel -eq $explorer) {
         $installed = $installedExplorer
-        if (!$installed -or $installed -eq 'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823') { continue }
-        if ($installed -ne 'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E') {
-            Write-Host 'Keeping your custom UnityExplorer build. The bundled scene fix targets the upstream RUMBLE 4.13.1 DLL.'
+        if (!$installed -or $installed -eq '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916') { continue }
+        if ($installed -notin @('C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E','B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823')) {
+            Write-Host 'Keeping your custom UnityExplorer build. The bundled repair supports the official RUMBLE 4.13.1 DLL and its known patched builds.'
             continue
         }
         $from = Join-Path $PSScriptRoot '../payload/UnityExplorer.ML.IL2CPP.CoreCLR.dll'
         if (![IO.File]::Exists($from)) { $from = Join-Path $ProfileRoot $explorer }
-        if ((Get-Digest $from) -ne 'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823') { throw 'The prepared Explorer fix differs from the release hash.' }
+        if ((Get-Digest $from) -ne '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916') { throw 'The prepared Explorer fix differs from the release hash.' }
         $sources[$rel] = $from
         continue
     }

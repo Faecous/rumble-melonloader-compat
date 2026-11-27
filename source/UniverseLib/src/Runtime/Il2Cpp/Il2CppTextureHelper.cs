@@ -60,18 +60,17 @@ namespace UniverseLib.Runtime.Il2Cpp
         protected internal override Sprite Internal_CreateSprite(Texture2D texture)
         {
             var rect = new Rect(0, 0, texture.width, texture.height);
-            return
-                ConfigManager.Bypass_UniverseLib_ICall ?
-                Sprite.Create(texture, rect, Vector2.zero, 100f, 0u, SpriteMeshType.Tight, Vector4.zero) :
-                CreateSpriteImpl(texture, rect, Vector2.zero, 100f, 0u, Vector4.zero);
+            return Internal_CreateSprite(texture, rect, Vector2.zero, 100f, 0u, Vector4.zero);
         }
 
         protected internal override Sprite Internal_CreateSprite(Texture2D texture, Rect rect, Vector2 pivot, float pixelsPerUnit, uint extrude, Vector4 border)
         {
-            return
-                ConfigManager.Bypass_UniverseLib_ICall ?
-                Sprite.Create(texture, rect, pivot, pixelsPerUnit, extrude, SpriteMeshType.Tight, border) :
-                CreateSpriteImpl(texture, rect, pivot, pixelsPerUnit, extrude, border);
+            bool publicApi = ConfigManager.Bypass_UniverseLib_ICall;
+#if INTEROP
+            publicApi |= Il2CppProvider.IsUnity6000_6;
+#endif
+            return publicApi ? Sprite.Create(texture, rect, pivot, pixelsPerUnit, extrude, SpriteMeshType.Tight, border)
+                             : CreateSpriteImpl(texture, rect, pivot, pixelsPerUnit, extrude, border);
         }
 
         internal static Sprite CreateSpriteImpl(Texture texture, Rect rect, Vector2 pivot, float pixelsPerUnit, uint extrude, Vector4 border)

@@ -203,9 +203,9 @@ $events.Add('build')
     $hash = [Security.Cryptography.SHA256]::Create()
     try { $key = [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($GameRoot.ToUpperInvariant()))).Replace('-','').Substring(0,8) }
     finally { $hash.Dispose() }
-    $package = '0.7.3-rumble108.2-dev.8'
+    $package = '0.7.3-rumble108.2-dev.9'
     try {
-        foreach ($version in @('dev.2','dev.3','dev.4','dev.5','dev.6')) {
+        foreach ($version in @('dev.2','dev.3','dev.4','dev.5','dev.6','dev.7','dev.8')) {
             $env:LOCALAPPDATA = Join-Path $root $version
             $legacy = Join-Path $env:LOCALAPPDATA ("RumbleModding/TestProfiles/0.7.3-rumble108.2-$version-$key")
             [void][IO.Directory]::CreateDirectory((Join-Path $legacy $runId))
@@ -225,7 +225,7 @@ $events.Add('build')
             }
         }
     } finally { $env:LOCALAPPDATA = $originalLocal }
-    Write-Output 'Isolated dev.2 through dev.6 path discovery, normal-launch migration, offline repair, running profile check, idempotence, custom mods and byte-for-byte rollback passed.'
+    Write-Output 'Isolated dev.2 through dev.8 path discovery, normal-launch migration, offline repair, running profile check, idempotence, custom mods and byte-for-byte rollback passed.'
 }
 
 try {

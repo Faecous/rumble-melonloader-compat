@@ -249,7 +249,35 @@ public static class UnstripTranslator
                     newMethod = memberReference;
                 }
 
-                var newInstruction = targetBuilder.Add(bodyInstruction.OpCode, imports.Module.DefaultImporter.ImportMethod(newMethod));
+                var importedMethod = imports.Module.DefaultImporter.ImportMethod(newMethod);
+                if (bodyInstruction.OpCode.Code is CilCode.Call or CilCode.Callvirt &&
+                    targetBuilder.Count > 0 && targetBuilder[targetBuilder.Count - 1].OpCode.Code == CilCode.Ldstr &&
+                    newMethodSignature.ParameterTypes.LastOrDefault() is { FullName: "Il2CppSystem.Object" } objectType)
+                {
+                    // The literal is a CLR string. Convert it on this fall-through path.
+                    // A branch directly to the original call can already supply a native object.
+                    var signature = MethodSignature.CreateStatic(objectType, imports.Module.CorLibTypeFactory.String);
+                    var conversion = objectType.Resolve()?.Methods.FirstOrDefault(m => m.Name == "op_Implicit" &&
+                        SignatureComparer.Default.Equals(m.Signature, signature));
+                    if (conversion == null) return false;
+                    targetBuilder.Add(OpCodes.Call, imports.Module.DefaultImporter.ImportMethod(conversion));
+                }
+                CilInstruction newInstruction;
+                if (methodArg.FullName == "System.Boolean System.Enum::HasFlag(System.Enum)" &&
+                    methodArg.DeclaringType?.Scope?.Name?.ToString() is "mscorlib" or "System.Runtime" or "netstandard" or "System.Private.CoreLib")
+                {
+                    // A constrained receiver is a managed pointer. Only ordinary object calls
+                    // can use the two enum representations handled below.
+                    if (bodyInstruction.OpCode.Code is not (CilCode.Call or CilCode.Callvirt) ||
+                        targetBuilder.Count > 0 && targetBuilder[targetBuilder.Count - 1].OpCode.OpCodeType == CilOpCodeType.Prefix)
+                        return false;
+
+                    newInstruction = EmitEnumHasFlag(target.CilMethodBody, imports.Module, importedMethod);
+                }
+                else
+                {
+                    newInstruction = targetBuilder.Add(bodyInstruction.OpCode, importedMethod);
+                }
                 instructionMap.Add(bodyInstruction, newInstruction);
             }
             else if (bodyInstruction.OpCode.OperandType == CilOperandType.InlineType)
@@ -480,12 +508,46 @@ public static class UnstripTranslator
         return true;
     }
 
-    public static void ReplaceBodyWithException(MethodDefinition newMethod, RuntimeAssemblyReferences imports)
+    private static CilInstruction EmitEnumHasFlag(CilMethodBody body, ModuleDefinition module, IMethodDescriptor nativeHasFlag)
+    {
+        // "box" produces a real CLR enum even in a generated Unity assembly. An enum
+        // returned as Il2CppSystem.Enum is a native object wrapper. Check both operands
+        // before either implementation can read them.
+        var managedEnum = module.Enum();
+        var managedType = managedEnum.ToTypeDefOrRef();
+        var managedHasFlag = new MemberReference(managedType, "HasFlag",
+            MethodSignature.CreateInstance(module.CorLibTypeFactory.Boolean, managedEnum));
+        var nativeType = nativeHasFlag.DeclaringType!.ToTypeDefOrRef();
+        var flag = new CilLocalVariable(module.CorLibTypeFactory.Object);
+        body.LocalVariables.Add(flag);
+
+        var il = body.Instructions;
+        var native = new CilInstructionLabel();
+        var done = new CilInstructionLabel();
+        var first = il.Add(OpCodes.Stloc, flag);
+        il.Add(OpCodes.Dup);
+        il.Add(OpCodes.Isinst, managedType);
+        il.Add(OpCodes.Brfalse, native);
+        il.Add(OpCodes.Castclass, managedType);
+        il.Add(OpCodes.Ldloc, flag);
+        il.Add(OpCodes.Castclass, managedType);
+        il.Add(OpCodes.Callvirt, managedHasFlag);
+        il.Add(OpCodes.Br, done);
+        native.Instruction = il.Add(OpCodes.Castclass, nativeType);
+        il.Add(OpCodes.Ldloc, flag);
+        il.Add(OpCodes.Castclass, nativeType);
+        il.Add(OpCodes.Callvirt, nativeHasFlag);
+        done.Instruction = il.Add(OpCodes.Nop);
+        return first;
+    }
+
+    public static void ReplaceBodyWithException(MethodDefinition newMethod, RuntimeAssemblyReferences imports,
+        string message = "Method unstripping failed")
     {
         newMethod.CilMethodBody = new();
         var processor = newMethod.CilMethodBody.Instructions;
 
-        processor.Add(OpCodes.Ldstr, "Method unstripping failed");
+        processor.Add(OpCodes.Ldstr, message);
         processor.Add(OpCodes.Newobj, imports.Module.NotSupportedExceptionCtor());
         processor.Add(OpCodes.Throw);
         processor.Add(OpCodes.Ret);

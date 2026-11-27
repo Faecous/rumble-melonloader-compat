@@ -11,7 +11,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$package = '0.7.3-rumble108.2-dev.8'
+$package = '0.7.3-rumble108.2-dev.9'
 # Source-only developer launcher. KitRoot supplies the released payload and checksum manifest.
 $compat = Split-Path -Parent $PSScriptRoot
 . (Join-Path $compat 'RumbleBindingCache.ps1')
@@ -78,7 +78,7 @@ if (!$ProfileHome) {
     $family = $package -replace '-dev\.\d+$',''
     $ProfileHome = Join-Path $profiles ($family + '-' + $pathKey)
     if (!(Test-Path -LiteralPath (Join-Path $ProfileHome 'active-run.txt'))) {
-        foreach ($version in @('dev.6','dev.5','dev.4','dev.3','dev.2')) {
+        foreach ($version in @('dev.8','dev.7','dev.6','dev.5','dev.4','dev.3','dev.2')) {
             $previous = Join-Path $profiles ("$family-$version-" + $pathKey)
             if (Test-Path -LiteralPath (Join-Path $previous 'active-run.txt')) { $ProfileHome = $previous; break }
         }
@@ -119,18 +119,18 @@ try {
         $fresh = $cache.Complete -and $cache.Hash -eq $inputs.NativeHash -and $lastMetadata -eq $inputs.MetadataHash
         $explorerPath = Join-Path $profileDir $explorer
         $explorerHash = if ([IO.File]::Exists($explorerPath)) { (Get-FileHash -LiteralPath $explorerPath).Hash }
-        # Only the upstream RUMBLE Explorer 4.13.1 is eligible for automatic replacement.
+        # Upgrade the official RUMBLE Explorer and its previous packaged repair.
         $upstreamExplorer = 'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E'
         $supportedExplorer = $false
         if ($explorerHash) {
             $patchedExplorer = (Get-FileHash -LiteralPath (Join-Path $payload ([IO.Path]::GetFileName($explorer))) -ErrorAction Stop).Hash
-            $supportedExplorer = $explorerHash -in @($upstreamExplorer,$patchedExplorer)
-            if ($explorerHash -eq $upstreamExplorer) { $managed += $explorer }
+            $supportedExplorer = $explorerHash -in @($upstreamExplorer,'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823',$patchedExplorer)
+            if ($explorerHash -in @($upstreamExplorer,'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823')) { $managed += $explorer }
         }
         if ($supportedExplorer -or $IncludeUniverseLib) {
             $universePath = Join-Path $profileDir $universe
             # The official Explorer package also supplies a UniverseLib. A custom library stays in place.
-            if ($IncludeUniverseLib -or ![IO.File]::Exists($universePath) -or (Get-FileHash -LiteralPath $universePath -ErrorAction Stop).Hash -eq '039DEBED2E60EF308D47F36FAF88C37AE0D03AC8176A7FA5E6711D1B72CC59F2') { $managed += $universe }
+            if ($IncludeUniverseLib -or ![IO.File]::Exists($universePath) -or (Get-FileHash -LiteralPath $universePath -ErrorAction Stop).Hash -in @('039DEBED2E60EF308D47F36FAF88C37AE0D03AC8176A7FA5E6711D1B72CC59F2','54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883','C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306')) { $managed += $universe }
         }
         foreach ($rel in $managed) {
             $name = [IO.Path]::GetFileName($rel)

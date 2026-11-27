@@ -85,23 +85,23 @@ $explorerHash = $null
 if (Test-Path -LiteralPath "$GameRoot/Mods/$explorer") {
     Copy-Required "$GameRoot/Mods/$explorer" "$prepared/Mods/$explorer"
     $explorerHash = (Get-FileHash -LiteralPath "$prepared/Mods/$explorer").Hash
-    if ($BinaryPayload -and $explorerHash -eq 'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E') {
+    if ($BinaryPayload -and $explorerHash -in @('C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E','B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823', '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916')) {
         $supplied = Join-Path $BinaryPayload $explorer
         $explorerHash = (Get-FileHash -LiteralPath $supplied).Hash
-        if ($explorerHash -ne 'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823') { throw 'The persistent-scene Explorer fix differs from the release hash.' }
+        if ($explorerHash -ne '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916') { throw 'The Explorer repair differs from the release hash.' }
         Copy-Required $supplied "$prepared/Mods/$explorer"
     }
 }
 $supportedExplorer = $explorerHash -in @(
     'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E',
-    'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823')
+    'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823', '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916')
 $useUniverseLib = $IncludeUniverseLib -or $supportedExplorer
 $installedUniverse = Join-Path $GameRoot 'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll'
 if (!$IncludeUniverseLib -and $explorerHash -and [IO.File]::Exists($installedUniverse)) {
     $installedHash = (Get-FileHash -LiteralPath $installedUniverse).Hash
     if (!$supportedExplorer -or $installedHash -notin @(
         '039DEBED2E60EF308D47F36FAF88C37AE0D03AC8176A7FA5E6711D1B72CC59F2',
-        '54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883')) {
+        '54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883', 'C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306')) {
         Copy-Required $installedUniverse "$prepared/UserLibs/UniverseLib.ML.IL2CPP.Interop.dll"
         $useUniverseLib = $false
     }
@@ -134,7 +134,7 @@ $cliZip = Get-PinnedFile 'il2cppinterop.cli.1.5.3.nupkg' 'https://api.nuget.org/
 $cli = "$work/cli/tools/net6.0/any"
 if ($BinaryPayload) {
     $bindingGenerator = Join-Path $BinaryPayload 'Il2CppInterop.Generator.dll'
-    if ((Get-FileHash -LiteralPath $bindingGenerator).Hash -ne 'D1E8CF6D4E37998963E9A3D819CF6A5BF03AB64326B651589C070488D610434F') { throw 'The binding generator differs from the release hash.' }
+    if ((Get-FileHash -LiteralPath $bindingGenerator).Hash -ne 'EF86AAB3D70C42C9F81F5A22B09D8165622CA686D82855BEC7FB4221335AE679') { throw 'The binding generator differs from the release hash.' }
 } else {
     $bindingSource = Join-Path $work 'binding-generator'
     & (Join-Path $PSScriptRoot 'Build-BindingGenerator.ps1') -OutputDirectory $bindingSource
@@ -155,7 +155,7 @@ if ($BinaryPayload) {
         'Il2CppInterop.Common.dll'='AFCF3F33C51893A870AC6D6C9C99CC89D736301F5B5971C2F5BC7DC2A396149E'
         'Il2CppInterop.HarmonySupport.dll'='F4CDF454EBF299E2B45B02DE86FBC70BE43D1C97791603DD294AA6D20BF9BB61'
         'Il2CppInterop.Runtime.dll'='B3D4BEF6C9F8DDB2544348238636D01418EB84B0713003121F2BDDA428609194'
-        'UniverseLib.ML.IL2CPP.Interop.dll'='54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883'
+        'UniverseLib.ML.IL2CPP.Interop.dll'='C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306'
     }
     foreach ($name in $binaries.Keys) {
         $file = Join-Path $BinaryPayload $name
@@ -189,7 +189,7 @@ if ($BinaryPayload) {
     Get-ChildItem -LiteralPath "$PSScriptRoot/StartupCompatibility" -File | Copy-Item -Destination $support
     Invoke-Logged 'build-startup-compatibility' $dotnetHost @('build',"$support/RumbleStartupCompatibility.csproj",'-c','Release',"-p:GameRoot=$prepared","-p:Loader=$sourceLoader/net6",'-o',"$support/bin")
     Copy-Required "$support/bin/RumbleStartupCompatibility.dll" "$generator/RumbleStartupCompatibility.dll"
-    if ($explorerHash -eq 'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E') {
+    if ($explorerHash -in @('C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E','B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823', '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916')) {
         $explorerBuild = Join-Path $work 'explorer'
         & (Join-Path $PSScriptRoot 'Build-RumbleExplorer.ps1') -OutputDirectory $explorerBuild -UniverseLib "$libraries/profile/UserLibs/UniverseLib.ML.IL2CPP.Interop.dll"
         Copy-Required "$explorerBuild/source/Release/UnityExplorer.MelonLoader.IL2CPP.CoreCLR/$explorer" "$prepared/Mods/$explorer"

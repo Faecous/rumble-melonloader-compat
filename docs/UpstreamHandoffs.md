@@ -35,6 +35,12 @@ The same dev.4 change also repairs the GameObject Inspector's Children and Compo
 
 ## Tests and shared fixes
 
+### Rigidbody inspection
+
+**Il2CppInterop.Generator 1.5.3.** Restoring `Rigidbody.get_freezeRotation` sent two boxed CLR enum values to `Il2CppSystem.Enum.HasFlag`. UnityExplorer reads this getter while drawing its default Rigidbody properties. Dev.9 generates a type-checked call to the matching enum implementation. Compare the rotation checkbox with Unity's constraints, then leave Auto Update enabled. In the Gym the player's Rigidbody displayed true and the gondola bell anchor displayed false. [Crash stack and live comparison](evidence/dev9-inspector-26953873.json) · [Generator change](../source/BindingGenerator/Il2CppInterop.Generator/Utils/UnstripTranslator.cs)
+
+**UniverseLib and UnityExplorer.** UniverseLib uses Unity's public `Sprite.Create` in both sprite-preview overloads on Unity 6000.6. In Explorer, `minVolume`, `maxVolume` and `rolloffFactor` have an explicit Evaluate button because reading them makes Unity log its deprecation error. The generator handles that diagnostic string, reports the missing audio array element and restores the collider's fixed-buffer storage. Supercopia's `UECrashFix` identified the Rigidbody flag check and the unavailable audio getter in the earlier game version. [Maintainer changelog](ThirdPartyChanges.md#changes-in-dev9) · [Explorer source change](../Compatibility/patches/unityexplorer-manual-audio-properties.patch)
+
 ### LoaderSkipper 3.2.0
 
 The source diff moves the readiness check into the mod's own coroutine. It captures the requesting scene before yielding, preserves the two-second delay, and issues one Gym request once XR and the 17 action references are ready. Build against the 0.6 game references, including Unity.XR.Management, Unity.InputSystem, UnityEngine.XRModule and UnityEngine.SubsystemsModule. The published source project uses an older framework. The trial used .NET 6 and MelonLoader 0.7.3. [Author's 3.2.0 source](https://github.com/UlvakSkillz/LoaderSkipper/blob/003610d6f0222bfcf42e3cb60e08f271c9344fde/main.cs#L82) · [Source diff](maintainers/loaderskipper-3.2.0-xr-ready.patch)
