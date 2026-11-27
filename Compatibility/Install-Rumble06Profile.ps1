@@ -83,9 +83,9 @@ function Set-File([string]$From,[string]$To) {
         return
     }
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($To))
-    $temp = "$To.$([guid]::NewGuid()).tmp"
+    $temp = New-RumbleSiblingTempFile $To
     try {
-        [IO.File]::Copy($From,$temp)
+        [IO.File]::Copy($From,$temp,$true)
         if ([IO.File]::Exists($To)) { [IO.File]::Replace($temp,$To,[System.Management.Automation.Language.NullString]::Value) }
         else { [IO.File]::Move($temp,$To) }
     } finally {
@@ -101,12 +101,12 @@ function Restore-Files($Receipt,[string]$Backup) {
         $dest = Get-Destination $row.path
         $current = Get-Digest $dest
         if ($current -ne $row.before -and $current -ne $row.after) { throw "File was independently changed: $($row.path)" }
-        if ($row.before -and (Get-Digest (Join-Path "$Backup/original" $row.path)) -ne $row.before) { throw "Backup mismatch: $($row.path)" }
+        if ($row.before -and (Get-Digest (Get-RumbleBackupOriginal $Backup $row)) -ne $row.before) { throw "Backup mismatch: $($row.path)" }
     }
     foreach ($row in $Receipt.files) {
         $dest = Get-Destination $row.path
         if ((Get-Digest $dest) -eq $row.before) { continue }
-        $from = if ($row.before) { Join-Path "$Backup/original" $row.path }
+        $from = if ($row.before) { Get-RumbleBackupOriginal $Backup $row }
         Set-File $from $dest
     }
 }
@@ -293,12 +293,21 @@ foreach ($rel in ($sources.Keys | Sort-Object)) {
     if ($sources[$rel]) { $after = Get-Digest $sources[$rel] }
     Write-RumbleFileProgress 'Checking installed loader and binding files' (++$checked) $sources.Count
     if ($before -eq $after) { continue }
+    $row = [ordered]@{path=$rel; before=$before; after=$after}
     if ($before) {
-        $saved = Join-Path "$backup/original" $rel
-        Set-File $dest $saved
-        if ((Get-Digest $saved) -ne $before) { throw "File changed while backing up $rel" }
+        # Leave room for an 8.3 sibling even with legacy Windows path handling.
+        if ("$backup/original/$rel".Length -ge 248) {
+            $row.originalFile = 'f{0:x8}.bak' -f $files.Count
+        }
+        $saved = Get-RumbleBackupOriginal $backup $row
+        try {
+            Set-File $dest $saved
+            if ((Get-Digest $saved) -ne $before) { throw 'The saved copy differs from the installed file.' }
+        } catch {
+            throw "Could not back up '$rel'. The installer stopped before replacing any loader or mod files. $($_.Exception.GetBaseException().Message)"
+        }
     }
-    $files.Add([ordered]@{path=$rel; before=$before; after=$after})
+    $files.Add($row)
 }
 $receipt = [ordered]@{gameRoot=$GameRoot; gameAssemblySHA512=$nativeHash; utc=[DateTimeOffset]::UtcNow.ToString('o'); files=$files}
 $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $backup 'receipt.json') -Encoding utf8

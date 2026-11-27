@@ -67,6 +67,30 @@ function Test-SteamRestore {
     catch { if ($_.Exception.Message -notlike '*invalid SHA-256 digest*') { throw } }
     if (![IO.File]::Exists($newFile) -or [IO.File]::ReadAllText($oldFile) -ne 'original') { throw 'A malformed receipt changed files.' }
     Write-Output 'Steam restore passed with legacy empty-object and current null digests. Malformed receipts preserved every file.'
+
+    $rel = "$generator/Cpp2IL/cpp2il_out/AYellowpaper.SerializedCollections.dll"
+    $live = Join-Path $game $rel
+    $compact = 'f00000001.bak'
+    $original = Join-Path "$backup/original" $compact
+    Write-SampleFile $original 'original DLL'
+    Write-SampleFile $live 'patched DLL'
+    $tempFile = New-RumbleSiblingTempFile $live
+    try {
+        if ([IO.Path]::GetDirectoryName($tempFile) -ne [IO.Path]::GetDirectoryName($live) -or
+            [IO.Path]::GetFileName($tempFile) -notmatch '^[a-z0-9]{8}\.tmp$' -or ![IO.File]::Exists($tempFile)) {
+            throw 'Expected a reserved, short temporary file beside the destination.'
+        }
+    } finally { [IO.File]::Delete($tempFile) }
+    $row = @{path=$rel;before=(Get-FileHash -LiteralPath $original).Hash;after=(Get-FileHash -LiteralPath $live).Hash;originalFile='../escape'}
+    Write-SampleFile $receipt (@{gameRoot=$game;files=@($row)} | ConvertTo-Json -Depth 5)
+    try { & $install -GameRoot $game -RestoreBackup $backup | Out-Null; throw 'Invalid original filename accepted.' }
+    catch { if ($_.Exception.Message -notlike '*invalid original filename*') { throw } }
+    if ([IO.File]::ReadAllText($live) -ne 'patched DLL') { throw 'An invalid backup filename changed the game file.' }
+    $row.originalFile = $compact
+    Write-SampleFile $receipt (@{gameRoot=$game;files=@($row)} | ConvertTo-Json -Depth 5)
+    & $install -GameRoot $game -RestoreBackup $backup | Out-Null
+    if ((Get-FileHash -LiteralPath $live).Hash -ne $row.before) { throw 'Failed to restore the compact original.' }
+    Write-Output 'Short sibling staging and compact backup receipt restoration passed.'
 }
 
 function Test-ProfileMigration {
@@ -203,9 +227,9 @@ $events.Add('build')
     $hash = [Security.Cryptography.SHA256]::Create()
     try { $key = [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($GameRoot.ToUpperInvariant()))).Replace('-','').Substring(0,8) }
     finally { $hash.Dispose() }
-    $package = '0.7.3-rumble108.2-dev.9'
+    $package = '0.7.3-rumble108.2-dev.10'
     try {
-        foreach ($version in @('dev.2','dev.3','dev.4','dev.5','dev.6','dev.7','dev.8')) {
+        foreach ($version in @('dev.2','dev.3','dev.4','dev.5','dev.6','dev.7','dev.8','dev.9')) {
             $env:LOCALAPPDATA = Join-Path $root $version
             $legacy = Join-Path $env:LOCALAPPDATA ("RumbleModding/TestProfiles/0.7.3-rumble108.2-$version-$key")
             [void][IO.Directory]::CreateDirectory((Join-Path $legacy $runId))
@@ -225,7 +249,7 @@ $events.Add('build')
             }
         }
     } finally { $env:LOCALAPPDATA = $originalLocal }
-    Write-Output 'Isolated dev.2 through dev.8 path discovery, normal-launch migration, offline repair, running profile check, idempotence, custom mods and byte-for-byte rollback passed.'
+    Write-Output 'Isolated dev.2 through dev.9 path discovery, normal-launch migration, offline repair, running profile check, idempotence, custom mods and byte-for-byte rollback passed.'
 }
 
 try {

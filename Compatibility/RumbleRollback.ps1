@@ -1,5 +1,17 @@
 #requires -Version 5.1
 
+# Receipts through dev.9 and most new entries mirror the original game path.
+function Get-RumbleBackupOriginal([string]$Backup,$Row) {
+    $name = $Row.path
+    if ($null -ne $Row.originalFile) {
+        if ($Row.originalFile -isnot [string] -or $Row.originalFile -cnotmatch '\Af[0-9a-f]{8}\.bak\z') {
+            throw 'The backup receipt contains an invalid original filename.'
+        }
+        $name = $Row.originalFile
+    }
+    return Join-Path (Join-Path $Backup 'original') $name
+}
+
 # Existing backups can be on another drive. Collect the complete tree, including
 # empty folders, and reject junctions before copying or removing anything.
 function Get-RumbleBackupTree([string]$Root) {

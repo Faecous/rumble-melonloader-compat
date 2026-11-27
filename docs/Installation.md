@@ -16,6 +16,8 @@ Look for the first `Disabled` or `Skipped` line in `MelonLoader/Latest.log`. It 
 
 ## Rollback
 
+If dev.9 stopped at **Checking installed loader and binding files** with a path error under **backups for rollback**, extract dev.10 and run its installer in the usual way. At that stage dev.9 was still saving originals. Dev.10 uses shorter temporary names. For especially deep folders, the backup receipt maps a short saved filename to its original game path.
+
 Open **backups for rollback** inside your RUMBLE game folder. Each installation has a dated subfolder containing its receipt and original files. The loader uses the `binding-cache` subfolder for recovery when an update is interrupted. The installer collects earlier backups that its receipts identify as belonging to this game. To restore an installation, close RUMBLE and use the dated folder printed by the installer.
 
 ```powershell

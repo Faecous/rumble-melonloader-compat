@@ -42,8 +42,16 @@ function Write-RumbleFileProgress([string]$Activity,[int]$Done,[int]$Total) {
     }
 }
 
+function New-RumbleSiblingTempFile([string]$Path) {
+    # Keep the temporary path short and on the destination volume for atomic replacement.
+    $name = [IO.Path]::ChangeExtension([IO.Path]::GetRandomFileName(), 'tmp')
+    $temp = [IO.Path]::Combine([IO.Path]::GetDirectoryName($Path), $name)
+    [IO.File]::Open($temp, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None).Dispose()
+    return $temp
+}
+
 function Write-RumbleText([string]$Path,[string]$Value) {
-    $temp = "$Path.$([guid]::NewGuid()).tmp"
+    $temp = New-RumbleSiblingTempFile $Path
     try {
         [IO.File]::WriteAllText($temp,$Value,[Text.UTF8Encoding]::new($false))
         if ([IO.File]::Exists($Path)) { [IO.File]::Replace($temp,$Path,[System.Management.Automation.Language.NullString]::Value) }

@@ -1,10 +1,10 @@
 # RUMBLE 0.6 MelonLoader patch
 
-**Install once, then press Play in Steam.** On Windows x64, install MelonLoader 0.7.3 and the .NET 6 x64 runtime, close RUMBLE, extract the ZIP and double-click **Install RUMBLE Patch.cmd**. After it says **Installed**, close the window. Steam uses the game's regular mods, settings and logs. Rollback files are in **backups for rollback** inside RUMBLE. [Download the Windows installer ZIP](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.9/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.9-win-x64.zip) · [Installation and rollback](docs/Installation.md)
+**Install once, then press Play in Steam.** On Windows x64, install MelonLoader 0.7.3 and the .NET 6 x64 runtime, close RUMBLE, extract the ZIP and double-click **Install RUMBLE Patch.cmd**. After it says **Installed**, close the window. Steam uses the game's regular mods, settings and logs. Rollback files are in **backups for rollback** inside RUMBLE. [Download the Windows installer ZIP](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.10/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.10-win-x64.zip) · [Installation and rollback](docs/Installation.md)
 
 The installer reads RUMBLE's own files and builds its C# bindings. On later launches the installed loader checks the game DLL, metadata and generated files. Compatible updates and missing bindings trigger a rebuild. This version targets Unity `6000.6.6f1` and IL2CPP metadata `108`.
 
-Dev.9 repairs Rigidbody, Collider and AudioSource inspection and restores **View Material** in UnityExplorer. AudioSource reports one internal property as unavailable on this game build. [Live Gym results](docs/evidence/dev9-inspector-26953873.json)
+Dev.10 fixes the installer stopping while backing up DLLs under the default Steam folder in Program Files (x86). It includes the dev.9 repairs for Rigidbody, Collider, AudioSource and **View Material** in UnityExplorer. [Installation and backup details](docs/Installation.md#rollback) · [Live Gym results](docs/evidence/dev9-inspector-26953873.json)
 
 When a mod fails to load, the console and `MelonLoader/Latest.log` name the component and the missing DLL or other cause. Compatible mods continue running. In the dev.8 Steam test, UnityExplorer initialized with the original StaticLIVCamera and Arenas packages installed together. [Steam test and exact messages](docs/evidence/dev8-steam-26953873.json) · [Mod loading changes](docs/ThirdPartyChanges.md#changes-in-dev8)
 

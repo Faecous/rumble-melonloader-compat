@@ -1,6 +1,6 @@
 # Source, credits and build inputs
 
-The rebuilt DLLs use anonymous compiler source paths. Dev.9 updates Il2CppInterop.Generator, UniverseLib and UnityExplorer for physics inspection, audio inspection and material previews. Supercopia's earlier UECrashFix identified the Rigidbody flag test and the internal AudioSource getter. `SHA256SUMS.txt` identifies the exact contents of this kit. [Maintainer changelog](docs/ThirdPartyChanges.md#changes-in-dev9)
+Dev.10 fixes backup paths in the installer. It ships the same DLLs as dev.9, with anonymous compiler source paths. Dev.9 updated Il2CppInterop.Generator, UniverseLib and UnityExplorer for physics inspection, audio inspection and material previews. Supercopia's earlier UECrashFix identified the Rigidbody flag test and the internal AudioSource getter. `SHA256SUMS.txt` identifies the exact contents of this kit. [Maintainer changelog](docs/ThirdPartyChanges.md#changes-in-dev9)
 
 | Component | Provenance |
 | --- | --- |
@@ -27,4 +27,4 @@ $out = Join-Path $env:TEMP ('RumbleSourceBuild-' + (Get-Date -Format 'yyyyMMdd-H
 Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-The compiler maps source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Each DLL had the same SHA-256 in two separate build directories. Compare your results with the `payload/` entries in the tag's [published checksum lists](https://github.com/Faecous/rumble-melonloader-compat/tree/v0.7.3-rumble108.2-dev.9/manifests/0.7.3-rumble108.2-dev.9).
+The compiler maps source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Each DLL had the same SHA-256 in two separate build directories. Compare your results with the `payload/` entries in the tag's [published checksum lists](https://github.com/Faecous/rumble-melonloader-compat/tree/v0.7.3-rumble108.2-dev.10/manifests/0.7.3-rumble108.2-dev.10).
