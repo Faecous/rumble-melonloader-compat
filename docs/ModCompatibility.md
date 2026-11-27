@@ -8,9 +8,12 @@ We checked all 265 packages in the November 27, 2026 RUMBLE Thunderstore feed, r
 | --- | ---: | ---: | ---: |
 | Original mod entry registered with MelonLoader | 123 | 109 | 232 |
 | Assembly loaded and the mod entry did not register | 2 | 9 | 11 |
-| Asset or dependency package staged in a game launch | 2 | 8 | 10 |
+| Asset or dependency package staged in a game launch | 2 | 7 | 9 |
+| Package contained a mod DLL in the nonstandard `Mod/` directory | 0 | 1 | 1 |
 
 The ranked results cover 218 launches. We repeated packages individually when a group logged an error or the loader could not match the target DLL. In all, 167 packages ran by themselves with their dependencies. In 101 of those cases the target or a dependency logged an error. A mod can register and still throw on every frame. The table records the original DLL hash, whether the game started and which other packages shared the launch. A group error carries a package attribution only when the logger or an isolated repeat supports it. [Startup data](evidence/mod-startup-26953873.csv) · [Error messages, stacks and investigation notes](evidence/mod-startup-errors-26953873.csv)
+
+The dev.7 follow-up pairs each of the 195 original signatures with a representative repeat, named packages, a likely owner or unresolved cause, and evidence for the suggested change. It also corrects the original staging for CustomParkMaps and records a separate test of the ScreenRecordingVFXFix DLL. [Dev.7 retests and corrections](StartupErrorRetests.md)
 
 We staged the original package DLLs and their declared dependencies in a disposable copy of the Windows game, with the corrected loader and a fixed set of shared providers. Each ranked launch checked the ordinary installation’s four mod and settings directories before and after. All 218 checks matched. The ranked baseline used the original UiF DLL and bindings fixed before dev.5. Later kit repairs have separate targeted results. [Menu and gameplay checks](MenuCompatibility.md) · [Changes by project](ThirdPartyChanges.md)
 
