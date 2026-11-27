@@ -1,0 +1,112 @@
+diff --git a/RumbleModdingAPI/GameObjects.cs b/RumbleModdingAPI/GameObjects.cs
+index 1df8d77..a21b2b3 100644
+--- a/RumbleModdingAPI/GameObjects.cs
++++ b/RumbleModdingAPI/GameObjects.cs
+@@ -35032,13 +35032,20 @@ namespace RumbleModdingAPI.RMAPI
+                 public static GameObject GetGameObject() { return RumbleModdingAPI.allBaseGymGameObjects[5]; }
+
+
++                private static GameObject Child(GameObject parent, string name)
++                {
++                    var child = parent.transform.Find(name);
++                    if (child) return child.gameObject;
++                    throw new System.InvalidOperationException($"RMAPI: '{parent.name}' has no child named '{name}'.");
++                }
++
+                 public class Worldtutorials
+                 {
+-                    public static GameObject GetGameObject() { return TUTORIAL.GetGameObject().transform.GetChild(0).gameObject; }
++                    public static GameObject GetGameObject() { return Child(TUTORIAL.GetGameObject(), "World tutorials"); }
+
+                     public class ToolTips
+                     {
+-                        public static GameObject GetGameObject() { return Worldtutorials.GetGameObject().transform.GetChild(0).gameObject; }
++                        public static GameObject GetGameObject() { return Child(Worldtutorials.GetGameObject(), "ToolTips"); }
+
+                         public class TooltipDressingRoom
+                         {
+@@ -36018,7 +36025,7 @@ namespace RumbleModdingAPI.RMAPI
+
+                     public class CombatCarvings
+                     {
+-                        public static GameObject GetGameObject() { return Worldtutorials.GetGameObject().transform.GetChild(1).gameObject; }
++                        public static GameObject GetGameObject() { return Child(Worldtutorials.GetGameObject(), "Combat Carvings"); }
+
+                         public class CombatCarvingPosture
+                         {
+@@ -37174,11 +37181,16 @@ namespace RumbleModdingAPI.RMAPI
+
+                 public class Statictutorials
+                 {
+-                    public static GameObject GetGameObject() { return TUTORIAL.GetGameObject().transform.GetChild(1).gameObject; }
++                    public static GameObject GetGameObject()
++                    {
++                        var tutorial = TUTORIAL.GetGameObject();
++                        var legacy = tutorial.transform.Find("Static tutorials");
++                        return legacy ? legacy.gameObject : Worldtutorials.GetGameObject();
++                    }
+
+                     public class Measure
+                     {
+-                        public static GameObject GetGameObject() { return Statictutorials.GetGameObject().transform.GetChild(0).gameObject; }
++                        public static GameObject GetGameObject() { return Child(Statictutorials.GetGameObject(), "Measure"); }
+
+                         public class Stonerumbleman1
+                         {
+@@ -37193,25 +37205,25 @@ namespace RumbleModdingAPI.RMAPI
+
+                     public class RUMBLEStarterGuide
+                     {
+-                        public static GameObject GetGameObject() { return Statictutorials.GetGameObject().transform.GetChild(1).gameObject; }
++                        public static GameObject GetGameObject() { return Child(Statictutorials.GetGameObject(), "RUMBLE Starter Guide"); }
+
+                         public class PreviousPageButton
+                         {
+-                            public static GameObject GetGameObject() { return RUMBLEStarterGuide.GetGameObject().transform.GetChild(0).gameObject; }
++                            public static GameObject GetGameObject() { return Child(RUMBLEStarterGuide.GetGameObject(), "Previous Page Button"); }
+
+                             public class ButtonRock
+                             {
+-                                public static GameObject GetGameObject() { return PreviousPageButton.GetGameObject().transform.GetChild(0).gameObject; }
++                                public static GameObject GetGameObject() { return Child(PreviousPageButton.GetGameObject(), "Button Rock"); }
+                             }
+
+                             public class PreviousText
+                             {
+-                                public static GameObject GetGameObject() { return PreviousPageButton.GetGameObject().transform.GetChild(1).gameObject; }
++                                public static GameObject GetGameObject() { return Child(PreviousPageButton.GetGameObject(), "Previous Text"); }
+                             }
+
+                             public class InteractionButton1
+                             {
+-                                public static GameObject GetGameObject() { return PreviousPageButton.GetGameObject().transform.GetChild(2).gameObject; }
++                                public static GameObject GetGameObject() { return Child(PreviousPageButton.GetGameObject(), "InteractionButton (1)"); }
+
+                                 public class Button
+                                 {
+@@ -37237,21 +37249,21 @@ namespace RumbleModdingAPI.RMAPI
+
+                         public class NextPageButton
+                         {
+-                            public static GameObject GetGameObject() { return RUMBLEStarterGuide.GetGameObject().transform.GetChild(1).gameObject; }
++                            public static GameObject GetGameObject() { return Child(RUMBLEStarterGuide.GetGameObject(), "Next Page Button"); }
+
+                             public class ButtonRock
+                             {
+-                                public static GameObject GetGameObject() { return NextPageButton.GetGameObject().transform.GetChild(0).gameObject; }
++                                public static GameObject GetGameObject() { return Child(NextPageButton.GetGameObject(), "Button Rock"); }
+                             }
+
+                             public class NextText
+                             {
+-                                public static GameObject GetGameObject() { return NextPageButton.GetGameObject().transform.GetChild(1).gameObject; }
++                                public static GameObject GetGameObject() { return Child(NextPageButton.GetGameObject(), "Next Text"); }
+                             }
+
+                             public class InteractionButton
+                             {
+-                                public static GameObject GetGameObject() { return NextPageButton.GetGameObject().transform.GetChild(2).gameObject; }
++                                public static GameObject GetGameObject() { return Child(NextPageButton.GetGameObject(), "InteractionButton"); }
+
+                                 public class Button
+                                 {
