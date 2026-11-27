@@ -1,0 +1,108 @@
+diff --git a/RumbleModdingAPI/LegacyCalls.cs b/RumbleModdingAPI/LegacyCalls.cs
+new file mode 100644
+--- /dev/null
++++ b/RumbleModdingAPI/LegacyCalls.cs
+@@ -0,0 +1,103 @@
++using System;
++using System.Collections;
++using Il2CppRUMBLE.Managers;
++using Il2CppRUMBLE.Players;
++using Il2CppTMPro;
++using MelonLoader;
++using UnityEngine;
++using SceneManager = UnityEngine.SceneManagement.SceneManager;
++
++namespace RumbleModdingAPI
++{
++    // Compatibility with the parameterless map event in RMAPI 4.x.
++    public class Calls : MelonMod
++    {
++        public static event Action onMapInitialized;
++        public static event Action<string> onAMapInitialized;
++
++        static Calls()
++        {
++            RMAPI.Actions.onMapInitialized += ScheduleLegacyMapEvent;
++        }
++
++        private static void ScheduleLegacyMapEvent(string sceneName)
++        {
++            if (onMapInitialized == null && onAMapInitialized == null) return;
++            MelonCoroutines.Start(WaitForLocalBar(sceneName, RMAPI.Actions.sceneCount));
++        }
++
++        private static IEnumerator WaitForLocalBar(string sceneName, int generation)
++        {
++            var scene = SceneManager.GetActiveScene();
++            while (generation == RMAPI.Actions.sceneCount && SceneManager.GetActiveScene() == scene)
++            {
++                var bar = PlayerManager.instance?.localPlayer?.Controller?.PlayerUI?.localUIBar;
++                if (bar)
++                {
++                    yield return new WaitForFixedUpdate();
++                    if (generation != RMAPI.Actions.sceneCount || SceneManager.GetActiveScene() != scene) yield break;
++                    if (!bar) continue;
++                    var listeners = onMapInitialized;
++                    if (listeners != null)
++                    {
++                        foreach (Action listener in listeners.GetInvocationList())
++                        {
++                            try { listener(); }
++                            catch (Exception exception) { RumbleModdingAPI.Error(exception); }
++                        }
++                    }
++                    var namedListeners = onAMapInitialized;
++                    if (namedListeners != null)
++                    {
++                        foreach (Action<string> listener in namedListeners.GetInvocationList())
++                        {
++                            try { listener(sceneName); }
++                            catch (Exception exception) { RumbleModdingAPI.Error(exception); }
++                        }
++                    }
++                    yield break;
++                }
++                yield return new WaitForFixedUpdate();
++            }
++        }
++
++        public class Players
++        {
++            public static PlayerController GetPlayerController() => RMAPI.Calls.Players.GetLocalPlayerController();
++            public static Player GetLocalPlayer() => RMAPI.Calls.Players.GetLocalPlayer();
++        }
++
++        public class Create
++        {
++            private static GameObject sourceOfLastPlacement;
++            private static Vector3 nextPosition;
++            private static Quaternion nextRotation;
++
++            public static GameObject NewText()
++            {
++                var clone = RMAPI.Create.NewText();
++                if (sourceOfLastPlacement && sourceOfLastPlacement == RMAPI.Create.newTextGameObject)
++                {
++                    clone.transform.position = nextPosition;
++                    clone.transform.rotation = nextRotation;
++                }
++                return clone;
++            }
++
++            public static GameObject NewText(string text, float textSize, Color textColor,
++                Vector3 textPosition, Quaternion textRotation)
++            {
++                // 4.x cloned the template before moving it. Keep that ordering for legacy calls.
++                var clone = NewText();
++                var label = clone.GetComponent<TextMeshPro>();
++                label.text = text;
++                label.fontSize = textSize;
++                label.color = textColor;
++                sourceOfLastPlacement = RMAPI.Create.newTextGameObject;
++                nextPosition = textPosition;
++                nextRotation = textRotation;
++                return clone;
++            }
++        }
++    }
++}
