@@ -1,0 +1,69 @@
+{
+  "steamApp": 890550,
+  "steamBuild": 26983328,
+  "reportedGameVersion": "0.6.0.1",
+  "environment": "Debian 13.8 x86-64, GE-Proton 11-14, Steam Linux Runtime 4, headless player",
+  "discovery": {
+    "initialProtontricks": "1.14.1",
+    "steamCache": "V42 split appinfo, records 890550 and 891390",
+    "explicitSteamDirectory": false,
+    "explicitProtonVersion": false,
+    "recoveredWith": "unmodified upstream Protontricks 1.15.1 files from the ZIP",
+    "afterTestSystemProtontricks": "1.14.1",
+    "launcherTests": 14,
+    "flatpakCoverage": "simulated dispatch"
+  },
+  "installation": {
+    "bindingFiles": 183,
+    "stockConfigBytes": 156,
+    "existingModManagerLinks": [
+      "Mods",
+      "UserLibs"
+    ],
+    "managerFilesPreserved": true
+  },
+  "actualPlayer": {
+    "mode": "-batchmode -nographics",
+    "verifiedDllHashesLoaded": [
+      "UnityExplorer.ML.IL2CPP.CoreCLR.dll",
+      "UniverseLib.ML.IL2CPP.Interop.dll"
+    ],
+    "selectedFromRepairDirectory": 2,
+    "explorerFullyInitialized": true,
+    "bindingFilesReused": true,
+    "rmapi54xAdapter": "Installed 14 named Gym lookups for RMAPI 5.4.2.",
+    "melonErrorCount": 0
+  },
+  "rollback": {
+    "receiptFiles": 426,
+    "originalHashesRestored": 8,
+    "addedPathsRemoved": 418,
+    "confirmedManagerLinks": 2
+  },
+  "distribution": {
+    "kitSha256": "9399cbaaa32be6ebe531885a55fc3595a8f8789a751a7e49c210a3a30d383d1a",
+    "windowsDebianRebuildIdentical": true,
+    "totalMembers": 655,
+    "upstreamWheelFilesVerified": 37,
+    "dllsComparedToLinuxTester1": 386,
+    "changedDlls": [
+      "payload/MelonLoader.dll",
+      "payload/RumbleStartupCompatibility.dll"
+    ]
+  },
+  "memoryLimitedTrial": {
+    "guestRamMiB": 3072,
+    "initialSwapMiB": 0,
+    "generatorExit": 137,
+    "kernelReported": "Out of memory: Killed process dotnet.exe during assembly emission",
+    "originalFilesVerifiedAfterFailure": 6,
+    "retrySwapMiB": 3072
+  },
+  "guestPlayerDiagnostics": {
+    "nullGraphicsDevice": true,
+    "noXRInputSubsystem": true,
+    "noInteractiveSteamSession": true,
+    "graphicsStateCollectionWarning": true
+  },
+  "scope": "No Linux VR headset or interactive F7 or Shift+F7 check in this guest. The Windows Gym screenshot is linked separately."
+}

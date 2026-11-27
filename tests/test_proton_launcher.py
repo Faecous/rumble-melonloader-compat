@@ -14,12 +14,31 @@ import json, os, sys
 from pathlib import Path
 log = Path(os.environ['QA_RUNS'])
 args = sys.argv[1:]
+portable = any('tools/protontricks' in entry for entry in [os.getenv('PYTHONPATH', ''), *args])
 if args and args[0] == 'info':
     sys.exit(0)
+if args and args[-1] == '--version':
+    print('protontricks (1.15.1)' if portable else 'protontricks (1.14.1)')
+    sys.exit(0)
+command = args[args.index('-c') + 1] if '-c' in args else None
+runner = Path(sys.argv[0]).name
 with log.open('a') as out:
-    print(json.dumps([args, os.environ['RUMBLE_PATCH_KIT'], os.environ['RUMBLE_PATCH_RESTORE']]), file=out)
-if '-c' in args:
-    sys.exit(int(os.environ['QA_FIRST']) if len(log.read_text().splitlines()) == 1 else 0)
+    print(json.dumps([args, os.environ['RUMBLE_PATCH_KIT'], os.environ['RUMBLE_PATCH_RESTORE'],
+                      runner, os.environ.get('STEAM_DIR')]), file=out)
+if command == ':':
+    failure = os.environ.get('QA_FAILURE_' + runner, '')
+    if failure == 'cache' and portable:
+        sys.exit(0)
+    if failure == 'cache':
+        missing = str(Path(os.environ['QA_STEAM']) / 'appcache/appinfo.vdf')
+        print(f'FileNotFoundError: [Errno 2] No such file or directory: {missing!r}', file=sys.stderr)
+        sys.exit(1)
+    if failure:
+        print(failure, file=sys.stderr)
+        sys.exit(23)
+elif command:
+    patch_calls = [line for line in log.read_text().splitlines() if 'exec bash' in line]
+    sys.exit(int(os.environ['QA_FIRST']) if len(patch_calls) == 1 else 0)
 '''
 
 
@@ -37,10 +56,16 @@ class Launcher(unittest.TestCase):
         shutil.copyfile(SOURCE, self.entry)
         self.bin = t / 'bin'
         self.bin.mkdir()
-        for command in ('bash', 'python3', 'dirname'):
+        for command in ('bash', 'python3', 'dirname', 'env'):
             (self.bin / command).symlink_to(shutil.which(command))
         self.log = t / 'calls'
-        self.env = dict(os.environ, PATH=str(self.bin), QA_FIRST='0', QA_RUNS=str(self.log))
+        self.steam = t / "Player's Steam"
+        (self.steam / 'steamapps').mkdir(parents=True)
+        (self.steam / 'ubuntu12_32').mkdir()
+        self.env = dict(os.environ, PATH=str(self.bin), QA_FIRST='0', QA_RUNS=str(self.log),
+                        QA_STEAM=str(self.steam))
+        self.env.pop('STEAM_DIR', None)
+        self.env.pop('PROTON_VERSION', None)
 
     def runner(self, name):
         path = self.bin / name
@@ -58,17 +83,19 @@ class Launcher(unittest.TestCase):
         self.runner('protontricks')
         self.env['QA_FIRST'] = '42'
         self.assertEqual(self.launch().returncode, 0)
-        first, setup, second = self.calls()
+        discovery, first, setup, second = self.calls()
+        self.assertEqual(discovery[0], ['-c', ':', '890550'])
         self.assertEqual(first, second)
         self.assertEqual(first[0], ['-c', 'exec bash "$RUMBLE_PATCH_KIT/Compatibility/Proton/in-prefix.sh"', '890550'])
-        self.assertEqual(first[1:], [str(self.kit), ''])
+        self.assertEqual(first[1:3], [str(self.kit), ''])
         self.assertEqual(setup[0], ['890550', '-q', 'dotnetdesktop6'])
 
     def test_failure_is_returned(self):
         self.runner('protontricks')
+        self.runner('flatpak')
         self.env['QA_FIRST'] = '17'
         self.assertEqual(self.launch().returncode, 17)
-        self.assertEqual(len(self.calls()), 1)
+        self.assertEqual([call[3] for call in self.calls()], ['protontricks', 'protontricks'])
 
     def test_flatpak_uses_scoped_library_and_backup(self):
         self.runner('flatpak')
@@ -77,10 +104,92 @@ class Launcher(unittest.TestCase):
         (library / 'steamapps/appmanifest_890550.acf').touch()
         result = self.launch('--steam-library', str(library), '--restore', DATE)
         self.assertEqual(result.returncode, 0, result.stderr)
-        (args, kit, restore), = self.calls()
+        discovery, (args, kit, restore, _, _) = self.calls()
+        self.assertIn(':', discovery[0])
         self.assertIn('--filesystem=' + str(library), args)
         self.assertIn('--filesystem=' + str(self.kit) + ':ro', args)
         self.assertEqual([kit, restore], [str(self.kit), DATE])
+
+    def test_split_cache_falls_back_on_same_client_before_install(self):
+        self.runner('protontricks')
+        self.runner('flatpak')
+        (self.steam / 'appcache/appinfo').mkdir(parents=True)
+        (self.steam / 'appcache/appinfo/appinfo_01.vdf').write_bytes(b'v42')
+        self.env['QA_FAILURE_protontricks'] = 'cache'
+        result = self.launch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        first, second, install = self.calls()
+        self.assertEqual([c[3] for c in (first, second, install)], ['protontricks', 'flatpak', 'flatpak'])
+        self.assertIn(':', first[0])
+        self.assertIn(':', second[0])
+        self.assertIn('--env=STEAM_DIR=' + str(self.steam), second[0])
+        self.assertEqual(second[4], install[4])
+        self.assertIn('exec bash', install[0][-2])
+
+    def test_only_legacy_readers_get_the_split_cache_update_message(self):
+        self.runner('protontricks')
+        self.runner('flatpak')
+        (self.steam / 'appcache/appinfo').mkdir(parents=True)
+        (self.steam / 'appcache/appinfo/appinfo_01.vdf').write_bytes(b'v42')
+        self.env.update(QA_FAILURE_protontricks='cache', QA_FAILURE_flatpak='cache')
+        result = self.launch('--restore', DATE)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('PROTON_VERSION', result.stderr)
+        self.assertIn('Checking native Protontricks 1.14.1', result.stdout)
+        self.assertNotIn('FileNotFoundError', result.stderr)
+        self.assertTrue(all(':' in c[0] for c in self.calls()))
+
+    def test_missing_cache_reports_client_path_and_recovery(self):
+        self.runner('protontricks')
+        (self.steam / 'appcache/appinfo').mkdir(parents=True)
+        self.env['QA_FAILURE_protontricks'] = 'cache'
+        result = self.launch()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(str(self.steam), result.stderr)
+        self.assertIn('Open the Steam client that owns RUMBLE', result.stderr)
+        self.assertIn('STEAM_DIR', result.stderr)
+        self.assertNotIn('Update Protontricks', result.stderr)
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_bundled_reader_without_package_upgrade(self):
+        reader = self.kit / 'tools/protontricks/protontricks/steam.py'
+        reader.parent.mkdir(parents=True)
+        reader.touch()
+        shards = self.steam / 'appcache/appinfo'
+        shards.mkdir(parents=True)
+        (shards / 'appinfo_01.vdf').write_bytes(b'v42')
+        for name in ('protontricks', 'flatpak'):
+            with self.subTest(name=name):
+                self.runner(name)
+                self.env['QA_FAILURE_' + name] = 'cache'
+                result = self.launch()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('Found RUMBLE using bundled Protontricks 1.15.1', result.stdout)
+                first, retry, patch = self.calls()
+                self.assertIn(':', first[0])
+                self.assertIn(':', retry[0])
+                self.assertIn('exec bash', patch[0][-2])
+                self.log.unlink()
+                (self.bin / name).unlink()
+
+    def test_explicit_steam_client_and_proton_are_forwarded_to_flatpak(self):
+        self.runner('flatpak')
+        self.env.update(STEAM_DIR=str(self.steam), PROTON_VERSION='Proton Experimental')
+        result = self.launch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for args, *_ in self.calls():
+            self.assertIn('--env=PROTON_VERSION=Proton Experimental', args)
+            self.assertIn('--env=STEAM_DIR=' + str(self.steam), args)
+            self.assertIn('--filesystem=' + str(self.steam), args)
+
+    def test_unrelated_discovery_error_is_preserved(self):
+        self.runner('protontricks')
+        self.runner('flatpak')
+        self.env['QA_FAILURE_protontricks'] = 'Steam runtime is incomplete'
+        result = self.launch()
+        self.assertEqual(result.returncode, 23)
+        self.assertIn('Steam runtime is incomplete', result.stderr)
+        self.assertEqual(len(self.calls()), 1)
 
     def test_bad_restore_does_not_call_proton(self):
         self.runner('protontricks')
@@ -146,6 +255,13 @@ else:
         result = self.completed_restore(0, '')
         self.assertEqual(result.returncode, 1)
         self.assertIn('without confirming completion', result.stderr)
+
+    def test_killed_host_reports_memory_and_generator_logs(self):
+        result = self.completed_restore(137, '')
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('exit 137', result.stderr)
+        self.assertIn('RAM and swap', result.stderr)
+        self.assertIn('backups for rollback/install-logs', result.stderr)
 
     def test_host_status_is_reported_after_a_confirmed_restore(self):
         result = self.completed_restore(1, 'restored')

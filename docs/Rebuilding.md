@@ -2,7 +2,13 @@
 
 ## Linux Proton kit
 
-From the Linux release checkout, run `python3 Compatibility/Proton/package.py verify <linux-zip>` to compare the entire ZIP and every file against the release checksums. To rebuild, run `python3 Compatibility/Proton/package.py build <bundled-windows-dev.11-zip> <PowerShell-7.2.24-win-fxdependent.zip>`. The packager verifies both upstream archives before extracting them and derives the dependency download list from the Windows installer. [Microsoft's runner](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Linux release checksums](../manifests/0.7.3-rumble108.2-dev.11-linux.1/)
+Run `python3 Compatibility/Proton/package.py verify <linux-zip>` from the matching tag to verify the ZIP and each member. Build it with `python3 Compatibility/Proton/package.py build <bundled-windows-dev.12-zip> <PowerShell-7.2.24-win-fxdependent.zip>`. The packager verifies those two archives and the original Protontricks 1.15.1 wheel before unpacking. Pass `--protontricks-wheel <wheel>` for an offline build. Run `python3 tests/test_proton_launcher.py` on Linux for the native and simulated Flatpak dispatch tests. [Linux release checksums](../manifests/0.7.3-rumble108.2-dev.12-linux.2/) · [Microsoft runner](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Upstream wheel](https://pypi.org/project/protontricks/1.15.1/#files)
+
+The dev.12 Linux ZIP rebuilt byte for byte on Debian and Windows. On Steam build 26983328, the installer generated 183 bindings with system Protontricks 1.14.1 still installed. The RUMBLE player reused those bindings and loaded the verified Explorer and UniverseLib DLLs alongside the original linked mod-manager folders. UnityExplorer initialized, RMAPI installed its 14 Gym lookups, and MelonLoader logged zero errors. Rollback restored all eight original files, removed all 418 added files and preserved both manager links. The Linux player ran headless. Opening Explorer with F7 and playing in VR still need an interactive Linux test. [Hotpatch test evidence](evidence/dev12-linux-26983328.json)
+
+The 14 launcher tests cover the older native reader, Flatpak arguments, missing completions and the exit-137 diagnostic. On the 3 GiB Debian guest with swap disabled, the kernel killed the generator while it was writing assemblies. Six files checked after that failure, including the original loader, config, mod-manager DLLs and user-data sentinel, retained their hashes. The same install completed with 3 GiB of swap.
+
+### Earlier dev.11 tester
 
 On Debian 13.8 x86-64 with GE-Proton 11-14, Steam Linux Runtime 4 and Protontricks 1.15.1, the installer generated all 183 filenames present in the Windows dev.11 binding set. Starting the actual RUMBLE player in batch mode loaded the dev.11 MelonLoader core, reused those bindings and registered RMAPI 5.4.2 and UnityExplorer 4.13.1. The log also recorded the repaired Explorer and UniverseLib SHA-256 values. The guest had no headset or OpenXR runtime. The headset, Gym and visible Explorer UI still require a Linux VR playtest.
 
@@ -10,13 +16,13 @@ The rollback test checked all 428 entries against the saved receipt. It recovere
 
 ## Windows kits
 
-Check out `v0.7.3-rumble108.2-dev.11` to verify the public kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
+Check out `v0.7.3-rumble108.2-dev.12` to verify the dev.12 kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
 
 ```powershell
 git clone https://github.com/Faecous/rumble-melonloader-compat.git
 cd rumble-melonloader-compat
-git checkout v0.7.3-rumble108.2-dev.11
-.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.11-win-x64-small.zip'
+git checkout v0.7.3-rumble108.2-dev.12
+.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.12-win-x64-small.zip'
 ```
 
 The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and all 452 files inside the four library source archives against the checkout. [Versioned manifests](../manifests/)
@@ -29,7 +35,7 @@ $out = Join-Path $env:TEMP ('rumble-managed-' + (Get-Date -Format 'yyyyMMdd-HHmm
 Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) Â· [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.11/contents-small.txt)
+Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) Â· [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.12/contents-small.txt)
 
 ## Reproduce the additional dev.4 components
 
@@ -57,7 +63,7 @@ The source build and the installer both produce SHA-256 `2D2611EC3B8736E70C21666
 
 The RumbleModUI 2.1.2 overlay follows the same stock-input verification. Its maintainer build uses the public DLL and generated Unity references. [Overlay source, expected hashes and rebuild command](../Compatibility/ModUI/README.md)
 
-## Verify Explorer on dev.11
+## Verify Explorer on dev.11 and later
 
 Install an older UnityExplorer and UniverseLib, then run the installer. Check the active DLLs in the normal mod and library folders. Restore the older copies with the game closed and launch again. MelonLoader should log the originals' backup location and the two verified paths. Open **Object Explorer → Scene Explorer**, select **DontDestroyOnLoad** and inspect a player in the Gym. The log check below also detects multiple Explorer registrations or an unexpected DLL hash.
 

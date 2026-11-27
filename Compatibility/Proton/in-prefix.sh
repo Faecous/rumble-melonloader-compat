@@ -74,7 +74,12 @@ else
     printf -v quoted_command ' %q' "${command_args[@]}"
     SHELL=/bin/bash script -qefc "exec$quoted_command" /dev/null || host_status=$?
 fi
-[[ -f "$result_dir/status" && $(<"$result_dir/status") == "$expected" ]] || die "The Windows installer exited without confirming completion in this Proton prefix (exit $host_status). Check the output and the RUMBLE backups folder."
+if [[ ! -f "$result_dir/status" || $(<"$result_dir/status") != "$expected" ]]; then
+    if ((host_status == 137)); then
+        die 'Setup was killed (exit 137). If this happened during binding generation, check available RAM and swap, then retry. The generator logs are under RUMBLE/backups for rollback/install-logs.'
+    fi
+    die "The Windows installer exited without confirming completion in this Proton prefix (exit $host_status). Check the output and the RUMBLE backups folder."
+fi
 if ((host_status != 0)); then
     echo "The Windows host returned $host_status after the installer verified the $expected result." >&2
 fi

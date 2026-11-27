@@ -112,8 +112,22 @@ Supercopia's `UECrashFix 1.0.0-dev.1` identified both the Rigidbody flag test an
 
 [Loader selection source](../Compatibility/SteamGenerator/RumbleExplorerSelection.cs) · [Loader entry points](../Compatibility/patches/explorer-selection.patch) · [RMAPI selection](../Compatibility/StartupCompatibility/StartupCompatibility.cs) · [Windows game checks](evidence/dev11-explorer-26953873.json)
 
+## Changes in dev.12
+
+| Component | Change |
+| --- | --- |
+| MelonLoader 0.7.3 Explorer selection | A linked folder can contain an enabled but incompatible UnityExplorer or UniverseLib. The loader hashes the active pair and selects the verified repair copy for each stale linked member. It logs the paths and leaves the manager's copy in place. Ordinary folders retain the dev.11 backup and repair behavior. |
+| RUMBLE startup compatibility helper | Recognize patch releases in the 0.6 series. The literal version check in dev.11 skipped the 14 RMAPI Gym repairs and the LoaderSkipper input guard on 0.6.1. Each adapter still checks the original mod assembly it supports. |
+| Windows installer and shared Proton installer | Accept a stock generator configuration that has settings but lacks the first successful generation's fingerprints. Merge the five binding settings into the generator table, keep unrelated settings, and record the original for rollback. |
+
+This release changes the shared loader, compatibility helper and installer. It uses the same UnityExplorer, UniverseLib, UiF and RumbleModUI repairs as dev.11. The RMAPI and LoaderSkipper changes take effect in memory.
+
 ## Linux installer for dev.11
 
 Linux uses the same patched MelonLoader, Explorer, UniverseLib and mod adapters as the Windows dev.11 ZIP. Protontricks selects app 890550. The installer runs the shared PowerShell scripts in that prefix using Microsoft's unmodified PowerShell 7.2.24 .NET 6 runner. It records and applies Wine's `version.dll` preference for `RUMBLE.exe` so that Steam Play can load the installed proxy. Its rollback receipt is saved with the original game files. [Linux installer source](../Compatibility/Proton/) · [Microsoft runner and checksums](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [MelonLoader's Proton instructions](https://github.com/LavaGang/MelonWiki/blob/master/docs/gettingstarted.md#linux-launch-instructions)
 
 In the GE-Proton 11-14 test, Windows file-version lookup identified the official MelonLoader proxy as Wine's own `5.1.2600.2180` version.dll. The Linux installer verifies the proxy against the SHA-256 of the official 0.7.3 x64 ZIP member. It gives PowerShell a terminal when output is redirected and reports success after the file transaction and Wine setting are confirmed.
+
+## Linux installer for dev.12, tester 2
+
+The Linux ZIP includes the same patched game DLLs as Windows dev.12. When an installed Protontricks fails to open the retired Steam app cache and split cache files exist, the launcher retries discovery on the same Steam client with the original Protontricks 1.15.1 Python package bundled in the kit. The system installation supplies the Python dependencies. The kit includes the upstream Python source and license. The loader's linked Explorer selection is shared with Windows. [Launcher](../Compatibility/Proton/Install%20RUMBLE%20Patch.sh) · [Upstream release](https://github.com/Matoking/protontricks/tree/1.15.1)

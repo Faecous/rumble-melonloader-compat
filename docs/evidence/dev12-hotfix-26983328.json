@@ -1,0 +1,82 @@
+{
+  "steamApp": 890550,
+  "previousSteamBuild": 26953873,
+  "steamBuild": 26983328,
+  "reportedGameVersion": "0.6.0.1",
+  "unity": "6000.6.6f1",
+  "il2cppMetadata": 108,
+  "gameInputs": {
+    "UnityPlayer.dll": {
+      "before": "0CB36629931EFAB6D5346C5011940A1DFFCF56B6220A0283FC543016E6B94008",
+      "after": "0CB36629931EFAB6D5346C5011940A1DFFCF56B6220A0283FC543016E6B94008"
+    },
+    "GameAssembly.dll": {
+      "before": "91436A2B9FE62FC48206AEA75329A530D13A83CCBC250701428CAAFA5E561888",
+      "after": "2661CECA69CCD4A759A323C6D16523813C405123053775FFEEBAAD04B89CA2B9"
+    },
+    "RUMBLE_Data/il2cpp_data/Metadata/global-metadata.dat": {
+      "before": "0D892E808489A5646B02096013A678466755DFFEE5C56C40C2289CFE39A87274",
+      "after": "BC223F2B0C43082F8F62FD4B937A92E31358DB37A2F20D4E467984C072132854"
+    }
+  },
+  "previousKit": {
+    "version": "dev.11",
+    "steamAutomaticallyRegeneratedBindings": 183,
+    "gym": "reached",
+    "errors": [
+      "RMAPI NextPageButton.InteractionButton.GetGameObject child out of bounds",
+      "FlightConvenience explicitly requires 0.5.1.8",
+      "Windows process snapshot error 1450 during Il2CppICallInjector startup"
+    ]
+  },
+  "ordinarySteamLaunch": {
+    "kit": "dev.12",
+    "gameArguments": [],
+    "registeredMods": 12,
+    "bindingFilesReused": 183,
+    "rmapi54xNamedGymLookups": 14,
+    "loaderSkipperGuardInstalled": true,
+    "explorerInitialized": true,
+    "idleScene": "Loader, waiting for XR input",
+    "otherErrors": [
+      "[Flight_Convenience] This build requires RUMBLE 0.5.1.8."
+    ]
+  },
+  "localGym": {
+    "scene": "Gym, entered by requesting the original local startup scene in a disposable game",
+    "remotePlayers": 0,
+    "explorerEnabledThrough": "linked Mods and UserLibs",
+    "loadedExplorer": "MelonLoader/Dependencies/RumbleExplorer/UnityExplorer.ML.IL2CPP.CoreCLR.dll",
+    "loadedUniverseLib": "MelonLoader/Dependencies/RumbleExplorer/UniverseLib.ML.IL2CPP.Interop.dll",
+    "managerOriginalSha256": {
+      "Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll": "9AFD3806FF2ABBC7B32B29FA2B801EE244ED8F757F1C419197B2768893329B51",
+      "UserLibs/UniverseLib.ML.IL2CPP.Interop.dll": "59E50A5D8236475C697D599EF4813C6929FD3B24198CA9859EFC9679B901B4B1"
+    },
+    "verifiedPairSha256": {
+      "UnityExplorer.ML.IL2CPP.CoreCLR.dll": "900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916",
+      "UniverseLib.ML.IL2CPP.Interop.dll": "C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306"
+    },
+    "explorerInitializedInstances": 1,
+    "rmapi": "5.4.4",
+    "rmapiGymLookupsInstalled": 14,
+    "errors": 0,
+    "selectedScene": "DontDestroyOnLoad",
+    "visibleSceneOptions": [
+      "Gym",
+      "DontDestroyOnLoad",
+      "HideAndDontSave"
+    ],
+    "controllerChildrenShown": 11,
+    "controllerComponentsShown": 12,
+    "screenshot": "dev12-ddol-26983328.png"
+  },
+  "partialStockInstall": {
+    "inputBytes": 156,
+    "originalConfigSha256": "803CF92DA3CFC6A5C71407EC7BA4796637956E7821EE7D36C82787E5F28D9E20",
+    "v11MergeResult": "Missing or ambiguous generator setting GameAssemblyHash",
+    "v12PreparedBindings": 183,
+    "restoreVerifiedFiles": 426,
+    "result": "Verified every file against its original digest or original absence, including the reported configuration."
+  },
+  "scope": "Physical headset input, multiplayer and the full catalog were not retested in this hotpatch smoke test."
+}

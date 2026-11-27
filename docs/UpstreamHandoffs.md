@@ -68,3 +68,19 @@ The RMAPI investigation also built a separate **5.4.5-dev.1** DLL from upstream 
 TidyLogs, RumblePhotoAlbum, RockCamEssentials, RockCamDepthOfField, PingVisualizer and TextDisplayMod exercised shared fixes using their original DLLs. Their authors have no matching per-mod workaround to adopt. The two renamed game getters and the Unity GUIStyle copy constructor are restored in generated bindings. The first-save preferences-directory fix lives in MelonLoader. Cpp2IL, the generator, the loader, Il2CppInterop and the native-enum limitation have their own chronological change record. [Loader and library changes](ThirdPartyChanges.md) · [Binding diffs](../Compatibility/patches/binding-generator.patch) · [Ranked failures and dependency findings](ModCompatibility.md)
 
 A passing check on a different build hash is evidence that the upstream fix stands on its own. Record the upstream version, DLL hash, game build and observed result here before removing a fallback. Older supported releases may still need their version-specific case.
+
+## Community report on RUMBLE 0.6.1
+
+One Proton session registered 40 mods and reached the Gym. Nine error entries describe seven failures. The Explorer selection and the RMAPI version gate are addressed in dev.12. The five other cases below use the original mod DLLs.
+
+| Component | Evidence and follow-up |
+| --- | --- |
+| UnityExplorer / UniverseLib | A stale member of the enabled pair lived behind a linked mod directory. Dev.11 disabled Explorer during selection. Dev.12 can load the verified member from the loader's repair directory and retains the manager's original copy. |
+| RumbleModdingAPI 5.4.4 | The old tutorial getter reached an out-of-range child during `Create.SetupAPIItems`. Dev.11 skipped its existing 14 name-based lookups when the game's version changed to 0.6.1. Dev.12 applies them to the supported original assemblies. |
+| CustomMatchesAPI | Harmony and the loader each reported the same skipped `OnGetMessagesPatch`. The mod requests parameter `channelname` and the game's signature names it `channelName`. Match its casing or use Harmony's positional `__0` for the first argument, then exercise party chat. |
+| ControllerPositionOffset | Configuration initialization stopped in `Core.ReadOffset`. The supplied XML lacked `ControllerPositionOffsetLeft`. The author can migrate older or incomplete settings and retain the player's existing offsets. |
+| MabelTheCat 1.7.0 | In the original DLL, `listenForFlatLandButton` calls `GameObject.Find("FlatLand/FlatLandButton/Button")`, gets an `InteractionButton`, and adds an `onPressed` listener. The reported session loaded FlatLand 1.9.3. The stack does not distinguish a missing or inactive object from a missing component or event. Check each reference when the button becomes available. |
+| RumbleBibleStudy | Il2CppInterop logged the same assembly-registration error twice, then registered `RumbleBibletudy.RumbleBible`. RMAPI later registered five Bible RPCs. Native component callbacks and network functionality still need a gameplay check. |
+| ModUI | An HTTP request exceeded its 20-second timeout. The log does not establish why the endpoint was unreachable. Check the version-service request independently of menu rendering. |
+
+The session also logged 73 unsupported managed method signatures during IL2CPP registration, seven missing skin-texture properties, one fallback class-initialization signature and one deprecated OBS configuration warning. Headset input, multiplayer RPCs and individual mod features were outside this startup check.

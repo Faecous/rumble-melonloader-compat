@@ -1,17 +1,23 @@
 """Build or verify the RUMBLE Proton kit. Python 3.8+; standard library only."""
 import argparse
 import hashlib
+import io
 from pathlib import Path, PurePosixPath
 import re
 import stat
+import urllib.request
 import zipfile
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-VERSION = '0.7.3-rumble108.2-dev.11-linux.1'
+VERSION = '0.7.3-rumble108.2-dev.12-linux.2'
 NAME = 'RUMBLE-MelonLoader-' + VERSION + '-proton-x64.zip'
-WINDOWS_SHA = '86034efba92a8090cc1b51cafe8a41c7492e4390a879db22e3532b7a42e1bf58'
+WINDOWS_SHA = '4116efc2ee658c7ed3695d05cc4df681af93484f2c67baf456dbbe84a252f01d'
 RUNNER_SHA = '7fa9bc9ca4ee7ee255c4b23a3832b33d0e991ccd69f3a55dc5b3cfe028869692'
+PROTONTRICKS_SHA = 'dbf393dcd647811ee1ff96582daee1606470afe65e48e1ba3fba36ab65b0d61c'
+PROTONTRICKS_URL = ('https://files.pythonhosted.org/packages/88/5a/'
+                    'df6061e8b976426f696f3e9e1c3a74aa6f53292a7395f89bb154eb66cffb/'
+                    'protontricks-1.15.1-py3-none-any.whl')
 ENTRY = 'Install RUMBLE Patch.sh'
 MANIFEST = 'SHA256SUMS.txt'
 RECEIPTS = REPO / 'manifests' / VERSION
@@ -58,13 +64,21 @@ def downloads(script):
     return (''.join('\t'.join(row) + '\n' for row in sorted(lines))).encode()
 
 
-def build(windows, runner, output):
+def build(windows, runner, output, wheel=None):
     for file, expected in ((windows, WINDOWS_SHA), (runner, RUNNER_SHA)):
         ensure(digest(file.read_bytes()) == expected, 'Unexpected archive SHA-256: ' + str(file))
     with zipfile.ZipFile(windows) as win, zipfile.ZipFile(runner) as microsoft:
         content = {name: win.read(name) for name in members(win)
                    if name not in ('Install RUMBLE Patch.cmd', MANIFEST, 'README.md')}
         content.update({'tools/PowerShell/' + name: microsoft.read(name) for name in members(microsoft)})
+    if wheel:
+        reader = wheel.read_bytes()
+    else:
+        with urllib.request.urlopen(PROTONTRICKS_URL, timeout=60) as response:
+            reader = response.read()
+    ensure(digest(reader) == PROTONTRICKS_SHA, 'Unexpected Protontricks wheel SHA-256')
+    with zipfile.ZipFile(io.BytesIO(reader)) as upstream:
+        content.update({'tools/protontricks/' + name: upstream.read(name) for name in members(upstream)})
     content.update({name: path.read_bytes() for name, path in SOURCES.items()})
     content['Compatibility/Proton/downloads.tsv'] = downloads(content['Compatibility/Prepare-RumbleBindings.ps1'].decode('utf-8-sig'))
     ensure('tools/PowerShell/pwsh.dll' in content and 'tools/PowerShell/LICENSE.txt' in content,
@@ -111,13 +125,14 @@ if __name__ == '__main__':
     new = subs.add_parser('build')
     new.add_argument('windows_kit', type=Path)
     new.add_argument('powershell_zip', type=Path)
+    new.add_argument('--protontricks-wheel', type=Path, help='Use the pinned upstream 1.15.1 wheel offline')
     new.add_argument('--output', type=Path, default=REPO / 'Compatibility' / NAME)
     new.add_argument('--record', action='store_true', help='Write release checksums after building')
     check = subs.add_parser('verify')
     check.add_argument('kit', type=Path)
     args = cli.parse_args()
     if args.action == 'build':
-        build(args.windows_kit, args.powershell_zip, args.output)
+        build(args.windows_kit, args.powershell_zip, args.output, args.protontricks_wheel)
         verify(args.output, args.record)
     else:
         verify(args.kit)

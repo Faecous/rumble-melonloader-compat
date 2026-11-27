@@ -8,7 +8,9 @@ The installer finds RUMBLE in your Steam libraries, prepares the C# bindings in 
 
 Steam starts RUMBLE with its normal game directory. Each mod controls where it stores its own files, including paths it resolves relative to the game. Continue using the same mod manager, folders and preferences after installing the patch.
 
-With Explorer installed, the patch uses Blank's RUMBLE fork and its matching UniverseLib. It keeps verified repair copies in `MelonLoader/Dependencies/RumbleExplorer`. The game loads Explorer from its enabled mod location and UniverseLib from its library location. On startup it checks both DLLs, repairs stale copies there and saves originals in **backups for rollback**. A failed repair disables Explorer for that launch and the log names the cause. Installing the loader alone does not enable Explorer.
+With Explorer installed, the patch uses Blank's RUMBLE fork and its matching UniverseLib. It checks the enabled Explorer and its library on startup. It backs up and repairs stale DLLs in ordinary folders. If a stale DLL belongs to a linked mod-manager folder, the loader selects its verified copy from `MelonLoader/Dependencies/RumbleExplorer` for that launch. The log prints both selected paths. The mod manager retains ownership of its files and whether Explorer is enabled.
+
+A fresh or interrupted stock MelonLoader installation can leave a short generator `Config.cfg`. The installer fills in the binding fingerprints and file list from the game it just read. It preserves existing dumper settings and other configuration tables. The installation receipt records the original file for rollback.
 
 UiF 0.10.3 and RumbleModUI 2.1.2 get their menu repairs when the installer recognizes their DLLs. If you install those versions later, run the installer again. [Exact changes and hashes](ThirdPartyChanges.md)
 

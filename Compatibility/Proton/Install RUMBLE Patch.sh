@@ -34,17 +34,91 @@ export RUMBLE_PATCH_KIT="$kit" RUMBLE_PATCH_RESTORE="$restore"
 mounts="$kit"
 [[ -z $library ]] || mounts="$mounts:$library"
 export STEAM_COMPAT_MOUNTS="${STEAM_COMPAT_MOUNTS:+$STEAM_COMPAT_MOUNTS:}$mounts"
-if command -v protontricks >/dev/null 2>&1; then
-    runner=(protontricks)
-elif command -v flatpak >/dev/null 2>&1 && flatpak info com.github.Matoking.protontricks >/dev/null 2>&1; then
-    runner=(flatpak run "--filesystem=$kit:ro" "--env=RUMBLE_PATCH_KIT=$kit" "--env=RUMBLE_PATCH_RESTORE=$restore" "--env=STEAM_COMPAT_MOUNTS=$STEAM_COMPAT_MOUNTS")
-    [[ -z $library ]] || runner+=("--filesystem=$library")
-    runner+=(com.github.Matoking.protontricks)
-else
-    echo 'Install Protontricks using your distribution or Flathub, then run this again.' >&2; exit 1
-fi
-
 echo 'Locating RUMBLE and its Proton prefix in Steam (app 890550)...'
+# Select a working Protontricks before handing it any command that changes files.
+# A distro package can still expect appinfo.vdf after Steam switched to appinfo/.
+cache_error="FileNotFoundError: \\[Errno 2\\] No such file or directory: ['\"](/[^[:cntrl:]]*)/appcache/appinfo[.]vdf['\"]"
+has_split_cache() {
+    local file
+    for file in "$1"/appcache/appinfo/appinfo_*.vdf; do
+        if [[ -f $file && -r $file && -s $file ]]; then return 0; fi
+    done
+    return 1
+}
+cache_root=
+requested_root=${STEAM_DIR:-}
+if [[ -n $requested_root ]]; then
+    if [[ ! -d $requested_root/steamapps || ! -d $requested_root/ubuntu12_32 ]]; then
+        echo "STEAM_DIR must point to the Steam client folder containing steamapps and ubuntu12_32: $requested_root" >&2
+        exit 1
+    fi
+    export STEAM_DIR
+    STEAM_DIR=$(cd -- "$requested_root" && pwd -P)
+fi
+selected=
+for candidate in native flatpak; do
+    if [[ $candidate == native ]]; then
+        command -v protontricks >/dev/null 2>&1 || continue
+        runner=(protontricks)
+    else
+        command -v flatpak >/dev/null 2>&1 && flatpak info com.github.Matoking.protontricks >/dev/null 2>&1 || continue
+        runner=(flatpak run "--filesystem=$kit:ro" "--env=RUMBLE_PATCH_KIT=$kit" "--env=RUMBLE_PATCH_RESTORE=$restore" "--env=STEAM_COMPAT_MOUNTS=$STEAM_COMPAT_MOUNTS")
+        [[ -z $library ]] || runner+=("--filesystem=$library")
+        [[ -z $requested_root ]] || runner+=("--filesystem=$STEAM_DIR")
+        [[ -z ${STEAM_DIR:-} ]] || runner+=("--env=STEAM_DIR=$STEAM_DIR")
+        [[ -z ${PROTON_VERSION:-} ]] || runner+=("--env=PROTON_VERSION=$PROTON_VERSION")
+        runner+=(com.github.Matoking.protontricks)
+    fi
+
+    if version=$("${runner[@]}" --version 2>/dev/null) && [[ $version =~ ([0-9]+\.[0-9]+\.[0-9]+) ]]; then
+        echo "Checking $candidate Protontricks ${BASH_REMATCH[1]}..."
+    fi
+    if discovery=$("${runner[@]}" -c ':' 890550 2>&1); then
+        selected=$candidate
+        break
+    else
+        status=$?
+    fi
+    if [[ ! $discovery =~ $cache_error ]]; then
+        printf '%s\n' "$discovery" >&2
+        [[ -n $cache_root ]] || exit "$status"
+        break
+    fi
+    cache_root=${BASH_REMATCH[1]}
+    # Keep a fallback on the same Steam client even if two installations exist.
+    if [[ -z ${STEAM_DIR:-} ]]; then export STEAM_DIR="$cache_root"; fi
+    echo "The $candidate Protontricks could not read Steam's app cache at $cache_root/appcache/appinfo.vdf." >&2
+    portable="$kit/tools/protontricks"
+    if has_split_cache "$cache_root" && [[ -r $portable/protontricks/steam.py ]]; then
+        # Run the upstream reader with this installation's Python dependencies and Steam access.
+        # This environment applies only to the child process and keeps the system package intact.
+        if [[ $candidate == native ]]; then
+            retry=(env "PYTHONPATH=$portable${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 protontricks)
+        else
+            retry=("${runner[@]:0:${#runner[@]}-1}" "--env=STEAM_DIR=$cache_root" "--env=PYTHONPATH=$portable" --env=PYTHONDONTWRITEBYTECODE=1 com.github.Matoking.protontricks)
+        fi
+        if version=$("${retry[@]}" --version 2>/dev/null) && [[ $version =~ (^|[^0-9.])1\.15\.1([^0-9.]|$) ]]; then
+            echo "Trying the kit's Protontricks 1.15.1 with the same Steam client..."
+            if discovery=$("${retry[@]}" -c ':' 890550 2>&1); then
+                runner=("${retry[@]}")
+                selected="bundled Protontricks 1.15.1 through $candidate"
+                break
+            fi
+            printf '%s\n' "$discovery" >&2
+        fi
+    fi
+done
+if [[ -z $selected ]]; then
+    if [[ -z $cache_root ]]; then
+        echo 'Install Protontricks using your distribution or Flathub, then run this again.' >&2
+    elif has_split_cache "$cache_root"; then
+        echo 'Steam uses the newer appcache/appinfo/ format here. Set PROTON_VERSION to the exact Proton name used by RUMBLE in Steam and rerun the installer, or update Protontricks to 1.15.1 or newer.' >&2
+    else
+        echo "Open the Steam client that owns RUMBLE, launch the game once with Proton, close the game, then rerun this installer. If Steam is elsewhere, set STEAM_DIR to its client folder." >&2
+    fi
+    exit 1
+fi
+if [[ $selected == bundled* ]]; then echo "Found RUMBLE using $selected."; else echo "Found RUMBLE using $selected Protontricks."; fi
 # Keep paths out of the shell command string passed to Protontricks.
 inside='exec bash "$RUMBLE_PATCH_KIT/Compatibility/Proton/in-prefix.sh"'
 status=0
