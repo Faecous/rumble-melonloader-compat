@@ -1,0 +1,102 @@
+{
+  "game": "RUMBLE 0.6",
+  "steamBuild": 26953873,
+  "unity": "6000.6.6f1",
+  "metadata": 108,
+  "kit": "0.7.3-rumble108.2-dev.11",
+  "platform": "Windows x64",
+  "upstream": {
+    "explorer": "blankochan/UnityExplorer-Rumble@90126c3112e2df569c0eec4a408a93f8f7d30b31",
+    "universeLib": "blankochan/UniverseLib-Rumble@9c422939d5863c3b52113dc917c6dc15b63fde40"
+  },
+  "binaries": {
+    "loader": "E0EFDF549DD8A1CB3D2E61308ACC1B5FAB2E66607DC87B7F361A8F405DC046A5",
+    "startupCompatibility": "BEBC79A1D5B344DB80A9DEA86F5C827970C01A50330EA03305E0FDF874F929FE",
+    "explorer": "900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916",
+    "universeLib": "C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306"
+  },
+  "gym": {
+    "scope": "Local offline Gym in the Windows player. Active Explorer, UniverseLib and RMAPI used their normal installation directories.",
+    "loadedExplorer": "Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll",
+    "loadedUniverseLib": "UserLibs/UniverseLib.ML.IL2CPP.Interop.dll",
+    "initializedExplorers": 1,
+    "oldPairReplaced": [
+      {
+        "path": "Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll",
+        "before": "9AFD3806FF2ABBC7B32B29FA2B801EE244ED8F757F1C419197B2768893329B51",
+        "after": "900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916"
+      },
+      {
+        "path": "UserLibs/UniverseLib.ML.IL2CPP.Interop.dll",
+        "before": "59E50A5D8236475C697D599EF4813C6929FD3B24198CA9859EFC9679B901B4B1",
+        "after": "C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306"
+      }
+    ],
+    "otherEnabledExplorerCopy": "C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E",
+    "rmapiVersion": "5.4.2",
+    "rmapiFileSha256": "B063CA27D49B4E08DC2BD37AC0CF10C9E59682D0CCDE762190B5E3BDFA629F2E",
+    "installedGymLookups": 14,
+    "childOutOfBoundsErrors": 0,
+    "melonErrorLines": 0,
+    "sceneDropdown": [
+      "Gym",
+      "DontDestroyOnLoad",
+      "HideAndDontSave"
+    ],
+    "selectedScene": "DontDestroyOnLoad",
+    "visuallyReadPersistentObjects": [
+      "Game Instance",
+      "SteamManager"
+    ],
+    "capture": "dev11-ddol-26953873.png",
+    "captureMethod": "The running player rendered its existing UnityExplorer canvas to a render target. The image is cropped to the Scene Explorer panel.",
+    "playerInspector": {
+      "target": "Player Controller(Clone)",
+      "scene": "Gym",
+      "visibleChildren": 11,
+      "visibleComponents": 12,
+      "openedChild": true,
+      "returnedToParent": true,
+      "selectedComponent": "PlayerController"
+    }
+  },
+  "otherLaunches": {
+    "damagedUniverseLibCache": {
+      "namedFile": "UniverseLib.ML.IL2CPP.Interop.dll",
+      "explorerInitializations": 0,
+      "independentModReceivedFrame": true
+    },
+    "explorerUninstalled": {
+      "explorerInitializations": 0,
+      "independentModReceivedFrame": true
+    },
+    "verifiedRenamedDuplicate": {
+      "selected": "Mods/SecondCopy/RenamedExplorer.dll",
+      "created": "UserLibs/UniverseLib.ML.IL2CPP.Interop.dll",
+      "originalLibraryAbsent": true,
+      "explorerInitializations": 1,
+      "independentModReceivedFrame": true
+    }
+  },
+  "uif": {
+    "stockVersion": "0.10.2",
+    "stockFileSha256": "33CD5BCBA792E8D941F0BF7BD3A531F5D4F0406EBEB6BE3B54B38705F755C2F2",
+    "observed": "Assembly UIFramework.dll is not registered in il2cpp",
+    "explorerStillInitialized": true,
+    "patchedVersion": "0.10.3",
+    "patchedFileSha256": "2D2611EC3B8736E70C21666E481A32DA423E814313FD697A1820E42015E977CE",
+    "sameErrorOnPatchedGymRun": false
+  },
+  "installerAndRollback": {
+    "changedFiles": 428,
+    "allInstalledHashesMatch": true,
+    "allBackupHashesMatch": true,
+    "allOriginalFilesRestored": true,
+    "rmapiOriginalPreserved": true,
+    "uifOriginalPreserved": true,
+    "userDataPreserved": true,
+    "nestedRenamedExplorerRestored": true,
+    "traversalReceiptRejected": true
+  },
+  "scope": "The unknown custom Explorer binary from the report was identified by its logged hash. Other real upstream Explorer binaries exercised replacement, duplicate selection and rollback. Headset interaction was outside these runs."
+}

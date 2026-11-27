@@ -41,18 +41,22 @@ public static class StartupCompatibility
                 case "RumbleModdingAPI":
                     InstallKnown(assembly, new Guid("71eba7bc-5568-4765-a96b-5e8a798cceb4"),
                         "3B3BC8805A234E9502F4F02B5C12856BD72E3D4C6E7D80CB3429EDEA40201101",
-                        "rumble.compatibility.rmapi.gym", RmapiGymCompatibility.Install, log, error);
+                        "rumble.compatibility.rmapi.gym", RmapiGymCompatibility.Install, log, error,
+                        new Guid("f13de505-9178-4c39-a183-04adcad4a82c"),
+                        "B063CA27D49B4E08DC2BD37AC0CF10C9E59682D0CCDE762190B5E3BDFA629F2E");
                     break;
             }
         }
     }
 
     private static void InstallKnown(Assembly assembly, Guid mvid, string sha256, string patchId,
-        Action<Assembly, HarmonyPatcher, Action<string>> install, Action<string> log, Action<string> error)
+        Action<Assembly, HarmonyPatcher, Action<string>> install, Action<string> log, Action<string> error,
+        Guid? otherModule = null, string? otherHash = null)
     {
         try
         {
-            if (assembly.ManifestModule.ModuleVersionId != mvid || string.IsNullOrEmpty(assembly.Location))
+            Guid module = assembly.ManifestModule.ModuleVersionId;
+            if ((module != mvid && module != otherModule) || string.IsNullOrEmpty(assembly.Location))
             {
                 log($"Skipped startup compatibility for an unrecognized {assembly.GetName().Name} module.");
                 return;
@@ -61,7 +65,8 @@ public static class StartupCompatibility
             using (var file = File.OpenRead(assembly.Location))
             using (var digest = SHA256.Create())
             {
-                if (Convert.ToHexString(digest.ComputeHash(file)) != sha256)
+                string? expected = module == mvid ? sha256 : otherHash;
+                if (Convert.ToHexString(digest.ComputeHash(file)) != expected)
                 {
                     log($"Skipped startup compatibility for {assembly.GetName().Name} because its file hash differs from the supported release.");
                     return;

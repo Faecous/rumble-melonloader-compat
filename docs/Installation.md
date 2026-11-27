@@ -2,13 +2,15 @@
 
 Close RUMBLE. Extract the kit and double-click **Install RUMBLE Patch.cmd** once. Wait for **Installed**, then open RUMBLE with Steam's **Play** button or your usual Steam shortcut. You can remove the extracted kit. No Steam launch options are required.
 
-Both kits install the same files. The larger ZIP includes the Cpp2IL reader. The small ZIP downloads it on first setup. Prerequisites are Windows x64, MelonLoader 0.7.3 x64 and the .NET 6 x64 runtime. This release targets Unity `6000.6.6f1` and IL2CPP metadata `108`. [Official MelonLoader](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.3) · [.NET 6 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/6.0)
+Both kits install the same files. The larger ZIP includes the Cpp2IL reader. The small ZIP downloads it on first setup. Prerequisites are Windows x64, MelonLoader 0.7.3 x64 and the .NET 6 x64 runtime. This release targets Unity `6000.6.6f1` and IL2CPP metadata `108`. [Official MelonLoader](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.3) Â· [.NET 6 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/6.0)
 
 The installer finds RUMBLE in your Steam libraries, prepares the C# bindings in a temporary folder and installs them into the game. It updates the loader runtime, the assembly-generator module, its reader, reference assemblies and configuration. Steam then runs the installed generator inside the game process. It checks the native game hash, the metadata fingerprint and the recorded binding files on each launch.
 
 Steam starts RUMBLE with its normal game directory. Each mod controls where it stores its own files, including paths it resolves relative to the game. Continue using the same mod manager, folders and preferences after installing the patch.
 
-The installer recognizes three optional releases by SHA-256. It upgrades the official RUMBLE UnityExplorer 4.13.1 and known previous patch builds, including their matching UniverseLib. Dev.9 repairs the scene browser, component inspection and material preview. It also restores screen input, numeric editing and older custom controls in UiF 0.10.3 and repairs the Gym settings window in RumbleModUI 2.1.2. If you add or reinstall one of those original DLLs later, run the installer once to apply its repair. [Exact changes and hashes](ThirdPartyChanges.md)
+With Explorer installed, the patch uses Blank's RUMBLE fork and its matching UniverseLib. It keeps verified repair copies in `MelonLoader/Dependencies/RumbleExplorer`. The game loads Explorer from its enabled mod location and UniverseLib from its library location. On startup it checks both DLLs, repairs stale copies there and saves originals in **backups for rollback**. A failed repair disables Explorer for that launch and the log names the cause. Installing the loader alone does not enable Explorer.
+
+UiF 0.10.3 and RumbleModUI 2.1.2 get their menu repairs when the installer recognizes their DLLs. If you install those versions later, run the installer again. [Exact changes and hashes](ThirdPartyChanges.md)
 
 ## When a mod fails to load
 

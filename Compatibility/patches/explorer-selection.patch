@@ -1,0 +1,87 @@
+diff --git a/MelonLoader/Melons/MelonAssembly.cs b/MelonLoader/Melons/MelonAssembly.cs
+index 76e3665..2274f79 100644
+--- a/MelonLoader/Melons/MelonAssembly.cs
++++ b/MelonLoader/Melons/MelonAssembly.cs
+@@ -1,4 +1,4 @@
+-﻿using Semver;
++using Semver;
+ using System;
+ using System.Collections.Generic;
+ using System.Collections.ObjectModel;
+@@ -81,6 +81,11 @@ namespace MelonLoader
+             try
+             {
+ #if NET6_0_OR_GREATER
++                if (Melons.RumbleExplorerSelection.SelectFile(path, out string selected))
++                {
++                    if (selected == null) return null;
++                    path = selected;
++                }
+                 var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
+ #else
+                 var assembly = Assembly.LoadFrom(path);
+@@ -109,6 +114,8 @@ namespace MelonLoader
+             try
+             {
+ #if NET6_0_OR_GREATER
++                if (Melons.RumbleExplorerSelection.SelectRaw(assemblyData, out string selected))
++                    return selected == null ? null : LoadMelonAssembly(selected, loadMelons);
+                 var fileStream = new MemoryStream(assemblyData);
+                 var symStream = symbolsData == null ? null : new MemoryStream(symbolsData);
+ 
+@@ -138,6 +145,14 @@ namespace MelonLoader
+                 return null;
+             }
+ 
++#if NET6_0_OR_GREATER
++            if (Melons.RumbleExplorerSelection.SelectName(assembly.GetName().Name, out string selected))
++            {
++                if (selected == null) return null;
++                assembly = Melons.RumbleExplorerSelection.Bind(selected);
++                path = selected;
++            }
++#endif
+             if (!File.Exists(path))
+                 path = assembly.Location;
+ 
+diff --git a/MelonLoader/Melons/MelonFolderHandler.cs b/MelonLoader/Melons/MelonFolderHandler.cs
+index 1e57e48..57e17a7 100644
+--- a/MelonLoader/Melons/MelonFolderHandler.cs
++++ b/MelonLoader/Melons/MelonFolderHandler.cs
+@@ -1,4 +1,4 @@
+-﻿using MelonLoader.Utils;
++using MelonLoader.Utils;
+ using System;
+ using System.Collections.Generic;
+ using System.IO;
+@@ -90,6 +90,9 @@ public static class MelonFolderHandler
+             Resolver.MelonAssemblyResolver.AddSearchDirectory(directory);
+         foreach (string directory in _modDirs)
+             Resolver.MelonAssemblyResolver.AddSearchDirectory(directory);
++#if NET6_0_OR_GREATER
++        RumbleExplorerSelection.Configure(_modDirs, _userLibDirs);
++#endif
+     }
+ 
+     internal static void LoadMelons(ScanType type)
+diff --git a/MelonLoader/Resolver/AssemblyManager.cs b/MelonLoader/Resolver/AssemblyManager.cs
+index 733f2f8..c33faff 100644
+--- a/MelonLoader/Resolver/AssemblyManager.cs
++++ b/MelonLoader/Resolver/AssemblyManager.cs
+@@ -1,4 +1,4 @@
+-﻿using System;
++using System;
+ using System.Collections.Generic;
+ using System.Reflection;
+ 
+@@ -38,6 +38,10 @@ internal static class AssemblyManager
+ 
+     private static Assembly SearchAssembly(string requestedName, Version requestedVersion)
+     {
++#if NET6_0_OR_GREATER
++        if (Melons.RumbleExplorerSelection.SelectName(requestedName, out string selected))
++            return selected == null ? null : Melons.RumbleExplorerSelection.Bind(selected);
++#endif
+         // Get Resolve Information Object
+         AssemblyResolveInfo resolveInfo = GetInfo(requestedName);
+ 

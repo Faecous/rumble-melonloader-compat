@@ -54,10 +54,26 @@ $fixed = @($components.Keys) + @($menuRepairs.Keys) + @($explorer,"$generator/Cp
     "$runtime/Il2CppInterop.Generator.dll","$runtime/TerraFX.Interop.Windows.dll","$runtime/MelonLoader.runtimeconfig.json",
     'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll',"$generator/Config.cfg")
 
-function Get-Destination([string]$Relative) {
+function Get-Destination([string]$Relative,$ExplorerRow) {
     $Relative = $Relative.Replace('\','/')
     $dir = [IO.Path]::GetDirectoryName($Relative).Replace('\','/')
     $name = [IO.Path]::GetFileName($Relative)
+    if ($ExplorerRow) {
+        $component = [string]$ExplorerRow.component
+        $expected = $components["MelonLoader/Dependencies/RumbleExplorer/$component.dll"]
+        if (!$expected -or $ExplorerRow.after -cne $expected -or
+            $Relative -notmatch '^(Mods|UserLibs|Plugins)/' -or $name -notlike '*.dll' -or
+            $Relative -match '(^|/)(\.{1,2}|[^/]*[.: ]|)(/|$)|[:*?"<>|]') {
+            throw "Invalid Explorer backup destination: $Relative"
+        }
+        $path = [IO.Path]::GetFullPath((Join-Path $GameRoot $Relative))
+        for ($part = $path; $part -ne $GameRoot; $part = [IO.Path]::GetDirectoryName($part)) {
+            if (Test-Path -LiteralPath $part) {
+                if ((Get-Item -Force -LiteralPath $part).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked Explorer restore path: $part" }
+            }
+        }
+        return $path
+    }
     if ($Relative -notin $fixed -and !(($dir -in @($assemblies,$dummies,$unity)) -and $name -match '^[\w. -]+\.(dll|db)$')) {
         throw "Unexpected loader path $Relative"
     }
@@ -98,13 +114,13 @@ function Restore-Files($Receipt,[string]$Backup) {
     foreach ($row in $Receipt.files) {
         $row.before = Read-ReceiptDigest $row.before
         $row.after = Read-ReceiptDigest $row.after
-        $dest = Get-Destination $row.path
+        $dest = Get-Destination $row.path $(if ($Receipt.kind -eq 'explorer-launch') { $row })
         $current = Get-Digest $dest
         if ($current -ne $row.before -and $current -ne $row.after) { throw "File was independently changed: $($row.path)" }
         if ($row.before -and (Get-Digest (Get-RumbleBackupOriginal $Backup $row)) -ne $row.before) { throw "Backup mismatch: $($row.path)" }
     }
     foreach ($row in $Receipt.files) {
-        $dest = Get-Destination $row.path
+        $dest = Get-Destination $row.path $(if ($Receipt.kind -eq 'explorer-launch') { $row })
         if ((Get-Digest $dest) -eq $row.before) { continue }
         $from = if ($row.before) { Get-RumbleBackupOriginal $Backup $row }
         Set-File $from $dest
@@ -171,9 +187,7 @@ foreach ($name in @('reader.log','generate-bindings.log')) {
 }
 $sources = @{}
 $installedExplorer = Get-Digest (Get-Destination $explorer)
-$useUniverseLib = $IncludeUniverseLib -or $installedExplorer -in @(
-    'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E',
-    'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823', '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916')
+$useUniverseLib = $IncludeUniverseLib -or [bool]$installedExplorer
 $menuInputHashes = @{}
 foreach ($rel in $fixed) {
     if ($menuRepairs.ContainsKey($rel)) {
@@ -182,7 +196,9 @@ foreach ($rel in $fixed) {
         $installedHash = Get-Digest $installedPath
         if (!$installedHash -or $installedHash -eq $repair.Patched) { continue }
         if (!$repair.Inputs.ContainsKey($installedHash)) {
-            Write-Host "Keeping $rel. This $($repair.Name) build has a different checksum."
+            if ($installedHash -eq '33CD5BCBA792E8D941F0BF7BD3A531F5D4F0406EBEB6BE3B54B38705F755C2F2') {
+                Write-Host "Found UiF 0.10.2. Install the author's UiF 0.10.3 and run this installer to repair menu controls."
+            } else { Write-Host "Keeping $rel. This $($repair.Name) build has a different checksum." }
             continue
         }
         $prepared = Join-Path $backup ('prepared-' + [IO.Path]::GetFileName($rel))
@@ -195,21 +211,11 @@ foreach ($rel in $fixed) {
     }
     if ($rel -eq 'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll') {
         if (!$useUniverseLib) { continue }
-        $libraryHash = Get-Digest (Get-Destination $rel)
-        if (!$IncludeUniverseLib -and $libraryHash -and $libraryHash -notin @(
-            '039DEBED2E60EF308D47F36FAF88C37AE0D03AC8176A7FA5E6711D1B72CC59F2',
-            '54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883', 'C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306')) {
-            Write-Host 'Keeping your custom UniverseLib build.'
-            continue
-        }
     }
     if ($rel -eq $explorer) {
         $installed = $installedExplorer
         if (!$installed -or $installed -eq '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916') { continue }
-        if ($installed -notin @('C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E','B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823')) {
-            Write-Host 'Keeping your custom UnityExplorer build. The bundled repair supports the official RUMBLE 4.13.1 DLL and its known patched builds.'
-            continue
-        }
+        Write-Host 'Backing up and repairing the installed UnityExplorer for RUMBLE.'
         $from = Join-Path $PSScriptRoot '../payload/UnityExplorer.ML.IL2CPP.CoreCLR.dll'
         if (![IO.File]::Exists($from)) { $from = Join-Path $ProfileRoot $explorer }
         if ((Get-Digest $from) -ne '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916') { throw 'The prepared Explorer fix differs from the release hash.' }

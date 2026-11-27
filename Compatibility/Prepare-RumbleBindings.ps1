@@ -81,30 +81,14 @@ $nativeHash = $inputs.NativeHash
 Write-Host '[1/3] Preparing MelonLoader and checking its dependencies.'
 Copy-Required "$sourceLoader/net6/MelonLoader.runtimeconfig.json" "$loader/net6/MelonLoader.runtimeconfig.json"
 $explorer = 'UnityExplorer.ML.IL2CPP.CoreCLR.dll'
+$hasExplorer = [IO.File]::Exists((Join-Path $GameRoot "Mods/$explorer"))
 $explorerHash = $null
-if (Test-Path -LiteralPath "$GameRoot/Mods/$explorer") {
-    Copy-Required "$GameRoot/Mods/$explorer" "$prepared/Mods/$explorer"
-    $explorerHash = (Get-FileHash -LiteralPath "$prepared/Mods/$explorer").Hash
-    if ($BinaryPayload -and $explorerHash -in @('C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E','B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823', '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916')) {
-        $supplied = Join-Path $BinaryPayload $explorer
-        $explorerHash = (Get-FileHash -LiteralPath $supplied).Hash
-        if ($explorerHash -ne '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916') { throw 'The Explorer repair differs from the release hash.' }
-        Copy-Required $supplied "$prepared/Mods/$explorer"
-    }
-}
-$supportedExplorer = $explorerHash -in @(
-    'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E',
-    'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823', '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916')
-$useUniverseLib = $IncludeUniverseLib -or $supportedExplorer
-$installedUniverse = Join-Path $GameRoot 'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll'
-if (!$IncludeUniverseLib -and $explorerHash -and [IO.File]::Exists($installedUniverse)) {
-    $installedHash = (Get-FileHash -LiteralPath $installedUniverse).Hash
-    if (!$supportedExplorer -or $installedHash -notin @(
-        '039DEBED2E60EF308D47F36FAF88C37AE0D03AC8176A7FA5E6711D1B72CC59F2',
-        '54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883', 'C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306')) {
-        Copy-Required $installedUniverse "$prepared/UserLibs/UniverseLib.ML.IL2CPP.Interop.dll"
-        $useUniverseLib = $false
-    }
+$useUniverseLib = $IncludeUniverseLib -or $hasExplorer
+if ($BinaryPayload -and $hasExplorer) {
+    $supplied = Join-Path $BinaryPayload $explorer
+    $explorerHash = (Get-FileHash -LiteralPath $supplied).Hash
+    if ($explorerHash -ne '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916') { throw 'The Explorer repair differs from the release hash.' }
+    Copy-Required $supplied "$prepared/Mods/$explorer"
 }
 
 $pluginVersion = '2022.1.0-development.1743'
@@ -189,11 +173,15 @@ if ($BinaryPayload) {
     Get-ChildItem -LiteralPath "$PSScriptRoot/StartupCompatibility" -File | Copy-Item -Destination $support
     Invoke-Logged 'build-startup-compatibility' $dotnetHost @('build',"$support/RumbleStartupCompatibility.csproj",'-c','Release',"-p:GameRoot=$prepared","-p:Loader=$sourceLoader/net6",'-o',"$support/bin")
     Copy-Required "$support/bin/RumbleStartupCompatibility.dll" "$generator/RumbleStartupCompatibility.dll"
-    if ($explorerHash -in @('C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E','B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823', '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916')) {
-        $explorerBuild = Join-Path $work 'explorer'
-        & (Join-Path $PSScriptRoot 'Build-RumbleExplorer.ps1') -OutputDirectory $explorerBuild -UniverseLib "$libraries/profile/UserLibs/UniverseLib.ML.IL2CPP.Interop.dll"
-        Copy-Required "$explorerBuild/source/Release/UnityExplorer.MelonLoader.IL2CPP.CoreCLR/$explorer" "$prepared/Mods/$explorer"
-        $explorerHash = (Get-FileHash -LiteralPath "$prepared/Mods/$explorer").Hash
+    $explorerBuild = Join-Path $work 'explorer'
+    $library = "$libraries/profile/UserLibs/UniverseLib.ML.IL2CPP.Interop.dll"
+    & (Join-Path $PSScriptRoot 'Build-RumbleExplorer.ps1') -OutputDirectory $explorerBuild -UniverseLib $library
+    $builtExplorer = "$explorerBuild/source/Release/UnityExplorer.MelonLoader.IL2CPP.CoreCLR/$explorer"
+    Copy-Required $builtExplorer "$loader/Dependencies/RumbleExplorer/$explorer"
+    Copy-Required $library "$loader/Dependencies/RumbleExplorer/UniverseLib.ML.IL2CPP.Interop.dll"
+    if ($hasExplorer) {
+        Copy-Required $builtExplorer "$prepared/Mods/$explorer"
+        $explorerHash = (Get-FileHash -LiteralPath $builtExplorer).Hash
     }
 }
 

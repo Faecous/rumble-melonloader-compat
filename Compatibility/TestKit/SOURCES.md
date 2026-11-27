@@ -1,6 +1,6 @@
 # Source, credits and build inputs
 
-Dev.10 fixes backup paths in the installer. It ships the same DLLs as dev.9, with anonymous compiler source paths. Dev.9 updated Il2CppInterop.Generator, UniverseLib and UnityExplorer for physics inspection, audio inspection and material previews. Supercopia's earlier UECrashFix identified the Rigidbody flag test and the internal AudioSource getter. `SHA256SUMS.txt` identifies the exact contents of this kit. [Maintainer changelog](docs/ThirdPartyChanges.md#changes-in-dev9)
+Dev.11 adds a startup check to MelonLoader for the supported Explorer and UniverseLib pair and extends the Gym workaround to RMAPI 5.4.2. The Explorer and UniverseLib binaries are the tested dev.9 builds. Dev.9 updated Il2CppInterop.Generator, UniverseLib and UnityExplorer for physics inspection, audio inspection and material previews. Supercopia's earlier UECrashFix identified the Rigidbody flag test and the internal AudioSource getter. `SHA256SUMS.txt` identifies the exact contents of this kit. [Maintainer changelog](docs/ThirdPartyChanges.md#changes-in-dev11)
 
 | Component | Provenance |
 | --- | --- |
@@ -13,7 +13,7 @@ Dev.10 fixes backup paths in the installer. It ships the same DLLs as dev.9, wit
 | Il2CppInterop.Generator | Upstream 1.5.3 at `dbda1cb353b0f4253345dc45136d170b9e50a5a0` with fixes for wrapper generation and two legacy RUMBLE property getters. For Unity IMGUI, it also restores the reference GUIStyle copy constructor when its body and native helpers match. [Upstream source](https://github.com/BepInEx/Il2CppInterop/tree/dbda1cb353b0f4253345dc45136d170b9e50a5a0) |
 | UiF 0.10.3 | Reverb && Spice’s official DLL and matching public source revision `630a0c20e970eaa817c15e766a8813c2b906b582`. The kit includes the custom-entry and screen-input source patches, numeric-field changes and byte-range patches for the official and dev.5 DLLs. [Upstream release](https://thunderstore.io/c/rumble/p/Reverb_and___and_Spice/UIFramework/) · [Build script](Compatibility/UiFramework/Build-RumbleUiFramework.ps1) |
 | RumbleModUI 2.1.2 | Baumritter’s official DLL is the input to the optional screen overlay repair. Its transform, source and build recipe are included. [Upstream release](https://thunderstore.io/c/rumble/p/Baumritter/RumbleModUI/v/2.1.2/) · [Build instructions](Compatibility/ModUI/README.md) |
-| Startup compatibility | The helper recognizes the official RMAPI 5.4.4, LoaderSkipper 3.2.0, GrassEnabler 3.2.1 and MoveRestrictor 2.3.1 binaries by module ID and SHA-256. Its source is under `Compatibility/StartupCompatibility`. [Maintainer notes](docs/ThirdPartyChanges.md) |
+| Startup compatibility | The helper recognizes the official RMAPI 5.4.2 and 5.4.4, LoaderSkipper 3.2.0, GrassEnabler 3.2.1 and MoveRestrictor 2.3.1 binaries by module ID and SHA-256. Its source is under `Compatibility/StartupCompatibility`. [Maintainer notes](docs/ThirdPartyChanges.md) |
 
 The upstream notices and license texts are under `licenses/`. The runtime changes were tested on 2026-11-26. The public rebuild is dated 2026-11-27.
 

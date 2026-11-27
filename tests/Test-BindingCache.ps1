@@ -112,6 +112,8 @@ function Test-ProfileMigration {
         'MelonLoader/net6/MelonLoader.dll'='core'
         "$generator/Il2CppAssemblyGenerator.dll"='module'
         "$generator/RumbleStartupCompatibility.dll"='helper'
+        'MelonLoader/Dependencies/RumbleExplorer/UnityExplorer.ML.IL2CPP.CoreCLR.dll'='patched-explorer'
+        'MelonLoader/Dependencies/RumbleExplorer/UniverseLib.ML.IL2CPP.Interop.dll'='tested-universe'
     }
     $explorerRel = 'Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll'
     $universeRel = 'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll'

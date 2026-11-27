@@ -1,0 +1,30 @@
+{
+  "game": "RUMBLE 0.6",
+  "steamBuild": 26953873,
+  "kit": "0.7.3-rumble108.2-dev.11",
+  "zipSha256": "86034EFBA92A8090CC1B51CAFE8A41C7492E4390A879DB22E3532B7A42E1BF58",
+  "entryPoint": "Install RUMBLE Patch.cmd from the bundled ZIP",
+  "steamFoundAutomatically": true,
+  "transport": "Steam Play, app 890550",
+  "gameArguments": [],
+  "bindingFilesVerifiedAndReused": 183,
+  "loadedFiles": {
+    "MelonLoader/net6/MelonLoader.dll": "E0EFDF549DD8A1CB3D2E61308ACC1B5FAB2E66607DC87B7F361A8F405DC046A5",
+    "MelonLoader/Dependencies/Il2CppAssemblyGenerator/RumbleStartupCompatibility.dll": "BEBC79A1D5B344DB80A9DEA86F5C827970C01A50330EA03305E0FDF874F929FE",
+    "Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll": "900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916",
+    "UserLibs/UniverseLib.ML.IL2CPP.Interop.dll": "C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306"
+  },
+  "explorerInitializations": 1,
+  "warmLaunchReachedCalibration": true,
+  "otherMelonErrorCountAtReadiness": 1,
+  "otherDiagnosticCategories": [
+    "An installed mod requested RUMBLE 0.5.1.8."
+  ],
+  "separateInstallWithOldMods": {
+    "explorerAndLibraryRepaired": true,
+    "rmapi542FilePreserved": true,
+    "uif0102FilePreserved": true,
+    "playerDataPreserved": true
+  },
+  "gymAndDropdownEvidence": "dev11-explorer-26953873.json"
+}

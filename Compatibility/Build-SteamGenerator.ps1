@@ -31,6 +31,9 @@ try {
     if ($LASTEXITCODE) { throw 'MelonLoader preferences source patch failed.' }
     git -c core.autocrlf=false apply --no-index --whitespace=error (Join-Path $PSScriptRoot 'patches/mod-load-isolation.patch')
     if ($LASTEXITCODE) { throw 'MelonLoader mod load isolation source patch failed.' }
+    git -c core.autocrlf=false apply --no-index --whitespace=error (Join-Path $PSScriptRoot 'patches/explorer-selection.patch')
+    if ($LASTEXITCODE) { throw 'MelonLoader Explorer selection patch failed.' }
+    [IO.File]::Copy((Join-Path $PSScriptRoot 'SteamGenerator/RumbleExplorerSelection.cs'),(Join-Path $tree 'MelonLoader/Melons/RumbleExplorerSelection.cs'))
 } finally { Pop-Location }
 $project = Join-Path $tree 'Dependencies/Il2CppAssemblyGenerator'
 foreach ($file in @('Il2CppAssemblyGenerator.csproj','RumbleBindingCache.cs')) {

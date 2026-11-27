@@ -30,7 +30,7 @@ function Set-RumblePreparedBindings([string]$ProfileDir,[string]$PreparedDir,[st
     [void][IO.Directory]::CreateDirectory($saved)
     $sources = [ordered]@{}
     foreach ($rel in $ManagedFiles) {
-        if ($rel -notmatch '^(?:MelonLoader/(?:net6|Dependencies/Il2CppAssemblyGenerator)/[\w.]+|Mods/UnityExplorer\.ML\.IL2CPP\.CoreCLR|UserLibs/UniverseLib\.ML\.IL2CPP\.Interop)\.dll$') {
+        if ($rel -notin (Get-RumbleSteamComponents).Keys -and $rel -notmatch '^(?:MelonLoader/(?:net6|Dependencies/Il2CppAssemblyGenerator)/[\w.]+|Mods/UnityExplorer\.ML\.IL2CPP\.CoreCLR|UserLibs/UniverseLib\.ML\.IL2CPP\.Interop)\.dll$') {
             throw "Unexpected managed profile file $rel."
         }
         $sources[$rel] = Join-Path $prepared $rel

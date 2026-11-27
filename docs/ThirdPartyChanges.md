@@ -100,3 +100,14 @@ StaticLIVCamera 3.0.2 and the Arenas 1.0.0 package set previously exited during 
 | UnityExplorer-Rumble 4.13.1 · audio inspector | Auto Update repeatedly evaluated legacy `minVolume`, `maxVolume` and `rolloffFactor`. Unity's getter bodies each log that the property is unsupported and return zero. | Leave these three rows available through **Evaluate** on Unity 6000.6. Selecting an AudioSource reads its supported properties normally. [Explorer patch](../Compatibility/patches/unityexplorer-manual-audio-properties.patch) |
 
 Supercopia's `UECrashFix 1.0.0-dev.1` identified both the Rigidbody flag test and the internal AudioSource getter. Its Harmony prefix computes the flags directly and its Explorer blacklist skips that audio property. Dev.9 implements the repairs in the shared libraries. The same generator runs during installation and automatic Steam rebuilds. [Live Inspector checks and build hashes](evidence/dev9-inspector-26953873.json)
+
+## Changes in dev.11
+
+| Component | Change |
+| --- | --- |
+| MelonLoader 0.7.3 | Before loading user libraries and mods, discover an active UnityExplorer using MelonLoader's enabled folders. Verify the matched Explorer and UniverseLib by SHA-256. Repair stale binaries at their installed paths, record originals in the game's rollback folder, and use the selected pair for mod loading and dependency resolution. If repair fails, log the failure and skip Explorer for the session. |
+| UnityExplorer-Rumble 4.13.1 and UniverseLib-Rumble 1.6.1 | Reuse the dev.9 binaries built from Blank's fork. The tester's 4.13.1 DLL had SHA-256 starting `A1220535`. Blank's official release starts `C0B7A143`, and the repaired Explorer starts `900474FE`. Their displayed version alone cannot identify the build. |
+| UlvakSkillz's RumbleModdingAPI 5.4.2 | The original DLL (SHA-256 `B063CA27D49B4E08DC2BD37AC0CF10C9E59682D0CCDE762190B5E3BDFA629F2E`) uses the same 14 old Gym tutorial child lookups as 5.4.4. Apply the existing name lookups in memory to that exact module. The mod file stays in its original form. |
+| Reverb & Spice's UiF 0.10.2 | The original 0.10.2 DLL reproduced `Assembly UIFramework.dll is not registered in il2cpp` during adapter registration. Explorer still initialized and a separate mod received a frame. The installer identifies this UiF build and points players to the author's 0.10.3 for menu repairs. The same error was absent with patched UiF 0.10.3 in the Gym. |
+
+[Loader selection source](../Compatibility/SteamGenerator/RumbleExplorerSelection.cs) · [Loader entry points](../Compatibility/patches/explorer-selection.patch) · [RMAPI selection](../Compatibility/StartupCompatibility/StartupCompatibility.cs) · [Windows game checks](evidence/dev11-explorer-26953873.json)

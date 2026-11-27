@@ -58,7 +58,11 @@ internal static class RmapiGymCompatibility
             foreach (var getter in added) harmony.Unpatch(getter, rewrite);
             throw;
         }
-        if (added.Count != 0) log($"Installed {added.Count} named Gym lookups for RMAPI 5.4.4.");
+        if (added.Count != 0)
+        {
+            string? version = assembly.GetCustomAttribute<MelonLoader.MelonInfoAttribute>()?.Version;
+            log($"Installed {added.Count} named Gym lookups for RMAPI {version}.");
+        }
     }
 
     private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions, MethodBase original)

@@ -1,12 +1,12 @@
 # Verify or rebuild the public DLLs
 
-Check out `v0.7.3-rumble108.2-dev.10` to verify the public kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
+Check out `v0.7.3-rumble108.2-dev.11` to verify the public kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
 
 ```powershell
 git clone https://github.com/Faecous/rumble-melonloader-compat.git
 cd rumble-melonloader-compat
-git checkout v0.7.3-rumble108.2-dev.10
-.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.10-win-x64-small.zip'
+git checkout v0.7.3-rumble108.2-dev.11
+.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.11-win-x64-small.zip'
 ```
 
 The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and all 452 files inside the four library source archives against the checkout. [Versioned manifests](../manifests/)
@@ -19,7 +19,7 @@ $out = Join-Path $env:TEMP ('rumble-managed-' + (Get-Date -Format 'yyyyMMdd-HHmm
 Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) · [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.10/contents-small.txt)
+Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) Â· [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.11/contents-small.txt)
 
 ## Reproduce the additional dev.4 components
 
@@ -36,7 +36,7 @@ The Steam build produces both `MelonLoader.dll` and `Il2CppAssemblyGenerator.dll
 
 ## Verify the UiF 0.10.3 repair
 
-The player installer reconstructs the repaired DLL from the installed official DLL. To reproduce the same bytes from source, use the pinned .NET SDK, Git, the original UiF DLL and a RUMBLE installation with generated bindings. The build reads the public source at revision `630a0c20`, applies the custom-entry, screen-input and numeric-field changes and reuses the original Unity asset bundle. It writes the result to the new output directory. [Source patch](../Compatibility/UiFramework/uif-0.10.3-custom-entries.patch) · [Build script](../Compatibility/UiFramework/Build-RumbleUiFramework.ps1)
+The player installer reconstructs the repaired DLL from the installed official DLL. To reproduce the same bytes from source, use the pinned .NET SDK, Git, the original UiF DLL and a RUMBLE installation with generated bindings. The build reads the public source at revision `630a0c20`, applies the custom-entry, screen-input and numeric-field changes and reuses the original Unity asset bundle. It writes the result to the new output directory. [Source patch](../Compatibility/UiFramework/uif-0.10.3-custom-entries.patch) Â· [Build script](../Compatibility/UiFramework/Build-RumbleUiFramework.ps1)
 
 ```powershell
 .\Compatibility\UiFramework\Build-RumbleUiFramework.ps1 -OutputDirectory "$out-uif" -GameRoot $game -StockUiFramework $originalUiFrameworkDll
@@ -47,6 +47,16 @@ The source build and the installer both produce SHA-256 `2D2611EC3B8736E70C21666
 
 The RumbleModUI 2.1.2 overlay follows the same stock-input verification. Its maintainer build uses the public DLL and generated Unity references. [Overlay source, expected hashes and rebuild command](../Compatibility/ModUI/README.md)
 
+## Verify Explorer on dev.11
+
+Install an older UnityExplorer and UniverseLib, then run the installer. Check the active DLLs in the normal mod and library folders. Restore the older copies with the game closed and launch again. MelonLoader should log the originals' backup location and the two verified paths. Open **Object Explorer → Scene Explorer**, select **DontDestroyOnLoad** and inspect a player in the Gym. The log check below also detects multiple Explorer registrations or an unexpected DLL hash.
+
+```powershell
+.\tests\Test-ExplorerSelection.ps1 -GameRoot 'D:\SteamLibrary\steamapps\common\RUMBLE'
+```
+
+With Explorer removed from the enabled mod folders, no Explorer should register. With stale copies installed and the trusted repair library unavailable, the loader should name the library, disable Explorer for the session and continue loading healthy mods. [Test results](evidence/dev11-explorer-26953873.json) · [Live scene dropdown](evidence/dev11-ddol-26953873.png)
+
 ## Verify the dev.10 installer
 
 Run `tests/Test-BindingCache.ps1` and `tests/Test-Rollback.ps1` with Windows PowerShell 5.1 or PowerShell 7. They cover short temporary filenames, restoring compact and older mirrored backups, digest checks and migration.
@@ -55,7 +65,7 @@ The test game folder had the same path length as the default Steam installation 
 
 ## Verify the dev.9 Inspector bindings
 
-To check dev.9's generated physics and audio bindings on Steam build `26953873`, run `./tests/Test-InspectorBindings.ps1 -GameRoot <game-folder>`. The check reads the generated DLLs and the corresponding Unity reference assembly. [Original crashes and repairs](evidence/dev9-inspector-26953873.json) · [Packaged installers, Steam Play and Gym Inspector checks](evidence/dev9-installed-26953873.json)
+To check dev.9's generated physics and audio bindings on Steam build `26953873`, run `./tests/Test-InspectorBindings.ps1 -GameRoot <game-folder>`. The check reads the generated DLLs and the corresponding Unity reference assembly. [Original crashes and repairs](evidence/dev9-inspector-26953873.json) Â· [Packaged installers, Steam Play and Gym Inspector checks](evidence/dev9-installed-26953873.json)
 
 ## Verify mod loading in dev.8
 

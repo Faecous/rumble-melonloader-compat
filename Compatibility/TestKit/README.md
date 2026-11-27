@@ -8,4 +8,4 @@ Requires Windows x64, Steam RUMBLE on Unity `6000.6.6f1` with IL2CPP metadata `1
 
 If a mod fails to load, the console and `MelonLoader/Latest.log` name the component and the missing DLL or other cause. RUMBLE continues with the compatible mods.
 
-The patch builds the game's bindings and repairs stale bindings on later launches. It also repairs the supported versions of UnityExplorer, UiF and RumbleModUI when installed. All rollback files live in **backups for rollback** inside your RUMBLE folder. [Files and rollback](docs/Installation.md) · [Source and credits](SOURCES.md)
+The patch builds the game's bindings and repairs stale bindings on later launches. When Explorer is installed, each launch verifies Explorer and UniverseLib in their regular folders and repairs a stale copy. The installer also repairs UiF 0.10.3 and RumbleModUI 2.1.2. All rollback files live in **backups for rollback** inside your RUMBLE folder. [Files and rollback](docs/Installation.md) · [Source and credits](SOURCES.md)
