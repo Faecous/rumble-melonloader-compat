@@ -4,6 +4,11 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../Compatibility/RumbleBindingCache.ps1')
 . (Join-Path $PSScriptRoot '../Compatibility/TestKit/RumblePreparedBindings.ps1')
 
+$oldCore = 'F9C06EE84AC19728D42652B333EADB61494A29926A73ACF8257BDB2D644F0717'
+$currentCore = (Get-RumbleSteamComponents)['MelonLoader/net6/MelonLoader.dll']
+if (!(Test-RumbleSupportedLoaderCore $oldCore) -or !(Test-RumbleSupportedLoaderCore $currentCore) -or
+    (Test-RumbleSupportedLoaderCore ('0' * 64))) { throw 'Incorrect loader core upgrade selection.' }
+
 $area = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $id = 'RumbleBindings-Test-' + [guid]::NewGuid().ToString('N')
 $root = Join-Path $area $id
@@ -198,7 +203,7 @@ $events.Add('build')
     $hash = [Security.Cryptography.SHA256]::Create()
     try { $key = [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($GameRoot.ToUpperInvariant()))).Replace('-','').Substring(0,8) }
     finally { $hash.Dispose() }
-    $package = '0.7.3-rumble108.2-dev.7'
+    $package = '0.7.3-rumble108.2-dev.8'
     try {
         foreach ($version in @('dev.2','dev.3','dev.4','dev.5','dev.6')) {
             $env:LOCALAPPDATA = Join-Path $root $version

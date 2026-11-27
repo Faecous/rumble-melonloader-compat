@@ -1,15 +1,15 @@
 # Verify or rebuild the public DLLs
 
-Check out `v0.7.3-rumble108.2-dev.7` to verify the public kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
+Check out `v0.7.3-rumble108.2-dev.8` to verify the public kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
 
 ```powershell
 git clone https://github.com/Faecous/rumble-melonloader-compat.git
 cd rumble-melonloader-compat
-git checkout v0.7.3-rumble108.2-dev.7
-.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.7-win-x64-small.zip'
+git checkout v0.7.3-rumble108.2-dev.8
+.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.8-win-x64-small.zip'
 ```
 
-The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and all 451 files inside the four library source archives against the checkout. [Versioned manifests](../manifests/)
+The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and all 452 files inside the four library source archives against the checkout. [Versioned manifests](../manifests/)
 
 To rebuild just the four managed DLLs, use Git, PowerShell and a .NET SDK. The public binaries were built on Windows x64 with SDK `9.0.318`. This step works without an installed copy of RUMBLE.
 
@@ -19,7 +19,7 @@ $out = Join-Path $env:TEMP ('rumble-managed-' + (Get-Date -Format 'yyyyMMdd-HHmm
 Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies three patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) · [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.7/contents-small.txt)
+Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) · [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.8/contents-small.txt)
 
 ## Reproduce the additional dev.4 components
 
@@ -46,3 +46,11 @@ Get-FileHash -LiteralPath "$out-uif\UIFramework.dll"
 The source build and the installer both produce SHA-256 `2D2611EC3B8736E70C21666E481A32DA423E814313FD697A1820E42015E977CE`. The included Python script can reproduce the JSON byte ranges from the original and rebuilt DLLs. [Delta generator](../Compatibility/UiFramework/make-delta.py)
 
 The RumbleModUI 2.1.2 overlay follows the same stock-input verification. Its maintainer build uses the public DLL and generated Unity references. [Overlay source, expected hashes and rebuild command](../Compatibility/ModUI/README.md)
+
+## Verify mod loading in dev.8
+
+The original StaticLIVCamera 3.0.2 and Arenas 1.0.0 packages exercise missing assemblies during native component discovery. The fixtures exercise constructors, plugins, required and optional dependencies, native registration, initialization and a later game frame. An independent mod records its loaded core hash and first frame. [Per-launch results](evidence/mod-load-isolation-26953873.json)
+
+On Windows, build the fixtures with `py -3 tests/ModLoadIsolation/build_fixtures.py <game-folder> <empty-output-folder>`. Copy the contents of the generated `payload` folder into a disposable game copy and launch it. Run `py -3 tests/ModLoadIsolation/check_log.py lifecycle <log-file>` against its `MelonLoader/Latest.log`. The player kit contains the runtime repairs and test results. Fixture DLLs stay in the test workspace.
+
+For the recovery test, use `BadConstructor`, `BadInit`, `BadLate`, `BadUpdate`, `IsolationWitness`, `OptionalConsumer` and `RequiredConsumer` from the fixture Mods folder, plus `BadPlugin` from Plugins. Put the built `FixtureMissingFeature.dll` in `UserLibs`, relaunch and run the log check with `recovered` in place of `lifecycle`.

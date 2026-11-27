@@ -33,6 +33,7 @@ if ((Get-FileHash -LiteralPath $community).Hash -ne '870E55E7090465EFD95CEEEC632
 $interop = Get-PinnedTree 'Il2CppInterop' 'https://github.com/BepInEx/Il2CppInterop.git' '81a6f78c8b653e0da4a3420ac4cd00819e8b6292'
 Run 'apply-community-layouts' git @('-C',$interop,'apply',$community)
 Run 'apply-enum-opt-out' git @('-C',$interop,'apply',"$patches/respect-native-enums.patch")
+Run 'validate-injected-signatures' git @('-C',$interop,'apply',"$patches/validate-injected-signatures.patch")
 Run 'build-interop' dotnet @('build',"$interop/Il2CppInterop.HarmonySupport/Il2CppInterop.HarmonySupport.csproj",'-c','Release',
     '-p:VersionPrefix=1.5.3','-p:VersionSuffix=rumble108.2','-p:Deterministic=true','-p:DebugType=embedded',"-p:PathMap=$interop=/_/Il2CppInterop")
 foreach ($name in @('Il2CppInterop.Common.dll','Il2CppInterop.Runtime.dll','Il2CppInterop.HarmonySupport.dll')) {

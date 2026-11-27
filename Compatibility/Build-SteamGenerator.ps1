@@ -29,6 +29,8 @@ try {
     if ($LASTEXITCODE) { throw 'MelonLoader source patch failed.' }
     git -c core.autocrlf=false apply --no-index --whitespace=error (Join-Path $PSScriptRoot 'patches/preferences-create-parent.patch')
     if ($LASTEXITCODE) { throw 'MelonLoader preferences source patch failed.' }
+    git -c core.autocrlf=false apply --no-index --whitespace=error (Join-Path $PSScriptRoot 'patches/mod-load-isolation.patch')
+    if ($LASTEXITCODE) { throw 'MelonLoader mod load isolation source patch failed.' }
 } finally { Pop-Location }
 $project = Join-Path $tree 'Dependencies/Il2CppAssemblyGenerator'
 foreach ($file in @('Il2CppAssemblyGenerator.csproj','RumbleBindingCache.cs')) {

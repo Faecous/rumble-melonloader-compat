@@ -1,0 +1,45 @@
+{
+  "steamBuild": 26953873,
+  "kit": "0.7.3-rumble108.2-dev.8",
+  "upgradedFrom": "0.7.3-rumble108.2-dev.7",
+  "run": "20261127T141554Z",
+  "installedWith": "Install RUMBLE Patch.cmd from the bundled Windows ZIP",
+  "launch": "Steam app 890550 launched RUMBLE.exe with no command-line arguments on both visits.",
+  "steam": [
+    {
+      "withheld": "MethodAddressToToken.db",
+      "regenerated": 183,
+      "reused": 0,
+      "explorerInitialized": true,
+      "loaderSkipperWaitedForHeadsetInput": true
+    },
+    {
+      "withheld": null,
+      "regenerated": 0,
+      "reused": 183,
+      "explorerInitialized": true,
+      "loaderSkipperWaitedForHeadsetInput": true,
+      "diagnosticsFromOriginalMods": [
+        "Disabled RumbleModdingFramework.dll for this session. Component 'RumbleModdingFramework.GetPlayerRefScript' failed during IL2CPP component discovery. Missing DLL 'RUMBLE.Runtime.dll'.",
+        "Disabled StaticLIVCamera.dll for this session. Component 'StaticLIVCamera.CustomLIVCamera' failed during IL2CPP component discovery. Missing DLL 'Il2CppLIV.dll'.",
+        "Disabled CustomArenas.dll for this session. Component 'CustomArenas' failed during dependency loading. Required mod 'RumbleModdingFramework.dll' was disabled. Missing DLL 'RUMBLE.Runtime.dll'."
+      ]
+    }
+  ],
+  "otherMelonErrors": "On both visits one previously installed mod logged its own version requirement for RUMBLE 0.5.1.8.",
+  "filesInModsPluginsUserLibsUserData": {
+    "compared": 40,
+    "properties": ["SHA-256", "last write time"],
+    "differencesImmediatelyAfterInstall": 0,
+    "differencesAfterRemovingTestCopiesAndRestoringRotatedExplorerLogs": 0
+  },
+  "installedSha256": {
+    "MelonLoader.dll": "D79D1E947AC16F6435A8840C1F1582434682F0A4160D0011F560D2CA3BB3B3D3",
+    "Il2CppInterop.Runtime.dll": "B3D4BEF6C9F8DDB2544348238636D01418EB84B0713003121F2BDDA428609194"
+  },
+  "additionalIsolatedGameRun": {
+    "package": "CactusGod-LastMovesList-1.0.6",
+    "run": "20261127T141334114Z-93",
+    "result": "A healthy mod received a game frame. The loader skipped the PosePatch Harmony patch for missing RUMBLE.Runtime.dll, disabled LastMovesListMod.dll at late initialization for missing UnhollowerBaseLib.dll, and disabled its ModUI 1.4.0 dependency on update for missing type TMPro.TextMeshProUGUI."
+  }
+}

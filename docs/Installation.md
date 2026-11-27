@@ -10,6 +10,10 @@ Steam starts RUMBLE with its normal game directory. Each mod controls where it s
 
 The installer recognizes three optional releases by SHA-256. It repairs the RUMBLE UnityExplorer 4.13.1 scene browser and updates its matching UniverseLib dependency. It restores screen input, numeric editing and older custom controls in `Mods/UIFramework.dll` for UiF 0.10.3 or its dev.5 repair and repairs the Gym settings window in `Mods/ModUI.dll` for RumbleModUI 2.1.2. If you add or reinstall one of those original DLLs later, run the installer once to apply its repair. [Exact changes and hashes](ThirdPartyChanges.md)
 
+## When a mod fails to load
+
+Look for the first `Disabled` or `Skipped` line in `MelonLoader/Latest.log`. It gives the mod DLL, the component or callback that failed, and the reason. For example, StaticLIVCamera 3.0.2 needs `Il2CppLIV.dll`, a capture assembly its original component expects. A dependent mod's message identifies its disabled provider. Installing an updated compatible mod or dependency lets the loader try again on the next launch. Debug logging includes the underlying exception stack.
+
 ## Rollback
 
 Open **backups for rollback** inside your RUMBLE game folder. Each installation has a dated subfolder containing its receipt and original files. The loader uses the `binding-cache` subfolder for recovery when an update is interrupted. The installer collects earlier backups that its receipts identify as belonging to this game. To restore an installation, close RUMBLE and use the dated folder printed by the installer.

@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.7-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.8-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))
@@ -51,7 +51,7 @@ function Write-SourceArchive([string]$Tree,[string]$Commit,[string]$Name,[string
 
 $payloadFiles = [ordered]@{
     'MelonLoader/net6/Il2CppInterop.Common.dll'='AFCF3F33C51893A870AC6D6C9C99CC89D736301F5B5971C2F5BC7DC2A396149E'
-    'MelonLoader/net6/Il2CppInterop.Runtime.dll'='E2809E3D9E29B8D6C59BD9C91CA50487BA64B2F416635CD485C85AED96C5FBB2'
+    'MelonLoader/net6/Il2CppInterop.Runtime.dll'='B3D4BEF6C9F8DDB2544348238636D01418EB84B0713003121F2BDDA428609194'
     'MelonLoader/net6/Il2CppInterop.HarmonySupport.dll'='F4CDF454EBF299E2B45B02DE86FBC70BE43D1C97791603DD294AA6D20BF9BB61'
     'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll'='54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883'
 }
@@ -88,10 +88,10 @@ foreach ($name in @('Build-RumbleModUI.ps1','ModUI-2.1.2-screen-overlay.delta.js
 [void][IO.Directory]::CreateDirectory("$kit/Compatibility/StartupCompatibility")
 Get-ChildItem -LiteralPath "$PSScriptRoot/StartupCompatibility" -File | Copy-Item -Destination "$kit/Compatibility/StartupCompatibility"
 foreach ($name in @('Il2CppAssemblyGenerator.csproj','RumbleBindingCache.cs')) { Copy-Item -LiteralPath "$PSScriptRoot/SteamGenerator/$name" -Destination "$kit/Compatibility/SteamGenerator" }
-foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch','unityexplorer-persistent-scene.patch','steam-binding-cache.patch','preferences-create-parent.patch','binding-generator.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
+foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch','unityexplorer-persistent-scene.patch','steam-binding-cache.patch','preferences-create-parent.patch','mod-load-isolation.patch','validate-injected-signatures.patch','binding-generator.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
 foreach ($name in @('ThirdPartyChanges.md','Installation.md','SteamPlay.md','MenuCompatibility.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
 [void][IO.Directory]::CreateDirectory("$kit/docs/evidence")
-foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json','menu-coverage-26953873.csv','menu-actions-26953873.csv')) {
+foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json','menu-coverage-26953873.csv','menu-actions-26953873.csv','mod-load-isolation-26953873.json')) {
     Copy-Item -LiteralPath "$PSScriptRoot/../docs/evidence/$name" -Destination "$kit/docs/evidence"
 }
 

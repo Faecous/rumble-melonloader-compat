@@ -1,0 +1,37 @@
+diff --git a/Il2CppInterop.Runtime/Injection/ClassInjector.cs b/Il2CppInterop.Runtime/Injection/ClassInjector.cs
+index 4924d4e..f61e702 100644
+--- a/Il2CppInterop.Runtime/Injection/ClassInjector.cs
++++ b/Il2CppInterop.Runtime/Injection/ClassInjector.cs
+@@ -213,6 +213,13 @@ public static unsafe partial class ClassInjector
+         if (interfaces.Any(i => (i.Flags & Il2CppClassAttributes.TYPE_ATTRIBUTE_INTERFACE) == 0))
+             throw new ArgumentException($"Some of the interfaces in {interfaces} are not interfaces");
+ 
++        // Resolve managed signatures before reserving the class name or allocating native metadata.
++        var fieldsToInject = type
++            .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
++            .Where(IsFieldEligible)
++            .ToArray();
++        var eligibleMethods = type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Where(IsMethodEligible).ToArray();
++
+         lock (InjectedTypes)
+         {
+             if (!InjectedTypes.Add(type.FullName))
+@@ -245,10 +252,6 @@ public static unsafe partial class ClassInjector
+ 
+         if (!type.IsAbstract) classPointer.Flags &= ~Il2CppClassAttributes.TYPE_ATTRIBUTE_ABSTRACT;
+ 
+-        var fieldsToInject = type
+-            .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+-            .Where(IsFieldEligible)
+-            .ToArray();
+         classPointer.FieldCount = (ushort)fieldsToInject.Length;
+ 
+         var il2cppFields =
+@@ -303,7 +306,6 @@ public static unsafe partial class ClassInjector
+         classPointer.InstanceSize = (uint)(fieldOffset + sizeof(InjectedClassData));
+         classPointer.ActualSize = classPointer.InstanceSize;
+ 
+-        var eligibleMethods = type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Where(IsMethodEligible).ToArray();
+         var methodsOffset = type.IsAbstract ? 1 : 2; // 1 is the finalizer, 1 is empty ctor
+         var methodCount = methodsOffset + eligibleMethods.Length;
+ 

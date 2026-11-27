@@ -1,0 +1,82 @@
+{
+  "kit": "0.7.3-rumble108.2-dev.8",
+  "game": "RUMBLE 0.6 Windows x64",
+  "steamBuild": 26953873,
+  "runs": [
+    {
+      "case": "static-liv",
+      "run": "20261127T140732021Z-16",
+      "observationSeconds": 25,
+      "verifiedHealthyUpdate": true,
+      "regularModAndSettingsFilesChanged": 0,
+      "diagnostics": [
+        "Disabled StaticLIVCamera.dll for this session. Component 'StaticLIVCamera.CustomLIVCamera' failed during IL2CPP component discovery. Missing DLL 'Il2CppLIV.dll'."
+      ],
+      "previousExit": "20261127T105759142Z-16",
+      "originalModSha256": {
+        "StaticLIVCamera.dll": "994796A44F38CC54C5C9CD7FBBDCFBFCC4AA0B576C7C750EE44F731C54B377E4"
+      }
+    },
+    {
+      "case": "arenas",
+      "run": "20261127T140807377Z-161",
+      "observationSeconds": 25,
+      "verifiedHealthyUpdate": true,
+      "regularModAndSettingsFilesChanged": 0,
+      "diagnostics": [
+        "Disabled RumbleModdingFramework.dll for this session. Component 'RumbleModdingFramework.GetPlayerRefScript' failed during IL2CPP component discovery. Missing DLL 'RUMBLE.Runtime.dll'.",
+        "Disabled CustomArenas.dll for this session. Component 'CustomArenas' failed during dependency loading. Required mod 'RumbleModdingFramework.dll' was disabled. Missing DLL 'RUMBLE.Runtime.dll'."
+      ],
+      "previousExit": "20261127T110814600Z-161",
+      "originalModSha256": {
+        "RumbleModdingFramework.dll": "0E9888CA4963A0545A02C533FF547F427E873F3089B47A8C6D2C18B1EF2DD843",
+        "CustomArenas.dll": "8FD2A9D17DC386E91714DD050094CD48AAA5280582F5DE41F4B5BBE0DC6764D2"
+      }
+    },
+    {
+      "case": "lifecycle",
+      "run": "20261127T141013193Z-186",
+      "observationSeconds": 23,
+      "verifiedHealthyUpdate": true,
+      "regularModAndSettingsFilesChanged": 0,
+      "diagnostics": [
+        "Disabled BadConstructor.dll for this session. Component 'BadConstructor.Entry' failed during mod entry loading. Could not construct the mod entry. Missing DLL 'FixtureMissingFeature.dll'.",
+        "Disabled BadEarly.dll for this session. Component 'BadEarly.Entry' failed during OnEarlyInitializeMelon. Unsupported test settings.",
+        "Disabled BadPlugin.dll for this session. Component 'BadPlugin.Entry' failed during OnPreModsLoaded. Missing DLL 'FixtureMissingFeature.dll'.",
+        "Disabled BadInit.dll for this session. Component 'BadInit.Entry' failed during OnInitializeMelon. Missing DLL 'FixtureMissingFeature.dll'.",
+        "Disabled BadLate.dll for this session. Component 'BadLate.Entry' failed during OnLateInitializeMelon. Missing DLL 'FixtureMissingFeature.dll'.",
+        "Disabled BadUpdate.dll for this session. Component 'BadUpdate.Entry' failed during OnUpdate. Missing DLL 'FixtureMissingFeature.dll'.",
+        "Disabled BadGraph.dll for this session. Component 'BadGraph.Entry' failed during dependency discovery. The given assembly name or codebase was invalid. (0x80131047)",
+        "Disabled RequiredConsumer.dll for this session. Component 'RequiredConsumer' failed during dependency loading. Required mod 'BadInit.dll' was disabled. Missing DLL 'FixtureMissingFeature.dll'.",
+        "Disabled MissingInterfaceField.dll for this session. Component 'MissingInterfaceField.NativePart' failed during IL2CPP component discovery. Missing DLL 'FixtureMissingFeature.dll'.",
+        "Disabled MissingNativeMethod.dll for this session. Component 'RecoveryCheck.NativePart' failed during IL2CPP component registration. Missing DLL 'FixtureMissingFeature.dll'.",
+        "Disabled PlainNativeFailure.dll for this session. Component 'PlainNativeFailure.WrongBase' failed during IL2CPP component registration. Class System.Object does not inherit from a class registered in il2cpp",
+        "Disabled InterfaceNativeFailure.dll for this session. Component 'InterfaceNativeFailure.WrongBase' failed during IL2CPP component registration. The interfaces cannot be empty.",
+        "Skipped UnreadableMod.dll while reading DLL headers. Image is too small."
+      ],
+      "publicPositiveControl": "TextDisplayMod 2.0.1 registered in the same launch",
+      "optionalConsumerContinued": true,
+      "sameNativeNameRegisteredAfterFailedSignature": true
+    },
+    {
+      "case": "recovered",
+      "run": "20261127T141046643Z-186",
+      "observationSeconds": 23,
+      "verifiedHealthyUpdate": true,
+      "regularModAndSettingsFilesChanged": 0,
+      "diagnostics": [],
+      "publicPositiveControl": "TextDisplayMod 2.0.1 registered in the same launch",
+      "dependencyRestoredIn": "UserLibs/FixtureMissingFeature.dll",
+      "recoveredPluginAndCallbacks": [
+        "OnPreModsLoaded",
+        "OnInitializeMelon",
+        "OnLateInitializeMelon",
+        "OnUpdate"
+      ],
+      "requiredConsumerResumed": true
+    }
+  ],
+  "coreSha256": "D79D1E947AC16F6435A8840C1F1582434682F0A4160D0011F560D2CA3BB3B3D3",
+  "runtimeSha256": "B3D4BEF6C9F8DDB2544348238636D01418EB84B0713003121F2BDDA428609194",
+  "independentBuildsMatched": true
+}

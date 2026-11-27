@@ -220,7 +220,7 @@ foreach ($rel in $fixed) {
         $from = Join-Path $PSScriptRoot ('../payload/' + [IO.Path]::GetFileName($rel))
         if (![IO.File]::Exists($from)) { $from = Join-Path $ProfileRoot $rel }
         if ((Get-Digest $from) -ne $components[$rel]) { throw "The prepared loader component differs from the release checksum: $rel" }
-        if ($rel -eq "$runtime/MelonLoader.dll" -and (Get-Digest (Get-Destination $rel)) -notin @('BDD43DC0F3893C208C95389B863AB61C967AE14204DA0DD8051647E754C8709B','8BBFBA5AF9E5FAA3D8527D1382A8CA57AC6703F7D6CCD6FB7A3D302E42A6E1D0',$components[$rel])) {
+        if ($rel -eq "$runtime/MelonLoader.dll" -and !(Test-RumbleSupportedLoaderCore (Get-Digest (Get-Destination $rel)))) {
             throw 'The installed MelonLoader core is a custom build. This patch supports the official Windows x64 MelonLoader 0.7.3 core.'
         }
         $sources[$rel] = $from

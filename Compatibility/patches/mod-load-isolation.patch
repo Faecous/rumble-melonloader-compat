@@ -1,0 +1,616 @@
+diff --git a/MelonLoader/Attributes/RegisterTypeInIl2Cpp.cs b/MelonLoader/Attributes/RegisterTypeInIl2Cpp.cs
+index 16261f8..2c8e841 100644
+--- a/MelonLoader/Attributes/RegisterTypeInIl2Cpp.cs
++++ b/MelonLoader/Attributes/RegisterTypeInIl2Cpp.cs
+@@ -26,24 +26,10 @@ namespace MelonLoader
+                 return;
+             }
+ 
+-            IEnumerable<Type> typeTbl = asm.GetValidTypes();
+-            if ((typeTbl == null) || (typeTbl.Count() <= 0))
+-                return;
+-            foreach (Type type in typeTbl)
++            MelonAssembly.RegisterComponents<RegisterTypeInIl2Cpp>(asm, (type, attribute) =>
+             {
+-                object[] attTbl = type.GetCustomAttributes(typeof(RegisterTypeInIl2Cpp), false);
+-                if ((attTbl == null) || (attTbl.Length <= 0))
+-                    continue;
+-                RegisterTypeInIl2Cpp att = (RegisterTypeInIl2Cpp)attTbl[0];
+-                if (att == null)
+-                    continue;
+-
+-                bool shouldLogSuccess = MelonDebug.IsEnabled() 
+-                    || att.LogSuccess;
+-
+-                InteropSupport.RegisterTypeInIl2CppDomain(type, 
+-                    shouldLogSuccess);
+-            }
++                InteropSupport.RegisterTypeInIl2CppDomain(type, MelonDebug.IsEnabled() || attribute.LogSuccess);
++            });
+         }
+ 
+         internal static void SetReady()
+diff --git a/MelonLoader/Attributes/RegisterTypeInIl2CppWithInterfaces.cs b/MelonLoader/Attributes/RegisterTypeInIl2CppWithInterfaces.cs
+index 991cf45..94bdb1d 100644
+--- a/MelonLoader/Attributes/RegisterTypeInIl2CppWithInterfaces.cs
++++ b/MelonLoader/Attributes/RegisterTypeInIl2CppWithInterfaces.cs
+@@ -48,31 +48,11 @@ namespace MelonLoader
+                 return;
+             }
+ 
+-            IEnumerable<Type> typeTbl = asm.GetValidTypes();
+-            if ((typeTbl == null) || (typeTbl.Count() <= 0))
+-                return;
+-
+-            foreach (Type type in typeTbl)
++            MelonAssembly.RegisterComponents<RegisterTypeInIl2CppWithInterfaces>(asm, (type, attribute) =>
+             {
+-                object[] attTbl = type.GetCustomAttributes(typeof(RegisterTypeInIl2CppWithInterfaces), false);
+-                if ((attTbl == null) || (attTbl.Length <= 0))
+-                    continue;
+-
+-                RegisterTypeInIl2CppWithInterfaces att = (RegisterTypeInIl2CppWithInterfaces)attTbl[0];
+-                if (att == null)
+-                    continue;
+-
+-                Type[] interfaceArr = att.GetInterfacesFromType
+-                    ? type.GetInterfaces()
+-                    : att.Interfaces;
+-
+-                bool shouldLogSuccess = MelonDebug.IsEnabled()
+-                    || att.LogSuccess;
+-
+-                InteropSupport.RegisterTypeInIl2CppDomainWithInterfaces(type,
+-                    interfaceArr,
+-                    shouldLogSuccess);
+-            }
++                var interfaces = attribute.GetInterfacesFromType ? type.GetInterfaces() : attribute.Interfaces;
++                InteropSupport.RegisterTypeInIl2CppDomainWithInterfaces(type, interfaces, MelonDebug.IsEnabled() || attribute.LogSuccess);
++            });
+         }
+ 
+         internal static void SetReady()
+diff --git a/MelonLoader/InternalUtils/DependencyGraph.cs b/MelonLoader/InternalUtils/DependencyGraph.cs
+index 8c232ef..b076c3e 100644
+--- a/MelonLoader/InternalUtils/DependencyGraph.cs
++++ b/MelonLoader/InternalUtils/DependencyGraph.cs
+@@ -49,7 +49,7 @@ namespace MelonLoader.InternalUtils
+             HashSet<string> optionalDependencies = new HashSet<string>();
+             HashSet<string> additionalDependencies = new HashSet<string>();
+ 
+-            foreach (Vertex melonVertex in vertices)
++            void ReadDependencies(Vertex melonVertex)
+             {
+                 Assembly melonAssembly = melonVertex.melon.MelonAssembly.Assembly;
+                 missingDependencies.Clear();
+@@ -126,6 +126,16 @@ namespace MelonLoader.InternalUtils
+                     melonsWithIncompatibilities.Add(melonVertex.melon.Info.Name, incompatibilities.ToArray());
+             }
+ 
++            foreach (Vertex vertex in vertices)
++            {
++                try { ReadDependencies(vertex); }
++                catch (Exception ex) when (ModLoadFailure.Recoverable(ex))
++                {
++                    vertex.melon.MelonAssembly.Disable(vertex.melon.GetType().FullName, "dependency discovery", ex);
++                    vertex.skipLoading = true;
++                }
++            }
++
+             // Some Melons are missing dependencies. Don't load these Melons and show an error message
+             if (melonsWithMissingDeps.Count > 0)
+                 MelonLogger.Warning(BuildMissingDependencyMessage(melonsWithMissingDeps));
+diff --git a/MelonLoader/Melons/Events/MelonEvent.cs b/MelonLoader/Melons/Events/MelonEvent.cs
+index 5a4ec79..712fe36 100644
+--- a/MelonLoader/Melons/Events/MelonEvent.cs
++++ b/MelonLoader/Melons/Events/MelonEvent.cs
+@@ -140,10 +140,17 @@ namespace MelonLoader
+             for (var a = 0; a < actionsArray.Length; a++)
+             {
+                 var del = actionsArray[a];
++                if (del.melonAssembly?.Disabled == true) continue;
+                 try { delegateInvoker(del.del); }
+                 catch (Exception ex)
+                 {
+-                    if (del.melonAssembly == null || del.melonAssembly.LoadedMelons.Count == 0)
++                    bool startup = ReferenceEquals(this, MelonEvents.OnPreInitialization) ||
++                        ReferenceEquals(this, MelonEvents.OnApplicationEarlyStart) || ReferenceEquals(this, MelonEvents.OnPreModsLoaded) ||
++                        ReferenceEquals(this, MelonEvents.OnPreSupportModule) || ReferenceEquals(this, MelonEvents.OnApplicationStart) ||
++                        ReferenceEquals(this, MelonEvents.OnApplicationLateStart);
++                    if (del.melonAssembly != null && ModLoadFailure.Recoverable(ex) && (startup || ModLoadFailure.Incompatible(ex)))
++                        del.melonAssembly.Disable(del.del.Method.DeclaringType?.FullName, del.del.Method.Name, ex);
++                    else if (del.melonAssembly == null || del.melonAssembly.LoadedMelons.Count == 0 || del.melonAssembly.LoadedMelons[0].LoggerInstance == null)
+                         MelonLogger.Error(ex.ToString());
+                     else
+                         del.melonAssembly.LoadedMelons[0].LoggerInstance.Error(ex.ToString());
+diff --git a/MelonLoader/Melons/MelonAssembly.cs b/MelonLoader/Melons/MelonAssembly.cs
+index 6659869..76e3665 100644
+--- a/MelonLoader/Melons/MelonAssembly.cs
++++ b/MelonLoader/Melons/MelonAssembly.cs
+@@ -12,7 +12,7 @@ using System.Runtime.Loader;
+ 
+ namespace MelonLoader
+ {
+-    public sealed class MelonAssembly
++    public sealed partial class MelonAssembly
+     {
+         #region Static
+ 
+@@ -89,7 +89,8 @@ namespace MelonLoader
+             }
+             catch (Exception ex)
+             {
+-                MelonLogger.Error($"Failed to load Melon Assembly from '{path}':\n{ex}");
++                MelonLogger.Error($"Skipped {Path.GetFileName(path)} during assembly loading. {ModLoadFailure.Describe(ex)}");
++                MelonDebug.Msg(ex);
+                 return null;
+             }
+         }
+@@ -119,7 +120,9 @@ namespace MelonLoader
+             }
+             catch (Exception ex)
+             {
+-                MelonLogger.Error($"Failed to load Melon Assembly from raw Assembly Data (length {assemblyData.Length}):\n{ex}");
++                string component = !string.IsNullOrEmpty(path) ? Path.GetFileName(path) : "in-memory mod assembly";
++                MelonLogger.Error($"Skipped {component} during assembly loading. {ModLoadFailure.Describe(ex)}");
++                MelonDebug.Msg(ex);
+                 return null;
+             }
+         }
+@@ -129,15 +132,15 @@ namespace MelonLoader
+         /// </summary>
+         public static MelonAssembly LoadMelonAssembly(string path, Assembly assembly, bool loadMelons = true)
+         {
+-            if (!File.Exists(path))
+-                path = assembly.Location;
+-
+             if (assembly == null)
+             {
+                 MelonLogger.Error("Failed to load a Melon Assembly: Assembly cannot be null.");
+                 return null;
+             }
+ 
++            if (!File.Exists(path))
++                path = assembly.Location;
++
+             var ma = loadedAssemblies.Find(x => x.Assembly.FullName == assembly.FullName);
+             if (ma != null)
+                 return ma;
+@@ -224,7 +227,7 @@ namespace MelonLoader
+             catch (Exception ex)
+             {
+                 if (rotten)
+-                    rottenMelons.Add(new RottenMelon(Assembly, $"Failed to Pull Attribute '{typeof(T).Name}' from the Melon.", ex));
++                    rottenMelons.Add(new RottenMelon(Assembly, $"Could not read {typeof(T).Name}. {ModLoadFailure.Describe(ex)}", ex));
+                 else
+                 {
+                     MelonLogger.Error($"Failed to Pull Attribute '{typeof(T).Name}' from the Melon.");
+@@ -245,7 +248,7 @@ namespace MelonLoader
+             catch (Exception ex)
+             {
+                 if (rotten)
+-                    rottenMelons.Add(new RottenMelon(Assembly, $"Failed to Pull Attribute '{typeof(T).Name}' from the Melon.", ex));
++                    rottenMelons.Add(new RottenMelon(Assembly, $"Could not read {typeof(T).Name}. {ModLoadFailure.Describe(ex)}", ex));
+                 else
+                 {
+                     MelonLogger.Error($"Failed to Pull Attribute '{typeof(T).Name}' from the Melon.");
+@@ -262,6 +265,18 @@ namespace MelonLoader
+ 
+             melonsLoaded = true;
+ 
++            try { LoadEntries(); }
++            catch (Exception ex) when (ModLoadFailure.Recoverable(ex))
++            {
++                Disable(Assembly.GetName().Name, "mod discovery", ex);
++            }
++        }
++
++        private void LoadEntries()
++        {
++#if NET6_0_OR_GREATER
++            if (!CheckNativeFields()) return;
++#endif
+             MelonEvents.OnApplicationDefiniteQuit.Subscribe(OnApplicationQuit);
+ 
+             // \/ Custom Resolver \/
+@@ -289,7 +304,9 @@ namespace MelonLoader
+                     || (info.SystemType == baseTypeMod)
+                     || (info.SystemType == baseTypePlugin))
+                 {
+-                    rottenMelons.Add(new RottenMelon(Assembly, $"{info.SystemType.FullName} cannot be used for MelonInfoAttribute.SystemType"));
++                    string reason = $"{info.SystemType.FullName} cannot be used as a mod entry type.";
++                    rottenMelons.Add(new RottenMelon(Assembly, reason));
++                    Disable(info.SystemType.FullName, "mod entry loading", reason);
+                     return;
+                 }
+ 
+@@ -301,7 +318,7 @@ namespace MelonLoader
+                 catch (Exception ex)
+                 {
+                     melon = null;
+-                    rottenMelons.Add(new RottenMelon(info.SystemType, "Failed to create an instance of the Melon.", ex));
++                    rottenMelons.Add(new RottenMelon(info.SystemType, $"Could not construct the mod entry. {ModLoadFailure.Describe(ex)}", ex));
+                 }
+ 
+                 if (melon != null)
+@@ -345,24 +362,26 @@ namespace MelonLoader
+                 }
+             }
+ 
+-#if NET6_0_OR_GREATER
+-            RegisterTypeInIl2Cpp.RegisterAssembly(Assembly);
+-            RegisterTypeInIl2CppWithInterfaces.RegisterAssembly(Assembly);
+-#endif
+-
+             if (rottenMelons.Count != 0)
+             {
+-                MelonLogger.Error($"Failed to load {rottenMelons.Count} {"Melon".MakePlural(rottenMelons.Count)} from {Path.GetFileName(Location)}:");
++                var first = rottenMelons[0];
++                if (loadedMelons.Count == 0)
++                    Disable(first.type?.FullName ?? Assembly.GetName().Name, "mod entry loading", first.errorMessage);
+                 foreach (var r in rottenMelons)
+                 {
+-                    if (r.type != null)
+-                        MelonLogger.Error($"Failed to load Melon '{r.type.FullName}': {r.errorMessage}");
+-                    else if (r.assembly != null)
+-                        MelonLogger.Error($"Failed to load Melon '{r.assembly.GetName().Name}': {r.errorMessage}");
+-                    if (!string.IsNullOrEmpty(r.exception))
+-                        MelonLogger.Error(r.exception);
++                    if (!Disabled || r != first)
++                        MelonLogger.Error($"Skipped entry '{r.type?.FullName ?? r.assembly?.GetName().Name}' from {FileLabel}. {r.errorMessage}");
++                    if (!string.IsNullOrEmpty(r.exception)) MelonDebug.Msg(r.exception);
+                 }
+             }
++
++#if NET6_0_OR_GREATER
++            if (!Disabled)
++            {
++                RegisterTypeInIl2Cpp.RegisterAssembly(Assembly);
++                RegisterTypeInIl2CppWithInterfaces.RegisterAssembly(Assembly);
++            }
++#endif
+         }
+ 
+         #endregion
+diff --git a/MelonLoader/Melons/MelonBase.cs b/MelonLoader/Melons/MelonBase.cs
+index 93eae1d..20b8f7c 100644
+--- a/MelonLoader/Melons/MelonBase.cs
++++ b/MelonLoader/Melons/MelonBase.cs
+@@ -382,7 +382,17 @@ namespace MelonLoader
+         /// </summary>
+         public bool Register()
+         {
+-            if (Registered)
++            try { return RegisterCore(); }
++            catch (Exception ex) when (MelonAssembly != null && ModLoadFailure.Recoverable(ex))
++            {
++                MelonAssembly.Disable(GetType().FullName, "mod registration", ex);
++                return false;
++            }
++        }
++
++        private bool RegisterCore()
++        {
++            if (Registered || !MelonAssembly.CheckDisabledDependencies())
+                 return false;
+ 
+             if (FindMelon(Info.Name, Info.Author) != null)
+@@ -410,11 +420,9 @@ namespace MelonLoader
+             {
+                 OnEarlyInitializeMelon();
+             }
+-            catch (Exception ex)
++            catch (Exception ex) when (ModLoadFailure.Recoverable(ex))
+             {
+-                MelonLogger.Error($"Failed to register {MelonTypeName} '{MelonAssembly.Location}': Melon failed to initialize!");
+-                MelonLogger.Error(ex.ToString());
+-                Registered = false;
++                MelonAssembly.Disable(GetType().FullName, nameof(OnEarlyInitializeMelon), ex);
+                 return false;
+             }
+ 
+@@ -433,12 +441,13 @@ namespace MelonLoader
+             else
+                 MelonEvents.OnApplicationStart.Subscribe(LoaderInitialized, Priority, true);
+ 
++            if (MelonAssembly.Disabled) return false;
+             if (MelonEvents.OnApplicationLateStart.Disposed)
+-                OnLateInitializeMelon();
++                LoaderLateInitialized();
+             else
+-                MelonEvents.OnApplicationLateStart.Subscribe(OnLateInitializeMelon, Priority, true);
++                MelonEvents.OnApplicationLateStart.Subscribe(LoaderLateInitialized, Priority, true);
+ 
+-            return true;
++            return !MelonAssembly.Disabled;
+         }
+ 
+         internal void HarmonyInit()
+@@ -461,8 +470,8 @@ namespace MelonLoader
+                 }
+                 catch (Exception ex)
+                 {
+-                    LoggerInstance.Error($"Failed to HarmonyInit PatchAll: {type.FullName}");
+-                    LoggerInstance.Error(ex);
++                    LoggerInstance.Error($"Skipped Harmony patch '{type.FullName}' from {Path.GetFileName(MelonAssembly.Location)}. {ModLoadFailure.Describe(ex)}");
++                    MelonDebug.Msg(ex);
+                 }
+             }
+         }
+@@ -473,9 +482,18 @@ namespace MelonLoader
+             {
+                 OnInitializeMelon();
+             }
+-            catch (Exception ex)
++            catch (Exception ex) when (ModLoadFailure.Recoverable(ex))
++            {
++                MelonAssembly.Disable(GetType().FullName, nameof(OnInitializeMelon), ex);
++            }
++        }
++
++        private void LoaderLateInitialized()
++        {
++            try { OnLateInitializeMelon(); }
++            catch (Exception ex) when (ModLoadFailure.Recoverable(ex))
+             {
+-                LoggerInstance.Error(ex);
++                MelonAssembly.Disable(GetType().FullName, nameof(OnLateInitializeMelon), ex);
+             }
+         }
+ 
+@@ -568,8 +586,8 @@ namespace MelonLoader
+             UnregisterInternal();
+ 
+             _registeredMelons.Remove(this);
+-            HarmonyInstance.UnpatchSelf();
+             Registered = false;
++            HarmonyInstance.UnpatchSelf();
+ 
+             if (!silent)
+                 PrintUnloadInfo(reason);
+diff --git a/MelonLoader/Melons/MelonMod.cs b/MelonLoader/Melons/MelonMod.cs
+index 69f46e7..913a10b 100644
+--- a/MelonLoader/Melons/MelonMod.cs
++++ b/MelonLoader/Melons/MelonMod.cs
+@@ -17,10 +17,9 @@ namespace MelonLoader
+             {
+                 OnPreSupportModule();
+             }
+-            catch (Exception ex)
++            catch (Exception ex) when (ModLoadFailure.Recoverable(ex))
+             {
+-                MelonLogger.Error($"Failed to register {MelonTypeName} '{MelonAssembly.Location}': Melon failed to initialize in the deprecated OnPreSupportModule callback!");
+-                MelonLogger.Error(ex.ToString());
++                MelonAssembly.Disable(GetType().FullName, nameof(OnPreSupportModule), ex);
+                 return false;
+             }
+ 
+diff --git a/MelonLoader/Melons/MelonPreprocessor.cs b/MelonLoader/Melons/MelonPreprocessor.cs
+index 4f21a85..22fb1c0 100644
+--- a/MelonLoader/Melons/MelonPreprocessor.cs
++++ b/MelonLoader/Melons/MelonPreprocessor.cs
+@@ -54,7 +54,24 @@ namespace MelonLoader.Melons
+             {
+                 // Ignore Native DLLs
+                 if (!MelonUtils.IsManagedDLL(f))
++                {
++#if NET6_0_OR_GREATER
++                    // Native DLLs can accompany a mod and need no managed entry.
++                    try
++                    {
++                        using var stream = File.OpenRead(f);
++                        using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
++                        if (pe.PEHeaders.PEHeader == null || pe.PEHeaders.CorHeader != null)
++                            MelonLogger.Error($"Skipped {Path.GetFileName(f)}. Invalid managed DLL metadata.");
++                    }
++                    catch (Exception ex) when (ModLoadFailure.Recoverable(ex))
++                    {
++                        MelonLogger.Error($"Skipped {Path.GetFileName(f)} while reading DLL headers. {ModLoadFailure.Describe(ex)}");
++                        MelonDebug.Msg(ex);
++                    }
++#endif
+                     continue;
++                }
+ 
+                 // Load Definition using Cecil
+                 AssemblyDefinition asmDef = LoadDefinition(f);
+@@ -93,7 +110,8 @@ namespace MelonLoader.Melons
+             }
+             catch (Exception ex)
+             {
+-                MelonLogger.Error($"Failed to load AssemblyDefinition from '{path}':\n{ex}");
++                MelonLogger.Error($"Skipped {Path.GetFileName(path)} while reading its assembly metadata. {ModLoadFailure.Describe(ex)}");
++                MelonDebug.Msg(ex);
+                 return null;
+             }
+         }
+diff --git a/MelonLoader/Melons/ModLoadFailure.cs b/MelonLoader/Melons/ModLoadFailure.cs
+new file mode 100644
+index 0000000..7c1de1f
+--- /dev/null
++++ b/MelonLoader/Melons/ModLoadFailure.cs
+@@ -0,0 +1,184 @@
++using System;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++using System.Reflection;
++using System.Threading;
++
++namespace MelonLoader
++{
++    internal static class ModLoadFailure
++    {
++        internal static bool Recoverable(Exception error)
++        {
++            if (error is OutOfMemoryException || error is StackOverflowException || error is AccessViolationException)
++                return false;
++            if (error is AggregateException group)
++                return group.InnerExceptions.All(Recoverable);
++            if (error is ReflectionTypeLoadException types && types.LoaderExceptions != null &&
++                types.LoaderExceptions.Any(cause => cause != null && !Recoverable(cause)))
++                return false;
++            return error.InnerException == null || Recoverable(error.InnerException);
++        }
++
++        private static IEnumerable<Exception> Causes(Exception error)
++        {
++            if (error is ReflectionTypeLoadException types && types.LoaderExceptions?.Any(e => e != null) == true)
++                return types.LoaderExceptions.Where(e => e != null).SelectMany(Causes);
++            if (error is AggregateException group && group.InnerExceptions.Count != 0)
++                return group.InnerExceptions.SelectMany(Causes);
++            if (error.InnerException != null && !(error is FileNotFoundException || error is FileLoadException ||
++                error is BadImageFormatException || error is DllNotFoundException))
++                return Causes(error.InnerException);
++            return new[] { error };
++        }
++
++        private static bool AssemblyFile(string name) => !string.IsNullOrEmpty(name) &&
++            (name.Contains(", Version=") || name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
++
++        internal static bool Incompatible(Exception error) => Causes(error).Any(cause =>
++            cause is TypeLoadException || cause is MissingMemberException || cause is BadImageFormatException ||
++            cause is FileLoadException || cause is DllNotFoundException ||
++            (cause is FileNotFoundException missing && AssemblyFile(missing.FileName)));
++
++        internal static string Describe(Exception error)
++        {
++            string Explain(Exception cause)
++            {
++                if (cause is FileNotFoundException missing && !string.IsNullOrEmpty(missing.FileName))
++                {
++                    if (!AssemblyFile(missing.FileName))
++                        return $"Missing file '{missing.FileName}'.";
++                    string name = missing.FileName.Split(',')[0];
++                    if (!name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) name += ".dll";
++                    return $"Missing DLL '{Path.GetFileName(name)}'.";
++                }
++                string message = cause.Message.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
++                return string.IsNullOrWhiteSpace(message) ? cause.GetType().Name : message;
++            }
++            return string.Join(" ", Causes(error).Select(Explain).Distinct());
++        }
++    }
++
++    public sealed partial class MelonAssembly
++    {
++        private string loadFailure;
++        internal bool Disabled => Volatile.Read(ref loadFailure) != null;
++        private string FileLabel => string.IsNullOrEmpty(Location) ? Assembly.GetName().Name + ".dll" : Path.GetFileName(Location);
++
++        internal void Disable(string component, string phase, Exception error)
++        {
++            Disable(component, phase, ModLoadFailure.Describe(error));
++            MelonDebug.Msg(error);
++        }
++
++        private void Disable(string component, string phase, string reason)
++        {
++            if (Interlocked.CompareExchange(ref loadFailure, reason, null) != null) return;
++            MelonLogger.Error($"Disabled {FileLabel} for this session. Component '{component}' failed during {phase}. {reason}");
++            try
++            {
++                foreach (var melon in loadedMelons.ToArray())
++                {
++                    try { melon.UnregisterInstance(reason, true); }
++                    catch (Exception ex) when (ModLoadFailure.Recoverable(ex)) { MelonDebug.Msg(ex); }
++                }
++            }
++            finally { OnUnregister.Invoke(); }
++
++            // Registration can fail after an earlier mod has subscribed to loader events.
++            foreach (var dependent in loadedAssemblies.ToArray())
++                if (!dependent.Disabled && dependent.loadedMelons.Any(m => m.Registered))
++                {
++                    try { dependent.CheckDisabledDependencies(); }
++                    catch (Exception ex) when (ModLoadFailure.Recoverable(ex))
++                    {
++                        dependent.Disable(dependent.Assembly.GetName().Name, "dependency discovery", ex);
++                    }
++                }
++        }
++
++        internal bool CheckDisabledDependencies()
++        {
++            if (Disabled) return false;
++            var failed = loadedAssemblies.Where(a => a.Disabled && a != this).ToArray();
++            if (failed.Length == 0) return true;
++            var required = new HashSet<string>(Assembly.GetReferencedAssemblies().Select(n => n.Name), StringComparer.OrdinalIgnoreCase);
++            var optional = Assembly.GetCustomAttribute<MelonOptionalDependenciesAttribute>();
++            if (optional?.AssemblyNames != null) required.ExceptWith(optional.AssemblyNames);
++            var additional = Assembly.GetCustomAttribute<MelonAdditionalDependenciesAttribute>();
++            if (additional?.AssemblyNames != null) required.UnionWith(additional.AssemblyNames);
++            foreach (var dependency in failed)
++            {
++                if (!required.Contains(dependency.Assembly.GetName().Name)) continue;
++                Disable(Assembly.GetName().Name, "dependency loading",
++                    $"Required mod '{dependency.FileLabel}' was disabled. {dependency.loadFailure}");
++                return false;
++            }
++            return true;
++        }
++
++#if NET6_0_OR_GREATER
++        // Resolve the field types the injector will read before it allocates or publishes any native class.
++        private bool CheckNativeFields()
++        {
++            if (!MelonUtils.IsGameIl2Cpp()) return true;
++            Type[] types;
++            ReflectionTypeLoadException partial = null;
++            try { types = Assembly.GetTypes(); }
++            catch (ReflectionTypeLoadException ex) when (ModLoadFailure.Recoverable(ex))
++            {
++                partial = ex;
++                types = ex.Types;
++            }
++
++            foreach (var type in types)
++            {
++                try
++                {
++                    if (type == null || (!type.IsDefined(typeof(RegisterTypeInIl2Cpp), false) &&
++                        !type.IsDefined(typeof(RegisterTypeInIl2CppWithInterfaces), false))) continue;
++                    foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public |
++                                 BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
++                        _ = field.FieldType;
++                }
++                catch (Exception ex) when (ModLoadFailure.Recoverable(ex))
++                {
++                    Disable(type.FullName, "IL2CPP component discovery", ex);
++                    return false;
++                }
++            }
++            if (partial != null)
++            {
++                MelonLogger.Warning($"Some types from {FileLabel} could not load. {ModLoadFailure.Describe(partial)} Available types will still load.");
++                MelonDebug.Msg(partial);
++            }
++            return true;
++        }
++
++        internal static void RegisterComponents<T>(Assembly assembly, Action<Type, T> register) where T : Attribute
++        {
++            var owner = loadedAssemblies.Find(a => a.Assembly == assembly);
++            if (owner?.Disabled == true) return;
++            foreach (var type in assembly.GetValidTypes())
++            {
++                try
++                {
++                    var attribute = type.GetCustomAttribute<T>(false);
++                    if (attribute != null) register(type, attribute);
++                }
++                catch (Exception ex) when (ModLoadFailure.Recoverable(ex))
++                {
++                    if (owner != null)
++                    {
++                        owner.Disable(type.FullName, "IL2CPP component registration", ex);
++                        return;
++                    }
++                    MelonLogger.Error($"Skipped component '{type.FullName}' from {assembly.GetName().Name}.dll during IL2CPP registration. {ModLoadFailure.Describe(ex)}");
++                    MelonDebug.Msg(ex);
++                }
++            }
++        }
++#endif
++    }
++}

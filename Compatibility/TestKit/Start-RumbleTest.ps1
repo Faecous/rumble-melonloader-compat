@@ -11,7 +11,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$package = '0.7.3-rumble108.2-dev.7'
+$package = '0.7.3-rumble108.2-dev.8'
 # Source-only developer launcher. KitRoot supplies the released payload and checksum manifest.
 $compat = Split-Path -Parent $PSScriptRoot
 . (Join-Path $compat 'RumbleBindingCache.ps1')
@@ -138,7 +138,7 @@ try {
             $active = Join-Path $profileDir $rel
             $installedHash = if ([IO.File]::Exists($active)) { (Get-FileHash -LiteralPath $active -ErrorAction Stop).Hash }
             if ($installedHash -eq $expected) { continue }
-            if ($rel -eq 'MelonLoader/net6/MelonLoader.dll' -and $installedHash -and $installedHash -ne 'BDD43DC0F3893C208C95389B863AB61C967AE14204DA0DD8051647E754C8709B') {
+            if ($rel -eq 'MelonLoader/net6/MelonLoader.dll' -and $installedHash -and !(Test-RumbleSupportedLoaderCore $installedHash)) {
                 throw 'The isolated profile uses a custom MelonLoader core. Restore the official Windows x64 MelonLoader 0.7.3 core before upgrading this profile.'
             }
             $changes[$rel] = $expected

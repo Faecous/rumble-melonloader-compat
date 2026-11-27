@@ -15,9 +15,17 @@ function Get-RumbleGameInput([string]$GameRoot) {
     }
 }
 
+function Test-RumbleSupportedLoaderCore([string]$Hash) {
+    $current = (Get-RumbleSteamComponents)['MelonLoader/net6/MelonLoader.dll']
+    # Stock 0.7.3, the dev.4/dev.5 core, the dev.6/dev.7 core, and this kit.
+    $Hash -in @('BDD43DC0F3893C208C95389B863AB61C967AE14204DA0DD8051647E754C8709B',
+        '8BBFBA5AF9E5FAA3D8527D1382A8CA57AC6703F7D6CCD6FB7A3D302E42A6E1D0',
+        'F9C06EE84AC19728D42652B333EADB61494A29926A73ACF8257BDB2D644F0717', $current)
+}
+
 function Get-RumbleSteamComponents {
     [ordered]@{
-        'MelonLoader/net6/MelonLoader.dll' = 'F9C06EE84AC19728D42652B333EADB61494A29926A73ACF8257BDB2D644F0717'
+        'MelonLoader/net6/MelonLoader.dll' = 'D79D1E947AC16F6435A8840C1F1582434682F0A4160D0011F560D2CA3BB3B3D3'
         'MelonLoader/Dependencies/Il2CppAssemblyGenerator/Il2CppAssemblyGenerator.dll' = 'F1947E869C8CD5DAE2A21AAE8A189C656398342A7E12ADBB0FC6B0AAFCEF9C43'
         'MelonLoader/Dependencies/Il2CppAssemblyGenerator/RumbleStartupCompatibility.dll' = 'F34995433763E6B1388342A1EFF6014AF03E56CE7E6416DACA2FB2B7B66B9717'
     }
