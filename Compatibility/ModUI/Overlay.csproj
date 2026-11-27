@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/ModUiOverlay</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="ModUiOverlaySource.cs"/>
+    <Reference Include="$(WrapperRoot)/*.dll" Private="false"/>
+    <Reference Include="$(LoaderRoot)/Il2CppInterop.Runtime.dll" Private="false"/>
+  </ItemGroup>
+</Project>

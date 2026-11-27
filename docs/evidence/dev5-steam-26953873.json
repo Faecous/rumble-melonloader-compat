@@ -1,0 +1,26 @@
+{
+  "steamBuild": 26953873,
+  "platform": "Windows x64",
+  "kit": "0.7.3-rumble108.2-dev.5",
+  "launchRoute": "Steam Play with the installer closed",
+  "runs": [
+    {
+      "withheld": "MethodAddressToToken.db",
+      "generatedFiles": 183,
+      "explorerInitialized": true,
+      "loaderSkipperWaitingForHeadset": true
+    },
+    {
+      "withheld": null,
+      "reusedFiles": 183,
+      "explorerInitialized": true,
+      "loaderSkipperWaitingForHeadset": true
+    }
+  ],
+  "consumerReferencesResolvedInSteamOutput": [
+    "Rock Cam Essentials 0x0A00005B: LocalizedTextTMPro.get_textObject()",
+    "RumblePhotoAlbum 0x0A00010E: LCKTabletUtility.get_photosFolderName()"
+  ],
+  "otherObservedError": "An installed mod reported its own requirement for RUMBLE 0.5.1.8 in both launches.",
+  "inputCoverage": "Idle headset. A separate solo Gym test with UiF open found no active Unity EventSystem for screen-pointer clicks. The repaired legacy custom controls were exercised through their callbacks."
+}

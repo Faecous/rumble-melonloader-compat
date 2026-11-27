@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <TargetFramework>net6.0</TargetFramework>
+  <AssemblyName>UIFramework</AssemblyName>
+  <RootNamespace>UIFramework</RootNamespace>
+  <NeutralLanguage>en-US</NeutralLanguage>
+  <EnableDefaultItems>false</EnableDefaultItems>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>disable</Nullable>
+  <LangVersion>12.0</LangVersion>
+  <Deterministic>true</Deterministic>
+  <DebugType>embedded</DebugType>
+  <PathMap>$(MSBuildProjectDirectory)=/_/UIFramework</PathMap>
+  <NuGetAudit>false</NuGetAudit>
+ </PropertyGroup>
+ <ItemGroup>
+  <Compile Include="src/**/*.cs"/>
+  <Reference Include="refs/*.dll" Private="false"/>
+  <EmbeddedResource Include="UIFramework.Assets.uiframework" LogicalName="UIFramework.Assets.uiframework"/>
+ </ItemGroup>
+</Project>

@@ -3,6 +3,7 @@ using AsmResolver;
 using AsmResolver.DotNet;
 using AsmResolver.DotNet.Builder;
 using AsmResolver.DotNet.Signatures;
+using AsmResolver.PE.DotNet.Metadata.Tables;
 using Il2CppInterop.Generator.Contexts;
 using Il2CppInterop.Generator.Utils;
 
@@ -49,6 +50,8 @@ public static class Pass90WriteToDisk
                 }
             }
 
+            AddRumbleLegacyGetter(module);
+
             // Optimize macros in all methods and assign tokens.
             foreach (var type in module.GetAllTypes())
             {
@@ -80,5 +83,60 @@ public static class Pass90WriteToDisk
                 Processor(assemblyRewriteContext);
             }
         }
+    }
+
+    private static void AddRumbleLegacyGetter(ModuleDefinition module)
+    {
+        switch (module.Assembly?.Name?.Value)
+        {
+            case "Il2CppSmartLocalization":
+                AddInstanceGetter(module, "Il2CppSmartLocalization.Editor.LocalizedTextTMPro", "textObject", "TextObject",
+                    targetIsStatic: false, returnType => returnType is TypeDefOrRefSignature { IsValueType: false }
+                        && returnType.FullName == "Il2CppTMPro.TMP_Text"
+                        && returnType.Scope?.GetAssembly()?.Name == "Unity.TextMeshPro");
+                break;
+
+            case "Il2CppRUMBLE.Runtime":
+                AddInstanceGetter(module, "Il2CppRUMBLE.Recording.LCK.LCKTabletUtility", "photosFolderName", "PhotosFolderName",
+                    targetIsStatic: true, returnType => returnType is CorLibTypeSignature { ElementType: ElementType.String });
+                break;
+        }
+    }
+
+    private static void AddInstanceGetter(ModuleDefinition module, string typeName, string oldName, string currentName,
+        bool targetIsStatic, Func<TypeSignature, bool> matchesReturnType)
+    {
+        var type = module.TopLevelTypes.FirstOrDefault(t => t.FullName == typeName);
+        if (type == null || type.IsValueType || type.GenericParameters.Count != 0
+            || type.Properties.Any(p => p.Name == oldName) || type.Methods.Any(m => m.Name == "get_" + oldName))
+            return;
+
+        var targets = type.Properties.Where(p => p.Name == currentName).ToArray();
+        if (targets.Length != 1 || targets[0].GetMethod is not { IsPublic: true, IsSpecialName: true } target
+            || target.DeclaringType != type || target.Name != "get_" + currentName || target.IsStatic != targetIsStatic
+            || target.GenericParameters.Count != 0 || target.Signature is not { } signature || targets[0].Signature is not { } targetProperty
+            || !matchesReturnType(signature.ReturnType) || !matchesReturnType(targetProperty.ReturnType))
+            return;
+
+        var returnType = signature.ReturnType;
+        var targetSignature = targetIsStatic ? MethodSignature.CreateStatic(returnType) : MethodSignature.CreateInstance(returnType);
+        var propertySignature = targetIsStatic ? PropertySignature.CreateStatic(returnType) : PropertySignature.CreateInstance(returnType);
+        if (!SignatureComparer.Default.Equals(signature, targetSignature)
+            || !SignatureComparer.Default.Equals(targetProperty, propertySignature))
+            return;
+
+        var getter = new MethodDefinition("get_" + oldName, MethodAttributes.Public | MethodAttributes.HideBySig | MethodAttributes.SpecialName,
+            MethodSignature.CreateInstance(returnType));
+        type.Methods.Add(getter);
+        getter.CilMethodBody = new();
+        var instructions = getter.CilMethodBody.Instructions;
+        if (!targetIsStatic)
+            instructions.Add(OpCodes.Ldarg_0);
+        instructions.Add(OpCodes.Call, target);
+        instructions.Add(OpCodes.Ret);
+
+        var property = new PropertyDefinition(oldName, PropertyAttributes.None, PropertySignature.CreateInstance(returnType));
+        type.Properties.Add(property);
+        property.GetMethod = getter;
     }
 }

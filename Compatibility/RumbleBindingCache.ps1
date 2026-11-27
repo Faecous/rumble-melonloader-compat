@@ -19,7 +19,7 @@ function Get-RumbleSteamComponents {
     [ordered]@{
         'MelonLoader/net6/MelonLoader.dll' = '8BBFBA5AF9E5FAA3D8527D1382A8CA57AC6703F7D6CCD6FB7A3D302E42A6E1D0'
         'MelonLoader/Dependencies/Il2CppAssemblyGenerator/Il2CppAssemblyGenerator.dll' = 'F1947E869C8CD5DAE2A21AAE8A189C656398342A7E12ADBB0FC6B0AAFCEF9C43'
-        'MelonLoader/Dependencies/Il2CppAssemblyGenerator/RumbleStartupCompatibility.dll' = 'A5C1C1B244C4FAA8FBBE2E40914EF0A6CE85A39F12D21CC88D17B9F94AAA439D'
+        'MelonLoader/Dependencies/Il2CppAssemblyGenerator/RumbleStartupCompatibility.dll' = '0CFE9D465FA9FF2598585B82D734DFD5A563FD76D8653B3185CBCC7923966646'
     }
 }
 

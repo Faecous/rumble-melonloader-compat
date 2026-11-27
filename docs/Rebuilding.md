@@ -1,12 +1,12 @@
 # Verify or rebuild the public DLLs
 
-Check out `v0.7.3-rumble108.2-dev.4` to verify the public kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
+Check out `v0.7.3-rumble108.2-dev.5` to verify the public kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
 
 ```powershell
 git clone https://github.com/Faecous/rumble-melonloader-compat.git
 cd rumble-melonloader-compat
-git checkout v0.7.3-rumble108.2-dev.4
-.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.4-win-x64-small.zip'
+git checkout v0.7.3-rumble108.2-dev.5
+.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.5-win-x64-small.zip'
 ```
 
 The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and all 451 files inside the four library source archives against the checkout. [Versioned manifests](../manifests/)
@@ -19,7 +19,7 @@ $out = Join-Path $env:TEMP ('rumble-managed-' + (Get-Date -Format 'yyyyMMdd-HHmm
 Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies three patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) · [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.4/contents-small.txt)
+Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies three patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) · [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.5/contents-small.txt)
 
 ## Reproduce the additional dev.4 components
 
@@ -33,3 +33,16 @@ dotnet build .\Compatibility\StartupCompatibility\RumbleStartupCompatibility.csp
 ```
 
 The Steam build produces both `MelonLoader.dll` and `Il2CppAssemblyGenerator.dll`. The Explorer build merges its C# console using the pinned ILRepack package. Compare the output hashes with the corresponding `payload/` entries in the matching kit manifest. [Complete change record](ThirdPartyChanges.md)
+
+## Verify the UiF 0.10.3 repair
+
+The player installer reconstructs the repaired DLL from the installed official DLL. To reproduce the same bytes from source, use the pinned .NET SDK, Git, the original UiF DLL and a RUMBLE installation with generated bindings. The build reads the public source at revision `630a0c20`, applies the custom-entry patch and reuses the original Unity asset bundle. It writes the result to the new output directory. [Source patch](../Compatibility/UiFramework/uif-0.10.3-custom-entries.patch) · [Build script](../Compatibility/UiFramework/Build-RumbleUiFramework.ps1)
+
+```powershell
+.\Compatibility\UiFramework\Build-RumbleUiFramework.ps1 -OutputDirectory "$out-uif" -GameRoot $game -StockUiFramework $originalUiFrameworkDll
+Get-FileHash -LiteralPath "$out-uif\UIFramework.dll"
+```
+
+The source build and the installer both produce SHA-256 `CCFDEBD5B45BD5AED55F35F978CED84FFE2E50F3418836E7767A19068AD78503`. The included Python script can reproduce the JSON byte ranges from the original and rebuilt DLLs. [Delta generator](../Compatibility/UiFramework/make-delta.py)
+
+The RumbleModUI 2.1.2 overlay follows the same stock-input verification. Its maintainer build uses the public DLL and generated Unity references. [Overlay source, expected hashes and rebuild command](../Compatibility/ModUI/README.md)

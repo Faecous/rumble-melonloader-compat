@@ -11,6 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 . (Join-Path $PSScriptRoot 'RumbleRollback.ps1')
+. (Join-Path $PSScriptRoot 'RumbleProviderPatch.ps1')
 $GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path
 $gameExe = Join-Path $GameRoot 'RUMBLE.exe'
 if (!(Test-Path -LiteralPath $gameExe)) { throw "Missing $gameExe" }
@@ -31,7 +32,23 @@ $dummies = "$generator/Cpp2IL/cpp2il_out"
 $unity = "$generator/UnityDependencies"
 $components = Get-RumbleSteamComponents
 $explorer = 'Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll'
-$fixed = @($components.Keys) + @($explorer,"$generator/Cpp2IL/Cpp2IL.exe","$generator/Cpp2IL/Plugins/Cpp2IL.Plugin.StrippedCodeRegSupport.dll",
+$menuRepairs = @{
+    'Mods/UIFramework.dll' = @{
+        Name = 'UiF 0.10.3'
+        Reason = 'Restoring support for older custom menu controls.'
+        Original = '9604AA73250154B5A4E8943A7A823E48D315C7C76A175FA31B538A5616085E2C'
+        Patched = 'CCFDEBD5B45BD5AED55F35F978CED84FFE2E50F3418836E7767A19068AD78503'
+        Recipe = 'UiFramework/UiF-0.10.3-custom-entries.delta.json'
+    }
+    'Mods/ModUI.dll' = @{
+        Name = 'RumbleModUI 2.1.2'
+        Reason = 'Restoring the settings window and pointer input in the Gym.'
+        Original = 'A331CEA6049D190C92CA6717536347F95BAF125B9D34D671798EEE6B06D3D01B'
+        Patched = '4C57596BA880B9B7CB29AE1D540FC9B6D45C892A7EDD91DA62FAB517F7B8D406'
+        Recipe = 'ModUI/ModUI-2.1.2-screen-overlay.delta.json'
+    }
+}
+$fixed = @($components.Keys) + @($menuRepairs.Keys) + @($explorer,"$generator/Cpp2IL/Cpp2IL.exe","$generator/Cpp2IL/Plugins/Cpp2IL.Plugin.StrippedCodeRegSupport.dll",
     "$runtime/Il2CppInterop.Common.dll","$runtime/Il2CppInterop.Runtime.dll","$runtime/Il2CppInterop.HarmonySupport.dll",
     "$runtime/Il2CppInterop.Generator.dll","$runtime/TerraFX.Interop.Windows.dll","$runtime/MelonLoader.runtimeconfig.json",
     'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll',"$generator/Config.cfg")
@@ -157,6 +174,22 @@ $useUniverseLib = $IncludeUniverseLib -or $installedExplorer -in @(
     'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E',
     'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823')
 foreach ($rel in $fixed) {
+    if ($menuRepairs.ContainsKey($rel)) {
+        $repair = $menuRepairs[$rel]
+        $installedPath = Get-Destination $rel
+        $installedHash = Get-Digest $installedPath
+        if (!$installedHash -or $installedHash -eq $repair.Patched) { continue }
+        if ($installedHash -ne $repair.Original) {
+            Write-Host "Keeping $rel. The menu repair recognizes the official $($repair.Name) release."
+            continue
+        }
+        $prepared = Join-Path $backup ('prepared-' + [IO.Path]::GetFileName($rel))
+        Write-RumbleProviderDll -Original $installedPath -Destination $prepared -ExpectedInput $repair.Original `
+            -ExpectedOutput $repair.Patched -Recipe (Join-Path $PSScriptRoot $repair.Recipe)
+        Write-Host "$($repair.Name) found. $($repair.Reason)"
+        $sources[$rel] = $prepared
+        continue
+    }
     if ($rel -eq 'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll') {
         if (!$useUniverseLib) { continue }
         $libraryHash = Get-Digest (Get-Destination $rel)
@@ -210,10 +243,19 @@ if ($destCfg -match '^RumbleMetadataHash\s*=') {
 }
 $sources["$generator/Config.cfg"] = Join-Path $backup 'prepared-generator.cfg'
 [IO.File]::WriteAllLines($sources["$generator/Config.cfg"],[string[]]$destCfg)
-$destOptions = Get-Content -Raw -LiteralPath (Get-Destination "$runtime/MelonLoader.runtimeconfig.json") | ConvertFrom-Json
-$destOptions.runtimeOptions.configProperties | Add-Member -MemberType NoteProperty -Name 'Il2CppInterop.DisableEnumInjection' -Value $true -Force
-$sources["$runtime/MelonLoader.runtimeconfig.json"] = Join-Path $backup 'prepared-runtimeconfig.json'
-Write-RumbleText $sources["$runtime/MelonLoader.runtimeconfig.json"] ($destOptions | ConvertTo-Json -Depth 20)
+$optionsPath = "$runtime/MelonLoader.runtimeconfig.json"
+$destOptions = Get-Content -Raw -LiteralPath (Get-Destination $optionsPath) | ConvertFrom-Json
+$enumSetting = $destOptions.runtimeOptions.configProperties.'Il2CppInterop.DisableEnumInjection'
+if ($enumSetting -is [bool] -and $enumSetting) {
+    $sources.Remove($optionsPath)
+} else {
+    if ($null -eq $destOptions.runtimeOptions.configProperties) {
+        $destOptions.runtimeOptions | Add-Member -MemberType NoteProperty -Name configProperties -Value ([pscustomobject]@{}) -Force
+    }
+    $destOptions.runtimeOptions.configProperties | Add-Member -MemberType NoteProperty -Name 'Il2CppInterop.DisableEnumInjection' -Value $true -Force
+    $sources[$optionsPath] = Join-Path $backup 'prepared-runtimeconfig.json'
+    Write-RumbleText $sources[$optionsPath] ($destOptions | ConvertTo-Json -Depth 20)
+}
 
 $directories = @(@($assemblies,(Join-Path $ProfileRoot $assemblies)),@($unity,(Join-Path $ProfileRoot $unity)))
 if ($useDump) { $directories += ,@($dummies,$DummyDirectory) }
@@ -243,25 +285,36 @@ Write-RumbleFileProgress 'Checking installed loader and binding files' 0 $source
 foreach ($rel in ($sources.Keys | Sort-Object)) {
     $dest = Get-Destination $rel
     $before = Get-Digest $dest
+    if ($menuRepairs.ContainsKey($rel) -and $before -ne $menuRepairs[$rel].Original) { throw "$rel changed during preparation. Run the installer again." }
     $after = $null
     if ($sources[$rel]) { $after = Get-Digest $sources[$rel] }
     Write-RumbleFileProgress 'Checking installed loader and binding files' (++$checked) $sources.Count
     if ($before -eq $after) { continue }
-    if ($before) { Set-File $dest (Join-Path "$backup/original" $rel) }
+    if ($before) {
+        $saved = Join-Path "$backup/original" $rel
+        Set-File $dest $saved
+        if ((Get-Digest $saved) -ne $before) { throw "File changed while backing up $rel" }
+    }
     $files.Add([ordered]@{path=$rel; before=$before; after=$after})
 }
 $receipt = [ordered]@{gameRoot=$GameRoot; gameAssemblySHA512=$nativeHash; utc=[DateTimeOffset]::UtcNow.ToString('o'); files=$files}
 $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $backup 'receipt.json') -Encoding utf8
+$appliedFiles = [Collections.Generic.List[object]]::new()
 try {
     $applied = 0
     Write-RumbleFileProgress 'Installing and verifying changed files' 0 $files.Count
     foreach ($row in $files) {
         $dest = Get-Destination $row.path
+        if ((Get-Digest $dest) -ne $row.before) { throw "File changed since backup: $($row.path)" }
         Set-File $sources[$row.path] $dest
+        $appliedFiles.Add($row)
         if ((Get-Digest $dest) -ne $row.after) { throw "Verification failed: $($row.path)" }
         Write-RumbleFileProgress 'Installing and verifying changed files' (++$applied) $files.Count
     }
-} catch { Restore-Files $receipt $backup; throw }
+} catch {
+    Restore-Files @{gameRoot=$GameRoot; files=$appliedFiles} $backup
+    throw
+}
 Write-Output "Installed and verified $($files.Count) changed files. Backup: $backup"
 } finally {
     $lock.ReleaseMutex()

@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.4-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.5-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))
@@ -66,14 +66,24 @@ foreach ($rel in $components.Keys) {
     Copy-Pinned $steamFiles[$name] "payload/$name" $components[$rel]
 }
 Copy-Pinned $ExplorerBinary 'payload/UnityExplorer.ML.IL2CPP.CoreCLR.dll' 'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823'
-Copy-Pinned $GeneratorBinary 'payload/Il2CppInterop.Generator.dll' 'BC5AA376B76E4211F43166544C830C16766620E9E43FC74BF01601D3E5608714'
+Copy-Pinned $GeneratorBinary 'payload/Il2CppInterop.Generator.dll' 'EB2D23D6AC0F564EB6551D80287E862CA79DC1C57EBA8CE9C5108E1F8A55E514'
 if (!$DownloadReader) {
     Copy-Pinned "$DownloadCache/Cpp2IL-upstream-win-x64.zip" 'payload/Cpp2IL-upstream-win-x64.zip' 'C7568016465827312C20979B6B004EAED8742CE14EA0E03878A4DEEA66B9F1EA'
 }
 Copy-Pinned "$DownloadCache/upstream-plugin.nupkg" 'payload/upstream-plugin.nupkg' 'F059DFE7BA308E1EC99D82E2D93252CADA95CF0B2ACAACE3C0FCECF83656E000'
 Copy-Pinned "$PSScriptRoot/patches/il2cppinterop-unity-6000.6.patch" 'Compatibility/patches/il2cppinterop-unity-6000.6.patch' '870E55E7090465EFD95CEEEC6326CEA9FE1C090B8FEFB11CD97537D438EAAB0B'
 foreach ($name in @('Install RUMBLE Patch.cmd','SOURCES.md','README.md')) { Copy-Item -LiteralPath "$PSScriptRoot/TestKit/$name" -Destination $kit }
-foreach ($name in @('Build-RumbleLibraries.ps1','Build-BindingGenerator.ps1','Build-RumbleExplorer.ps1','Build-SteamGenerator.ps1','Prepare-RumbleBindings.ps1','Install-Rumble06Profile.ps1','RumbleBindingCache.ps1','RumblePatch.ps1','RumbleRollback.ps1')) { Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$kit/Compatibility" }
+foreach ($name in @('Build-RumbleLibraries.ps1','Build-BindingGenerator.ps1','Build-RumbleExplorer.ps1','Build-SteamGenerator.ps1','Prepare-RumbleBindings.ps1','Install-Rumble06Profile.ps1','RumbleBindingCache.ps1','RumblePatch.ps1','RumbleRollback.ps1','RumbleProviderPatch.ps1')) { Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$kit/Compatibility" }
+[void][IO.Directory]::CreateDirectory("$kit/Compatibility/UiFramework/StockTransform")
+foreach ($name in @('Build-RumbleUiFramework.ps1','Provider.csproj','uif-0.10.3-custom-entries.patch',
+        'make-delta.py','UiF-0.10.3-custom-entries.delta.json','StockTransform/Program.cs','StockTransform/StockTransform.csproj')) {
+    Copy-Item -LiteralPath "$PSScriptRoot/UiFramework/$name" -Destination "$kit/Compatibility/UiFramework/$name"
+}
+[void][IO.Directory]::CreateDirectory("$kit/Compatibility/ModUI")
+foreach ($name in @('Build-RumbleModUI.ps1','ModUI-2.1.2-screen-overlay.delta.json','ModUiOverlaySource.cs',
+        'Overlay.csproj','README.md','Transform.cs','Transform.csproj')) {
+    Copy-Item -LiteralPath "$PSScriptRoot/ModUI/$name" -Destination "$kit/Compatibility/ModUI/$name"
+}
 [void][IO.Directory]::CreateDirectory("$kit/Compatibility/SteamGenerator")
 [void][IO.Directory]::CreateDirectory("$kit/Compatibility/StartupCompatibility")
 Get-ChildItem -LiteralPath "$PSScriptRoot/StartupCompatibility" -File | Copy-Item -Destination "$kit/Compatibility/StartupCompatibility"

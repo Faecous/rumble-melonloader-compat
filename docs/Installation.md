@@ -8,7 +8,7 @@ The installer finds RUMBLE in your Steam libraries, prepares the C# bindings in 
 
 Steam starts RUMBLE with its normal game directory. Each mod controls where it stores its own files, including paths it resolves relative to the game. Continue using the same mod manager, folders and preferences after installing the patch.
 
-Player mods, plugins, settings and logs stay in their regular game folders. The optional Explorer repair recognizes the upstream RUMBLE 4.13.1 DLL by SHA-256. It updates that DLL and adds or updates its matching UniverseLib dependency. The default install keeps custom Explorer and UniverseLib builds. [Exact changes and hashes](ThirdPartyChanges.md)
+The installer recognizes three optional releases by SHA-256. It repairs the RUMBLE UnityExplorer 4.13.1 scene browser and updates its matching UniverseLib dependency. It restores older custom controls in `Mods/UIFramework.dll` for UiF 0.10.3 and repairs the Gym settings window in `Mods/ModUI.dll` for RumbleModUI 2.1.2. If you add or reinstall one of those original DLLs later, run the installer once to apply its repair. [Exact changes and hashes](ThirdPartyChanges.md)
 
 ## Rollback
 

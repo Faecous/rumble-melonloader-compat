@@ -1,0 +1,308 @@
+diff --git a/src/Adapters/Entries.cs b/src/Adapters/Entries.cs
+index 54f2d21..62462c9 100644
+--- a/src/Adapters/Entries.cs
++++ b/src/Adapters/Entries.cs
+@@ -1,4 +1,4 @@
+-﻿using Il2CppRUMBLE.Combat.ShiftStones;
++using Il2CppRUMBLE.Combat.ShiftStones;
+ using Il2CppTMPro;
+ using MelonLoader;
+ using System.ComponentModel.DataAnnotations;
+@@ -16,12 +16,12 @@ namespace UIFramework.Adapters
+ 
+ {
+ 	[RegisterTypeInIl2Cpp]
+-	public abstract class PrefEntryAdapterBase : SubModelAdapter
++	public abstract class PrefEntryAdapterBase : CurrentEntryDispatch
+ 	{
+ 		/// <summary>
+ 		/// Sets the description text
+ 		/// </summary>
+-		protected virtual string DescriptionText
++		protected new virtual string DescriptionText
+ 		{
+ 			get { return this.gameObject.transform.Find("Description").gameObject.GetComponent<TextMeshProUGUI>().text; }
+ 			set { this.gameObject.transform.Find("Description").gameObject.GetComponent<TextMeshProUGUI>().text = value; }
+@@ -29,7 +29,7 @@ namespace UIFramework.Adapters
+ 		/// <summary>
+ 		/// Sets the identifier text
+ 		/// </summary>
+-		protected virtual string DisplayName
++		protected new virtual string DisplayName
+ 		{
+ 			get { return this.gameObject.gameObject.transform.Find("Data/Label").gameObject.GetComponent<TextMeshProUGUI>().text; }
+ 			set { this.gameObject.gameObject.transform.Find("Data/Label").gameObject.GetComponent<TextMeshProUGUI>().text = value; }
+@@ -38,7 +38,7 @@ namespace UIFramework.Adapters
+ 		/// <summary>
+ 		/// The model for the entry
+ 		/// </summary>
+-		protected private EntryModelBase EntryModel => (EntryModelBase)_internalModel;
++		protected private new EntryModelBase EntryModel => (EntryModelBase)_internalModel;
+ 		/// <summary>
+ 		/// This is called when the Save button is pressed. Override to create custom behaviour.
+ 		/// </summary>
+@@ -74,6 +74,8 @@ namespace UIFramework.Adapters
+ 		/// <summary>
+ 		/// Displays actual data content
+ 		/// </summary>
++		internal void DisplayLegacyContents() => DisplayContents();
++
+ 		protected virtual void DisplayContents()
+ 		{
+ 
+@@ -83,7 +85,7 @@ namespace UIFramework.Adapters
+ 		/// </summary>
+ 		/// <param name="input"></param>
+ 		/// <returns></returns>
+-		public string ToTomlString(object input)
++		public new string ToTomlString(object input)
+ 		{
+ 			return TomletMain.ValueFrom(input).SerializedValue;
+ 		}
+@@ -93,7 +95,7 @@ namespace UIFramework.Adapters
+ 		/// <param name="input"></param>
+ 		/// <param name="targetType"></param>
+ 		/// <returns></returns>
+-		public object FromTomlString(string input, Type targetType)
++		public new object FromTomlString(string input, Type targetType)
+ 		{
+ 			string wrappedEntry = $"temp = {input.Trim()}";
+ 
+diff --git a/src/Adapters/ItemContainers.cs b/src/Adapters/ItemContainers.cs
+index b67e1fa..9a861cd 100644
+--- a/src/Adapters/ItemContainers.cs
++++ b/src/Adapters/ItemContainers.cs
+@@ -1,4 +1,4 @@
+-﻿using MelonLoader;
++using MelonLoader;
+ using UnityEngine;
+ using UnityEngine.UI;
+ using static UIFramework.Debug;
+@@ -82,7 +82,7 @@ namespace UIFramework.Adapters
+ 				{
+ 					case IEntry entryModel:
+ 
+-						ViewController = uiElement.GetComponent<PrefEntryAdapterBase>();
++						ViewController = uiElement.GetComponent<PrefEntryAdapter>();
+ 						_rootWindow.SelectInTopBar(Model as IHoldSubmodels);
+ 						break;
+ 					case SelectableModelBase tabModel:
+@@ -101,7 +101,11 @@ namespace UIFramework.Adapters
+ 						continue;
+ 				}
+ 
+-				if (ViewController != null)
++				if (ViewController is PrefEntryAdapter entryController)
++				{
++					entryController.Model = model;
++				}
++				else if (ViewController != null)
+ 				{
+ 					ViewController.Model = model;
+ 				}
+diff --git a/src/Adapters/Window.cs b/src/Adapters/Window.cs
+index 75308f2..7e89670 100644
+--- a/src/Adapters/Window.cs
++++ b/src/Adapters/Window.cs
+@@ -36,7 +36,7 @@ namespace UIFramework.Adapters
+ 			set
+ 			{
+ 				_internalModel = value;
+-				ModelSet();
++				OnModelAssigned();
+ 			}
+ 		}
+ 
+@@ -65,6 +65,7 @@ namespace UIFramework.Adapters
+ 		{
+ 			_rootWindow = FindRootWindow();
+ 		}
++		internal virtual void OnModelAssigned() => ModelSet();
+ 		protected virtual void ModelSet() { }
+ 		protected virtual void DisplayMetadata() { }
+ 	}
+diff --git a/src/LegacyCustomEntries.cs b/src/LegacyCustomEntries.cs
+new file mode 100644
+index 0000000..0a267be
+--- /dev/null
++++ b/src/LegacyCustomEntries.cs
+@@ -0,0 +1,130 @@
++using MelonLoader;
++using System.ComponentModel.DataAnnotations;
++using UIFramework.Adapters;
++using UIFramework.Models;
++using UnityEngine;
++
++namespace UIFramework
++{
++    // Values form part of the 0.9 custom-row ABI.
++    public enum InputType
++	{
++		[Display(Name = "Default", Description = "Defaults to basic string input")]
++		Default,
++		[Display(Name = "Text Field", Description = "Basic text field input")]
++		TextField,
++		[Display(Name = "Toggle", Description = "A simple on/off toggle")]
++		Toggle,
++		[Display(Name = "Int input", Description = "An Input for inputing Numeric Integers")]
++		NumericInt,
++		[Display(Name = "Float input", Description = "An Input for inputing Floating Point Numbers")]
++		NumericFloat,
++		[Display(Name = "Button", Description = "A simple button that can be clicked to trigger an action")]
++		Button,
++		[Display(Name = "Dropdown", Description = "A dropdown menu for selecting from multiple options")]
++		Dropdown,
++		[Display(Name = "Slider", Description = "A slider for selecting a value within a range")]
++		Slider,
++		/*
++		MultiCheckbox,
++		RadioButton*/
++	}
++
++    public partial class UI
++    {
++        public static GameObject GetPrefab(InputType input)
++        {
++            GameObject instance = GetPrefabInstance((PrefabType)input);
++            // 0.9 attached these controllers to its template; 0.10 attaches them in its model factories.
++            switch (input)
++            {
++                case InputType.Button:
++                case InputType.Dropdown:
++                    break;
++                case InputType.Toggle:
++                    instance.AddComponent<BoolToggleAdapter>();
++                    break;
++                case InputType.Slider:
++                    instance.AddComponent<NumSliderAdapter>();
++                    break;
++                default:
++                    instance.AddComponent<TextEntryAdapter>();
++                    break;
++            }
++            return instance;
++        }
++    }
++}
++
++namespace UIFramework.Adapters
++{
++    public interface IChildable
++    {
++        IModelable Model { get; set; }
++    }
++
++    [RegisterTypeInIl2Cpp]
++    public abstract class PrefEntryAdapter : SubModelAdapter, IChildable
++    {
++        public new virtual IModelable Model { get => base.Model; set => base.Model = value; }
++
++        public virtual string DescriptionText
++        {
++            get => gameObject.transform.Find("Description").gameObject.GetComponent<Il2CppTMPro.TextMeshProUGUI>().text;
++            set => gameObject.transform.Find("Description").gameObject.GetComponent<Il2CppTMPro.TextMeshProUGUI>().text = value;
++        }
++        public virtual string DisplayName
++        {
++            get => gameObject.transform.Find("Data/Label").gameObject.GetComponent<Il2CppTMPro.TextMeshProUGUI>().text;
++            set => gameObject.transform.Find("Data/Label").gameObject.GetComponent<Il2CppTMPro.TextMeshProUGUI>().text = value;
++        }
++        // EntryState belongs to this managed assembly; the game has no native IL2CPP enum for it.
++        [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
++        public virtual EntryState EntryStatus { get; set; }
++        public IEntry EntryModel => (IEntry)_internalModel;
++        public virtual void SaveAction()
++        {
++            if (this is PrefEntryAdapterBase current) current.PreSaveAction();
++        }
++        public virtual void SetData()
++        {
++            if (this is PrefEntryAdapterBase current) current.DisplayLegacyContents();
++        }
++        public string ToTomlString(object input) => Tomlet.TomletMain.ValueFrom(input).SerializedValue;
++        public object FromTomlString(string input, Type targetType)
++        {
++            var document = new Tomlet.TomlParser().Parse($"temp = {input.Trim()}");
++            return Tomlet.TomletMain.To(targetType, document.GetValue("temp"));
++        }
++
++        // Old controllers call this public virtual base method explicitly.
++        public new virtual void ModelSet()
++        {
++            if (this is CurrentEntryDispatch) { OnModelAssigned(); return; }
++            SetData();
++            DescriptionText = EntryModel.Description;
++            DisplayName = EntryModel.DisplayName;
++        }
++        internal override void OnModelAssigned() => ModelSet();
++    }
++
++    // 0.10 changed ModelSet from public to protected sealed. Distinct slots allow both compiled contracts.
++    [RegisterTypeInIl2Cpp]
++    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
++    public abstract class CurrentEntryDispatch : PrefEntryAdapter
++    {
++        protected new virtual void ModelSet() { }
++        internal sealed override void OnModelAssigned() => ModelSet();
++    }
++}
++
++
++namespace UIFramework.Models
++{
++    internal sealed class LegacyEntryCallbacks
++    {
++        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IEntry, LegacyEntryCallbacks> callbacks = new();
++        internal Action<PrefEntryAdapter> Callback;
++        internal static LegacyEntryCallbacks For(IEntry entry) => callbacks.GetOrCreateValue(entry);
++    }
++}
+diff --git a/src/Models/Abstracts.cs b/src/Models/Abstracts.cs
+index babe375..285768d 100644
+--- a/src/Models/Abstracts.cs
++++ b/src/Models/Abstracts.cs
+@@ -1,4 +1,4 @@
+-﻿using MelonLoader;
++using MelonLoader;
+ using UnityEngine;
+ using UIFramework.UiExtensions;
+ using UIFramework.Adapters;
+@@ -164,6 +164,8 @@ namespace UIFramework.Models
+ 
+ 	public abstract class EntryModelBase : ModelBase, IEntry
+ 	{
++        public virtual Action<PrefEntryAdapter> OnUICreated { get; set; }
++
+ 		public CategoryModelBase ParentCategory { get; set; }
+ 		public EntryModelBase(CategoryModelBase parentCategory)
+ 		{
+diff --git a/src/Models/Interfaces.cs b/src/Models/Interfaces.cs
+index dc10e66..38e45ad 100644
+--- a/src/Models/Interfaces.cs
++++ b/src/Models/Interfaces.cs
+@@ -1,4 +1,4 @@
+-﻿using UnityEngine;
++using UnityEngine;
+ using UIFramework.Adapters;
+ 
+ namespace UIFramework.Models
+@@ -44,12 +44,19 @@ namespace UIFramework.Models
+ 		/// <param name="identifier"></param>
+ 		/// <returns></returns>
+ 		public IModelable GetSubmodel(string identifier);
++		public void AddSubmodel(params IModelable[] models) => SubModels.AddRange(models);
+ 	}
+ 	/// <summary>
+ 	/// Goes on the main panel. Contains controls for manipulating preferences or just general UI controls
+ 	/// </summary>
+ 	public interface IEntry
+ 	{
++        // 0.9 exposed callback storage; the original framework did not invoke this callback.
++        public Action<Adapters.PrefEntryAdapter> OnUICreated
++        {
++            get => LegacyEntryCallbacks.For(this).Callback;
++            set => LegacyEntryCallbacks.For(this).Callback = value;
++        }
+ 
+ 		/// <summary>
+ 		/// DisplayName/ID of the entry
