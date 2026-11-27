@@ -1,0 +1,199 @@
+{
+  "game": "RUMBLE 0.6, Windows x64, Steam build 26953873",
+  "kit": "dev.7",
+  "scope": "Disposable source builds. The normal installation and both release kits retain the original gameplay mod DLLs where installed.",
+  "runs": [
+    {
+      "run": "20261127T110827291Z-8",
+      "check": "Wait at calibration on idle XR.",
+      "gameplayMod": "LoaderSkipper",
+      "version": "3.2.1-dev.1",
+      "releaseDllSha256": "90E7562FFC3CB2FF33F173E4D9824D9B86CDCE642E7B557ABB21602CE096209C",
+      "loadedDllSha256": "E35942D4D504ACA16E7D20125F89C47A2936CB9568158F32F837D95CF6B9FE68",
+      "registered": true,
+      "loaderSkippedKnownModuleWorkaround": true,
+      "observationSeconds": 66,
+      "gymPlayerInitialized": false,
+      "candidateSourceCommit": "003610d6f0222bfcf42e3cb60e08f271c9344fde",
+      "nativeXrInputReady": false,
+      "holdMessages": 1,
+      "resumeMessages": 0,
+      "recordedErrorKinds": []
+    },
+    {
+      "run": "20261127T103950769Z-4",
+      "check": "Original grass in the Gym without FlatLand.",
+      "gameplayMod": "GrassEnabler",
+      "version": "3.2.1",
+      "releaseDllSha256": "E9464F042E68BAB1725075427FE6B8E50CB58E54FC2B41C2F7C0AD3989AB186B",
+      "loadedDllSha256": "E9464F042E68BAB1725075427FE6B8E50CB58E54FC2B41C2F7C0AD3989AB186B",
+      "registered": true,
+      "loaderSkippedKnownModuleWorkaround": false,
+      "observationSeconds": 52,
+      "gymPlayerInitialized": true,
+      "setupStoredGrassNull": true,
+      "setupFlatlandOutOfBounds": false,
+      "recordedErrorKinds": [
+        {
+          "logger": "GrassEnabler",
+          "kind": "ERROR"
+        },
+        {
+          "logger": "",
+          "kind": "System.NullReferenceException"
+        }
+      ]
+    },
+    {
+      "run": "20261127T104053225Z-4-6",
+      "check": "Original grass with FlatLand 1.9.3 at its default counts.",
+      "gameplayMod": "GrassEnabler",
+      "version": "3.2.1",
+      "releaseDllSha256": "E9464F042E68BAB1725075427FE6B8E50CB58E54FC2B41C2F7C0AD3989AB186B",
+      "loadedDllSha256": "E9464F042E68BAB1725075427FE6B8E50CB58E54FC2B41C2F7C0AD3989AB186B",
+      "registered": true,
+      "loaderSkippedKnownModuleWorkaround": false,
+      "observationSeconds": 52,
+      "gymPlayerInitialized": true,
+      "setupStoredGrassNull": false,
+      "setupFlatlandOutOfBounds": false,
+      "flatLand193Sha256": "B62001AAF6409BECE8A86BFE2C0F9E4A4D05A24E7360AF6B092B53A254C5D8F6",
+      "recordedErrorKinds": [
+        {
+          "logger": "ModUI",
+          "kind": "ERROR"
+        }
+      ]
+    },
+    {
+      "run": "20261127T110943706Z-4",
+      "check": "Author candidate in the Gym without FlatLand.",
+      "gameplayMod": "GrassEnabler",
+      "version": "3.2.2-dev.1",
+      "releaseDllSha256": "E9464F042E68BAB1725075427FE6B8E50CB58E54FC2B41C2F7C0AD3989AB186B",
+      "loadedDllSha256": "9791CC2CDB436F047A6209188B7EE1AE3C465A6B86502C51054A3DD45F4B54BE",
+      "registered": true,
+      "loaderSkippedKnownModuleWorkaround": true,
+      "observationSeconds": 50,
+      "gymPlayerInitialized": true,
+      "candidateSourceCommit": "b5fc0c409dd3159bca95f7f56cc5bbbd0644c211",
+      "setupStoredGrassNull": false,
+      "setupFlatlandOutOfBounds": false,
+      "pool": [
+        {
+          "afterButton": false,
+          "flatlandCount": null,
+          "upperParkCount": 5,
+          "flatlandActive": false,
+          "poolChildren": 0,
+          "poolActive": false,
+          "placedActiveChildren": 0
+        }
+      ],
+      "saveOnChangeAndRestoreCompleted": true,
+      "recordedErrorKinds": []
+    },
+    {
+      "run": "20261127T111044141Z-4-6",
+      "check": "Released grass with 3 FlatLand children and 5 Upper Park children.",
+      "gameplayMod": "GrassEnabler",
+      "version": "3.2.1",
+      "releaseDllSha256": "E9464F042E68BAB1725075427FE6B8E50CB58E54FC2B41C2F7C0AD3989AB186B",
+      "loadedDllSha256": "E9464F042E68BAB1725075427FE6B8E50CB58E54FC2B41C2F7C0AD3989AB186B",
+      "registered": true,
+      "loaderSkippedKnownModuleWorkaround": false,
+      "observationSeconds": 50,
+      "gymPlayerInitialized": true,
+      "setupStoredGrassNull": false,
+      "setupFlatlandOutOfBounds": true,
+      "flatLand193Sha256": "B62001AAF6409BECE8A86BFE2C0F9E4A4D05A24E7360AF6B092B53A254C5D8F6",
+      "pool": [
+        {
+          "afterButton": false,
+          "flatlandCount": 3,
+          "upperParkCount": 5,
+          "flatlandActive": false,
+          "poolChildren": 3,
+          "poolActive": false,
+          "placedActiveChildren": 0
+        },
+        {
+          "afterButton": true,
+          "flatlandCount": 3,
+          "upperParkCount": 5,
+          "flatlandActive": true,
+          "poolChildren": 3,
+          "poolActive": false,
+          "placedActiveChildren": 0
+        }
+      ],
+      "saveOnChangeAndRestoreCompleted": true,
+      "recordedErrorKinds": [
+        {
+          "logger": "GrassEnabler",
+          "kind": "ERROR"
+        },
+        {
+          "logger": "",
+          "kind": "Il2CppInterop.Runtime.Il2CppException"
+        },
+        {
+          "logger": "",
+          "kind": "UnityEngine.UnityException"
+        },
+        {
+          "logger": "ModUI",
+          "kind": "ERROR"
+        }
+      ]
+    },
+    {
+      "run": "20261127T111144591Z-4-6",
+      "check": "Author candidate with the same two counts and original FlatLand 1.9.3.",
+      "gameplayMod": "GrassEnabler",
+      "version": "3.2.2-dev.1",
+      "releaseDllSha256": "E9464F042E68BAB1725075427FE6B8E50CB58E54FC2B41C2F7C0AD3989AB186B",
+      "loadedDllSha256": "9791CC2CDB436F047A6209188B7EE1AE3C465A6B86502C51054A3DD45F4B54BE",
+      "registered": true,
+      "loaderSkippedKnownModuleWorkaround": true,
+      "observationSeconds": 50,
+      "gymPlayerInitialized": true,
+      "candidateSourceCommit": "b5fc0c409dd3159bca95f7f56cc5bbbd0644c211",
+      "setupStoredGrassNull": false,
+      "setupFlatlandOutOfBounds": false,
+      "flatLand193Sha256": "B62001AAF6409BECE8A86BFE2C0F9E4A4D05A24E7360AF6B092B53A254C5D8F6",
+      "pool": [
+        {
+          "afterButton": false,
+          "flatlandCount": 3,
+          "upperParkCount": 5,
+          "flatlandActive": false,
+          "poolChildren": 3,
+          "poolActive": false,
+          "placedActiveChildren": 0
+        },
+        {
+          "afterButton": true,
+          "flatlandCount": 3,
+          "upperParkCount": 5,
+          "flatlandActive": true,
+          "poolChildren": 3,
+          "poolActive": true,
+          "placedActiveChildren": 3
+        }
+      ],
+      "saveOnChangeAndRestoreCompleted": true,
+      "recordedErrorKinds": [
+        {
+          "logger": "ModUI",
+          "kind": "ERROR"
+        }
+      ]
+    }
+  ],
+  "remainingChecks": [
+    "Headset and controller wake-up into the Gym with the standalone LoaderSkipper source.",
+    "Physical FlatLand button input. The test invoked its original Unity event in a solo Gym.",
+    "A rebuilt MoveRestrictor from the matched 2.3.1 source."
+  ]
+}

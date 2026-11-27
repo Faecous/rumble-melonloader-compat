@@ -1,0 +1,62 @@
+diff --git a/main.cs b/main.cs
+--- a/main.cs
++++ b/main.cs
+@@ -9,2 +9,6 @@
+ using UnityEngine;
++using Il2CppRUMBLE.Input;
++using UnityEngine.XR;
++using UnityEngine.XR.Management;
++using UnitySceneManager = UnityEngine.SceneManagement.SceneManager;
+
+@@ -83,5 +87,49 @@
+ 		{
++			var loaderScene = UnitySceneManager.GetActiveScene();
++			return StartGymLoadWhenReady(loaderScene, loaderScene.name == "Loader");
++		}
++
++		private IEnumerator StartGymLoadWhenReady(UnityEngine.SceneManagement.Scene loaderScene, bool fromLoader)
++		{
+ 			yield return new WaitForSeconds(2);
+-            SceneManager.instance.PerformStartupGymLoad();
+-			yield break;
++
++			if (fromLoader)
++			{
++				bool held = false;
++				while (UnitySceneManager.GetActiveScene() == loaderScene)
++				{
++					if (ActionsReady())
++					{
++						if (held)
++							Melon<main>.Logger.Msg("XR input is ready. Resuming Gym load.");
++						break;
++					}
++					if (!held)
++					{
++						Melon<main>.Logger.Msg("Waiting for XR input before loading the Gym.");
++						held = true;
++					}
++					yield return null;
++				}
++				if (UnitySceneManager.GetActiveScene() != loaderScene)
++					yield break;
++			}
++			SceneManager.instance.PerformStartupGymLoad();
++		}
++
++		private static bool ActionsReady()
++		{
++			var input = InputManager.instance;
++			if (input == null || input.WalkInputAction == null) return false;
++			var subsystem = XRGeneralSettings.Instance?.Manager?.activeLoader?.GetLoadedSubsystem<XRInputSubsystem>();
++			return subsystem is { running: true }
++				&& input.TurnActionInput != null
++				&& input.LeftMeasureInputAction != null && input.RightMeasureInputAction != null
++				&& input.LeftInteractInputAction != null && input.RightInteractInputAction != null
++				&& input.TogglePoseGhostStickyModeInputAction != null
++				&& input.PushToTalkInputAction != null && input.MuteInputAction != null
++				&& input.LeftHandPresenceGripInputAction != null && input.RightHandPresenceGripInputAction != null
++				&& input.LeftHandPresenceThumbInputAction != null && input.RightHandPresenceThumbInputAction != null
++				&& input.LeftHandPresenceIndexInputAction != null && input.RightHandPresenceIndexInputAction != null
++				&& input.LeftHandPresenceIndexTouchedInputAction != null && input.RightHandPresenceIndexTouchedInputAction != null;
+ 		}

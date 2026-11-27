@@ -31,7 +31,23 @@ RumbleModUI and UiF are separate packages. The installer recognizes the official
 
 ## Tests and shared fixes
 
-A second **GrassEnabler 3.2.1** failure reproduced in the ordinary solo Gym. `Main.SetupStoredGrass()` falls through from Map0, Map1 and Park to `PrefFlatLandCount.Value` for every other scene. Without FlatLand, the field was null and the coroutine stopped. With FlatLand 1.9.3 the field existed and the grass exception disappeared. The upstream fix is to select a count only for a supported scene, check that FlatLand is active and its count is present before the FlatLand branch, and skip setup for the ordinary Gym. Retest Gym with and without FlatLand and exercise the intended FlatLand scene separately. The dev.7 adapter changes only `Main.Save()`.
+### LoaderSkipper 3.2.0
+
+The source diff moves the readiness check into the mod's own coroutine. It captures the requesting scene before yielding, preserves the two-second delay, and issues one Gym request once XR and the 17 action references are ready. Build against the 0.6 game references, including Unity.XR.Management, Unity.InputSystem, UnityEngine.XRModule and UnityEngine.SubsystemsModule. The published source project uses an older framework. The trial used .NET 6 and MelonLoader 0.7.3. [Author's 3.2.0 source](https://github.com/UlvakSkillz/LoaderSkipper/blob/003610d6f0222bfcf42e3cb60e08f271c9344fde/main.cs#L82) · [Source diff](maintainers/loaderskipper-3.2.0-xr-ready.patch)
+
+In a 66-second calibration test the rebuilt mod logged one wait, and the game recorded zero error signatures. The loader explicitly skipped its per-mod workaround. A separate test of the same coroutine bodies exercised immediate readiness, the loss and return of each required reference, an inactive XR subsystem, replacement of the Loader scene and a single final request. A physical headset and controller wake-up is still needed. [Candidate and original DLL hashes](evidence/gameplay-author-controls-26953873.json)
+
+### GrassEnabler 3.2.1
+
+The dev.7 workaround covers `Main.Save()`. The source diff also addresses two errors in the Gym. In `SetupStoredGrass()`, select the count for the current scene. When FlatLand is absent the Gym pool should contain zero children. With FlatLand installed, prepare the configured number of children **before** the button is pressed. In `SetupFlatLand()`, place the children actually in that pool. The original code indexed them using the separate Upper Park count. For source builds with UiF 0.10.3, use `UI.RegisterMelon`. The old registration method is marked obsolete with a compile-time error. [Author's 3.2.1 source](https://github.com/UlvakSkillz/GrassEnabler/blob/b5fc0c409dd3159bca95f7f56cc5bbbd0644c211/main.cs#L179) · [Source diff](maintainers/grassenabler-3.2.1-optional-flatland.patch)
+
+The original mod threw in the solo Gym without FlatLand. With FlatLand 1.9.3 installed and the counts set to 3 for FlatLand and 5 for Park, it prepared three children, then threw `Transform child out of bounds` on the button event. The candidate completed its Save callback with both configurations. It kept an empty pool without FlatLand. With FlatLand installed it prepared three children before the event and placed and activated all three afterward. The loader skipped the candidate's workaround. The test dispatched the original button event in a solo Gym. ModUI's separate update-check timeout also occurred. [Per-run evidence](evidence/gameplay-author-controls-26953873.json)
+
+### MoveRestrictor 2.3.1
+
+The public source at `4a12c3f` identifies itself as 2.3.0 and constructs a list of moves to **keep**. The released 2.3.1 DLL constructs a list of moves to **block**. For the 2.3.1 source, change the restore condition to `!blocked.Contains(storedMoves[i].poseSet.name)`, continue both loops after removal and skip filling the blocked list when `PrefEnabled.Value` is false. Preserve the individual preferences. The two early exits in the released method are at IL_0289 and IL_035C. The six-state Gym check above used the original 2.3.1 DLL with the loader workaround. A rebuild from the author's matching 2.3.1 source is still needed. [Public 2.3.0 source](https://github.com/UlvakSkillz/MoveRestrictor/blob/4a12c3f8013e69e880119681a0ae39718610f64f/main.cs) · [Exact 2.3.1 edits](../Compatibility/StartupCompatibility/MoveRestrictorPoses.cs)
+
+### Shared API and binding checks
 
 The separate **RMAPI 5.4.5-dev.2** experiment implemented a small part of the 4.x API for original consumers. The test DLL, six members, per-mod A/B results and source diff are recorded alongside the migration steps for authors. [RMAPI map event and text compatibility](maintainers/RmapiLegacyEvents.md)
 

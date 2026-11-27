@@ -1,0 +1,47 @@
+diff --git a/main.cs b/main.cs
+--- a/main.cs
++++ b/main.cs
+@@ -31,7 +31,7 @@
+         {
+             flatLandModFound = MelonMod.RegisteredMelons.FirstOrDefault(mod => mod.Info.Name == "FlatLand") != null;
+             Preferences.InitPrefs();
+-            UI.Register((MelonBase)this, Preferences.GrassCountCategory, Preferences.GrassSettingsCategory, Preferences.GrassVisualsCategory).OnModSaved += Save;
++            UI.RegisterMelon((MelonBase)this, Preferences.GrassCountCategory, Preferences.GrassSettingsCategory, Preferences.GrassVisualsCategory).OnModSaved += Save;
+         }
+
+         private void SetupDDOLGrass()
+@@ -109,7 +109,7 @@
+                 || (Preferences.IsPrefChanged(Preferences.PrefPitCount) && (currentScene == "Map1"))
+                 || (Preferences.IsPrefChanged(Preferences.PrefUpperParkCount) && (currentScene == "Park"))
+                 || (Preferences.IsPrefChanged(Preferences.PrefLowerParkCount) && (currentScene == "Park"))
+-                || (Preferences.IsPrefChanged(Preferences.PrefFlatLandCount) && (currentScene == "Gym"))
++                || (currentScene == "Gym" && Preferences.PrefFlatLandCount != null && Preferences.IsPrefChanged(Preferences.PrefFlatLandCount))
+                 || Preferences.IsPrefChanged(Preferences.PrefRemoval)
+                 || Preferences.IsPrefChanged(Preferences.PrefColor)
+                 || Preferences.IsPrefChanged(Preferences.PrefHeight)
+@@ -183,7 +183,15 @@
+             storedGrass.name = "Grass";
+             storedGrass.SetActive(false);
+
+-            for (int i = 0; i < (currentScene == "Map0" ? Preferences.PrefRingCount.Value : (currentScene == "Map1" ? Preferences.PrefPitCount.Value : (currentScene == "Park" ? Preferences.PrefUpperParkCount.Value : /*Gym*/Preferences.PrefFlatLandCount.Value))); i++)
++            var count = currentScene switch
++            {
++                "Map0" => Preferences.PrefRingCount,
++                "Map1" => Preferences.PrefPitCount,
++                "Park" => Preferences.PrefUpperParkCount,
++                "Gym" => Preferences.PrefFlatLandCount,
++                _ => null
++            };
++            for (int i = 0; i < (count?.Value ?? 0); i++)
+             {
+                 int pickedGrass = random.Next(0, 2);
+                 GameObject whichGrass = (Preferences.PrefRemoval.Value ? ((pickedGrass == 0) ? grassShort : grassLong) : ((pickedGrass == 0) ? grassShortNoCollider : grassLongNoCollider));
+@@ -300,7 +308,7 @@
+             yield return new WaitForSeconds(1f);
+             GameObject floor = GameObject.Find("Floor");
+             flatLandSize = (int)floor.transform.localScale.x / 2;
+-            for (int i = 0; i < Preferences.PrefUpperParkCount.Value; i++)
++            for (int i = 0; i < storedGrass.transform.childCount; i++)
+             {
+                 float x = floor.transform.position.x + random.Next(-flatLandSize, flatLandSize + 1);
+                 if (x < floor.transform.position.x) { x += (float)random.NextDouble(); }
