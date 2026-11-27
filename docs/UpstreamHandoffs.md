@@ -14,6 +14,8 @@ All three releases below are by **UlvakSkillz**. Players use the original DLLs. 
 
 ## Shared API and menu providers
 
+For Ulvak's registry generator, the Gym handoff lists the 14 old and new index paths, exact object names and the old public getters existing mod DLLs call. [Downloadable Gym lookup list](maintainers/RMAPI-5.4.4-Gym-0.6.txt)
+
 | Maintainer and release | Source change for the maintainer | Check on the author's build |
 | --- | --- | --- |
 | **UlvakSkillz · RumbleModdingAPI 5.4.4** · dev.4, in memory | Fourteen `GetGameObject()` methods under `RMAPI.GameObjects.Gym.TUTORIAL` follow sibling indices that changed in 0.6. Resolve the tutorial containers, Measure, ToolTips, Combat Carvings, Starter Guide, both page buttons and each button's mesh, text and interaction child by name relative to its parent. Include inactive children. On 0.6 the guide lives under `World tutorials`. The source diff also recognizes the earlier `Static tutorials` container. [Upstream-ready source diff](maintainers/rmapi-5.4.4-gym.patch) · [Shipped adapter with all 14 mappings](../Compatibility/StartupCompatibility/RmapiGymCompatibility.cs) | In the Gym, match both returned button roots and their child components to the live scene. Check that RMAPI builds its text and button templates with the button listener. These checks passed with the adapter. The older-game fallback in the source diff has only been inspected. [Gym results](SteamPlay.md) |

@@ -1,0 +1,97 @@
+RMAPI 5.4.4 Gym tutorial lookups on RUMBLE 0.6
+Windows Steam build 26953873
+
+What broke
+
+GrabBaseGymObjects() still finds the TUTORIAL root by name. The generated
+GetGameObject() methods below it call Transform.GetChild(index). In 5.4.4,
+Create.SetupAPIItems() follows 1/1/1/2 from TUTORIAL to clone the next-page
+interaction button. On 0.6, 1/1/1 reaches Onboarding Tutorial/TEXT/Walking.
+Walking has zero children. GetChild(2) throws “Transform child out of bounds”
+before RMAPI finishes initializing the Gym. The intended button is at 0/0/1/2.
+
+    TUTORIAL/World tutorials/RUMBLE Starter Guide/Next Page Button/InteractionButton
+
+What to keep when regenerating
+
+Regenerating against the 0.6 scene can produce the correct indices. Existing
+mod DLLs also call the old public nested types and their static GetGameObject()
+methods. Keep the moved Statictutorials types and getters as forwarding aliases
+if the generator now emits the guide and Measure under Worldtutorials. RMAPI's
+own SetupAPIItems() calls the old Statictutorials path too.
+
+One existing caller is Kalamart's OneHandedRumble 1.0.2. Its released DLL calls
+Statictutorials.Measure.MeasureText.GetGameObject() in MyMod.InitScene() for
+the Gym measurement instructions. Keep that full nested path callable too.
+
+For builds that also target the previous game version, the source patch checks
+for “Static tutorials” first and falls back to “World tutorials”. The live tests
+below exercised the 0.6 branch.
+
+Our workaround replaces GetChild(index) in 14 getters with a direct child lookup
+by exact name using parent.transform.Find(name). That finds the inactive guide
+and survives a change in sibling order. The loader applies this to the original
+5.4.4 DLL in memory. Mods keep calling the same public methods.
+
+The 14 getters we changed
+
+Each row starts at GameObjects.Gym.TUTORIAL. The numbers are zero-based child
+indices from that root. Scene names include their original spaces and suffixes.
+
+5.4.4     0.6       0.6 scene object          5.4.4 public getter owner
+0         0         World tutorials           Worldtutorials
+0/0       0/1       ToolTips                  Worldtutorials.ToolTips
+0/1       0/2       Combat Carvings           Worldtutorials.CombatCarvings
+1         0         World tutorials           Statictutorials
+1/0       0/3       Measure                   Statictutorials.Measure
+1/1       0/0       RUMBLE Starter Guide      Statictutorials.RUMBLEStarterGuide
+1/1/0     0/0/0     Previous Page Button      Statictutorials.RUMBLEStarterGuide.PreviousPageButton
+1/1/0/0   0/0/0/0   Button Rock               Statictutorials.RUMBLEStarterGuide.PreviousPageButton.ButtonRock
+1/1/0/1   0/0/0/1   Previous Text             Statictutorials.RUMBLEStarterGuide.PreviousPageButton.PreviousText
+1/1/0/2   0/0/0/2   InteractionButton (1)     Statictutorials.RUMBLEStarterGuide.PreviousPageButton.InteractionButton1
+1/1/1     0/0/1     Next Page Button          Statictutorials.RUMBLEStarterGuide.NextPageButton
+1/1/1/0   0/0/1/0   Button Rock               Statictutorials.RUMBLEStarterGuide.NextPageButton.ButtonRock
+1/1/1/1   0/0/1/1   Next Text                 Statictutorials.RUMBLEStarterGuide.NextPageButton.NextText
+1/1/1/2   0/0/1/2   InteractionButton         Statictutorials.RUMBLEStarterGuide.NextPageButton.InteractionButton
+
+Five getters changed their immediate child index. The buttons and their children
+kept their local order and moved with the guide.
+The previous button's interaction object has the literal suffix “ (1)”.
+
+New onboarding branch in the 0.6 Gym
+
+TUTORIAL has two direct children, [0] World tutorials and [1] Onboarding Tutorial.
+The 14 direct children of Onboarding Tutorial, in observed sibling order, are
+
+     0  Tutorial Intro Sequence
+     1  TEXT
+     2  TutorialPath
+     3  Tutorial Walk
+     4  Tutorial STRAIGHT
+     5  Tutorial DISC
+     6  Tutorial PILLAR
+     7  Tutorial Structure Climb
+     8  Tutorial Puzzle
+     9  Tutorial HOP
+    10  Tutorial Boss fight
+    11  Tutorial Pose Ghost Variant
+    12  Replay Tutorial Slab school
+    13  Replay Tutorial Slab Yard
+
+Verified in the 0.6 Gym
+
+With the workaround, RMAPI finished map initialization. Its previous and next
+page getters matched the live button objects. Its text template and button
+template existed, and the button template's child had the interaction listener.
+The guide was inactive when inspected. These checks cover the tutorial lookups
+and template setup. A physical button press and other scene registries were
+outside this check.
+
+Sources
+
+Registry getters in GameObjects.cs
+https://github.com/UlvakSkillz/RumbleModdingAPI/blob/e14b4c1abc26b2a0b1248c312f860d86679e7973/RumbleModdingAPI/GameObjects.cs#L37175
+Button template caller in Create.cs
+https://github.com/UlvakSkillz/RumbleModdingAPI/blob/e14b4c1abc26b2a0b1248c312f860d86679e7973/RumbleModdingAPI/Create.cs#L119
+OneHandedRumble 1.0.2 Gym measurement lookup in main.cs
+https://github.com/Kalamart1/OneHandedRumble/blob/c1747b8141fee401f0221109a59954cd7d8816ec/main.cs#L165
