@@ -1,0 +1,48 @@
+rank,mod,category,entry,scene,setup,action,observed,passed,failed,callbackError,evidenceRun,frame
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"stock, absent FlatLand",discard,file and control,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged,,,20261127T075620394Z-4,6989
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"stock, absent FlatLand",save,file and control,committed / controlMatches / fileMatches,,ArgumentNullException in GrassEnabler.Main.Save,20261127T075620394Z-4,6994
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"stock, absent FlatLand",restore,file and control,committed / controlMatches / fileMatches,,ArgumentNullException in GrassEnabler.Main.Save,20261127T075620394Z-4,6999
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"stock, with official FlatLand",discard,file and control,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged,,,20261127T075640700Z-4-6,9877
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"stock, with official FlatLand",save,file and control,committed / controlMatches / fileMatches,,,20261127T075640700Z-4-6,9882
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"stock, with official FlatLand",restore,file and control,committed / controlMatches / fileMatches,,,20261127T075640700Z-4-6,9887
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"dev.5 guard, absent FlatLand",discard,file and control,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged,,,20261127T082532712Z-4,8197
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"dev.5 guard, absent FlatLand",save,file and control,committed / controlMatches / fileMatches,,,20261127T082532712Z-4,8202
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"dev.5 guard, absent FlatLand",restore,file and control,committed / controlMatches / fileMatches,,,20261127T082532712Z-4,8207
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"dev.5 guard, with official FlatLand",discard,file and control,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged,,,20261127T082553688Z-4-6,7267
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"dev.5 guard, with official FlatLand",save,file and control,committed / controlMatches / fileMatches,,,20261127T082553688Z-4-6,7272
+4,GrassEnabler,GrassVisuals,RegrowGrass,Loader,"dev.5 guard, with official FlatLand",restore,file and control,committed / controlMatches / fileMatches,,,20261127T082553688Z-4-6,7277
+5,MatchInfo,MatchInfo,ShowGymInfo,Gym,stock,discard,Gym info display,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged / displayRestored,,,20261127T080423745Z-5-17,14870
+5,MatchInfo,MatchInfo,ShowGymInfo,Gym,stock,save,Gym info display,committed / controlMatches / fileMatches / displayMatches,,,20261127T080423745Z-5-17,14875
+5,MatchInfo,MatchInfo,ShowGymInfo,Gym,stock,restore,Gym info display,committed / controlMatches / fileMatches / displayMatches,,,20261127T080423745Z-5-17,14880
+17,RumbleHud,RumbleHUD,HudIsVisible,Gym,stock,discard,HUD canvas,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged / displayRestored,,,20261127T081822551Z-17,12188
+17,RumbleHud,RumbleHUD,HudIsVisible,Gym,stock,save,HUD canvas,committed / controlMatches / fileMatches / displayMatches,,,20261127T081822551Z-17,12193
+17,RumbleHud,RumbleHUD,HudIsVisible,Gym,stock,restore,HUD canvas,committed / controlMatches / fileMatches / displayMatches,,,20261127T081822551Z-17,12198
+19,UIFramework,UIF_Demo,,Loader,stock,demo-selection-discard,dynamic dropdown selection and -1 sentinel,selectionMatched / editedRestored / committedPreserved,,,20261127T082045356Z-19-23,10094
+23,ColorScreen,ColorScreen,KeyboardInputAllowed,Loader,stock,discard,Keyboard Input Allowed and config,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged,,,20261127T082045356Z-19-23,10116
+23,ColorScreen,ColorScreen,KeyboardInputAllowed,Loader,stock,save,Keyboard Input Allowed and config,committed / controlMatches / fileMatches,,,20261127T082045356Z-19-23,10121
+23,ColorScreen,ColorScreen,KeyboardInputAllowed,Loader,stock,restore,Keyboard Input Allowed and config,committed / controlMatches / fileMatches,,,20261127T082045356Z-19-23,10126
+23,ColorScreen,ColorScreen,KeyboardInputAllowed,Loader,stock,discard,Keyboard Input Allowed and config,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged,,,20261127T082045356Z-19-23,10139
+23,ColorScreen,ColorScreen,KeyboardInputAllowed,Loader,stock,save,Keyboard Input Allowed and config,committed / controlMatches / fileMatches,,,20261127T082045356Z-19-23,10144
+23,ColorScreen,ColorScreen,KeyboardInputAllowed,Loader,stock,restore,Keyboard Input Allowed and config,committed / controlMatches / fileMatches,,,20261127T082045356Z-19-23,10149
+155,TidyLogs,NUKE,,Loader,dev.5 UiF,filter-add,"filter list, predicate, file, description, input and menu choices",list / filterMatches / persisted / dropdown / description / inputCleared,,,20261127T080951767Z-155,8250
+155,TidyLogs,NUKE,,Loader,dev.5 UiF,filter-remove,"filter list, predicate, file, description, input and menu choices",listRestored / filterRestored / fileRestored / dropdownRestored / descriptionRestored,,,20261127T080951767Z-155,8250
+7,RumbleAdditionalSounds,AdditionalSoundsToggles,Poses,Gym,stock,discard,pose sounds preference cache,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged / consumerMatches,,,20261127T083110410Z-7-13-15-30,14720
+7,RumbleAdditionalSounds,AdditionalSoundsToggles,Poses,Gym,stock,save,pose sounds preference cache,committed / controlMatches / fileMatches / consumerMatches,,,20261127T083110410Z-7-13-15-30,14740
+7,RumbleAdditionalSounds,AdditionalSoundsToggles,Poses,Gym,stock,restore,pose sounds preference cache,committed / controlMatches / fileMatches / consumerMatches,,,20261127T083110410Z-7-13-15-30,14760
+13,NameBending,NamePlate,NameplatePreview,Gym,stock,discard,local nameplate preview,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged / consumerMatches,,,20261127T083110410Z-7-13-15-30,14834
+13,NameBending,NamePlate,NameplatePreview,Gym,stock,save,local nameplate preview,committed / controlMatches / fileMatches / consumerMatches,,,20261127T083110410Z-7-13-15-30,14854
+13,NameBending,NamePlate,NameplatePreview,Gym,stock,restore,local nameplate preview,committed / controlMatches / fileMatches / consumerMatches,,,20261127T083110410Z-7-13-15-30,14874
+15,MoveRestrictor,Structures,DiscBlocked,Gym,stock,discard,Disc eligibility in the active local pose list,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged / consumerMatches,,,20261127T083110410Z-7-13-15-30,14646
+15,MoveRestrictor,Structures,DiscBlocked,Gym,stock,save,Disc eligibility in the active local pose list,committed / controlMatches / fileMatches,consumerMatches,,20261127T083110410Z-7-13-15-30,14666
+15,MoveRestrictor,Structures,DiscBlocked,Gym,stock,restore,Disc eligibility in the active local pose list,committed / controlMatches / fileMatches / consumerMatches,,,20261127T083110410Z-7-13-15-30,14686
+15,MoveRestrictor,Structures,DiscBlocked,Gym,private follow-up,discard,Disc and Pillar eligibility in the active local pose list,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged / consumerMatches,,,20261127T084411593Z-15,14546
+15,MoveRestrictor,Structures,DiscBlocked,Gym,private follow-up,save,Disc and Pillar eligibility in the active local pose list,committed / controlMatches / fileMatches / consumerMatches,,,20261127T084411593Z-15,14566
+15,MoveRestrictor,Structures,DiscBlocked,Gym,private follow-up,restore,Disc and Pillar eligibility in the active local pose list,committed / controlMatches / fileMatches / consumerMatches,,,20261127T084411593Z-15,14586
+15,MoveRestrictor,Structures,,Gym,private follow-up,block-two-on-one-save,Disc and Pillar eligibility in the active local pose list,selectionSaved / disk / allPoseIdentitiesMatch,,,20261127T084411593Z-15,14596
+15,MoveRestrictor,Structures,,Gym,private follow-up,release-disc-keep-second,Disc and Pillar eligibility in the active local pose list,selectionSaved / disk / allPoseIdentitiesMatch,,,20261127T084411593Z-15,14612
+15,MoveRestrictor,Structures,,Gym,private follow-up,disabled-keeps-selection,Disc and Pillar eligibility in the active local pose list,selectionSaved / disk / allPoseIdentitiesMatch,,,20261127T084411593Z-15,14628
+15,MoveRestrictor,Structures,,Gym,private follow-up,re-enabled-applies-selection,Disc and Pillar eligibility in the active local pose list,selectionSaved / disk / allPoseIdentitiesMatch,,,20261127T084411593Z-15,14638
+15,MoveRestrictor,Structures,,Gym,private follow-up,all-original-poses-restored,Disc and Pillar eligibility in the active local pose list,selectionSaved / disk / allPoseIdentitiesMatch,,,20261127T084411593Z-15,14654
+30,MoreParkFriends,MoreParkFriends,ShowExpandedPlayers,Gym,stock,discard,expanded player tags preference cache,editReachedModel / committedRestored / editRestored / controlRestored / fileUnchanged / consumerMatches,,,20261127T083110410Z-7-13-15-30,14580
+30,MoreParkFriends,MoreParkFriends,ShowExpandedPlayers,Gym,stock,save,expanded player tags preference cache,committed / controlMatches / fileMatches / consumerMatches,,,20261127T083110410Z-7-13-15-30,14600
+30,MoreParkFriends,MoreParkFriends,ShowExpandedPlayers,Gym,stock,restore,expanded player tags preference cache,committed / controlMatches / fileMatches / consumerMatches,,,20261127T083110410Z-7-13-15-30,14620
