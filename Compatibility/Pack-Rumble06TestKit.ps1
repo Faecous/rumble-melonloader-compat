@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.6-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.7-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))
@@ -66,7 +66,7 @@ foreach ($rel in $components.Keys) {
     Copy-Pinned $steamFiles[$name] "payload/$name" $components[$rel]
 }
 Copy-Pinned $ExplorerBinary 'payload/UnityExplorer.ML.IL2CPP.CoreCLR.dll' 'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823'
-Copy-Pinned $GeneratorBinary 'payload/Il2CppInterop.Generator.dll' 'EB2D23D6AC0F564EB6551D80287E862CA79DC1C57EBA8CE9C5108E1F8A55E514'
+Copy-Pinned $GeneratorBinary 'payload/Il2CppInterop.Generator.dll' 'D1E8CF6D4E37998963E9A3D819CF6A5BF03AB64326B651589C070488D610434F'
 if (!$DownloadReader) {
     Copy-Pinned "$DownloadCache/Cpp2IL-upstream-win-x64.zip" 'payload/Cpp2IL-upstream-win-x64.zip' 'C7568016465827312C20979B6B004EAED8742CE14EA0E03878A4DEEA66B9F1EA'
 }
@@ -100,7 +100,7 @@ Write-SourceArchive $InteropSource '81a6f78c8b653e0da4a3420ac4cd00819e8b6292' 'I
 ) @('Il2CppInterop.Runtime/Runtime/VersionSpecific/Assembly/Assembly_108_0.cs','Il2CppInterop.Runtime/Runtime/VersionSpecific/Class/Class_108_0.cs')
 Write-SourceArchive $UniverseSource '9c422939d5863c3b52113dc917c6dc15b63fde40' 'UniverseLib-Rumble-patched' @('src','build.ps1','LICENSE','README.md')
 Write-SourceArchive $ExplorerSource '90126c3112e2df569c0eec4a408a93f8f7d30b31' 'UnityExplorer-Rumble-patched' @('src','build.ps1','LICENSE','README.md','THIRDPARTY_LICENSES.md')
-Write-SourceArchive $GeneratorSource 'dbda1cb353b0f4253345dc45136d170b9e50a5a0' 'BindingGenerator-patched' @('Il2CppInterop.Common','Il2CppInterop.Generator','Directory.Build.props','global.json','logo','LICENSE','README.md')
+Write-SourceArchive $GeneratorSource 'dbda1cb353b0f4253345dc45136d170b9e50a5a0' 'BindingGenerator-patched' @('Il2CppInterop.Common','Il2CppInterop.Generator','Directory.Build.props','global.json','logo','LICENSE','README.md') @('Il2CppInterop.Generator/Passes/RumbleGuiStyleConstructor.cs')
 foreach ($license in @(@($InteropSource,'Il2CppInterop-LGPL-3.0.txt'),@($UniverseSource,'UniverseLib-LGPL-2.1.txt'),@($Cpp2ILSource,'Cpp2IL-MIT.txt'))) {
     Copy-Item -LiteralPath (Join-Path $license[0] 'LICENSE') -Destination (Join-Path "$kit/licenses" $license[1])
 }

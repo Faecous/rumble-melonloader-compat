@@ -51,6 +51,7 @@ public static class Pass90WriteToDisk
             }
 
             AddRumbleLegacyGetter(module);
+            RumbleGuiStyleConstructor.Restore(context, asmContext);
 
             // Optimize macros in all methods and assign tokens.
             foreach (var type in module.GetAllTypes())

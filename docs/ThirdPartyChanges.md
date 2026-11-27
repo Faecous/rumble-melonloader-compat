@@ -71,3 +71,11 @@ The installer applies the two menu repairs only to the following original DLLs. 
 | MelonLoader 0.7.3 preferences | PingVisualizer registered its menu on clean installs. Its custom folder did not yet exist, so the file watcher failed at registration and the subsequent save failed. The same behavior exists on earlier loader versions. | Defer attaching a watcher until the configured parent directory exists. On an actual save, create that parent, attach the waiting watcher and run the original write. The original path is preserved. Starting with the folder absent or present produced identical 1,602-byte files with four sections and 13 keys. [MelonLoader source changes](../Compatibility/patches/preferences-create-parent.patch) |
 
 The repaired UiF DLL has SHA-256 `2D2611EC3B8736E70C21666E481A32DA423E814313FD697A1820E42015E977CE`. The installer recognizes the official 0.10.3 DLL and the dev.5 result listed above. Both input paths produce the same output. [Per-mod menu checks](MenuCompatibility.md)
+
+## Changes in dev.7
+
+| Project | Reproduction | Change and verification |
+| --- | --- | --- |
+| Il2CppInterop.Generator 1.5.3 | TextDisplayMod 2.0.1 registered and rendered its UiF options, then threw every frame when its OnGUI called `new GUIStyle(GUI.skin.label)`. The Unity reference assembly has this constructor. The stripped game metadata omits it, and the stock generator skips constructors while restoring methods. | For RUMBLE, the generator compares Unity’s reference constructor and the available wrapper signatures. It allocates the IL2CPP wrapper and stores the result of a single native style copy. It preserves Unity’s null diagnostic and fallback style. Changing the reference method body in a control build kept the constructor out of the output. In the game, the copy had its own native pointer, changing its font size preserved the template, and the original TextDisplayMod drew its label. [Generator implementation](../source/BindingGenerator/Il2CppInterop.Generator/Passes/RumbleGuiStyleConstructor.cs) · [Full upstream patch](../Compatibility/patches/binding-generator.patch) |
+
+Two source builds produced `Il2CppInterop.Generator.dll` SHA-256 `D1E8CF6D4E37998963E9A3D819CF6A5BF03AB64326B651589C070488D610434F`. Both the offline installer and the ordinary Steam rebuild use this generator.

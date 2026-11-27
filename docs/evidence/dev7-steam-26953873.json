@@ -1,0 +1,86 @@
+{
+  "steamBuild": 26953873,
+  "kit": "0.7.3-rumble108.2-dev.7",
+  "upgradedFrom": "0.7.3-rumble108.2-dev.6",
+  "launch": "Installed the bundled ZIP once, closed the installer and launched through normal Steam Play twice.",
+  "steam": [
+    {
+      "withheld": "MethodAddressToToken.db",
+      "regenerated": 183,
+      "reused": 0,
+      "explorerInitialized": true,
+      "idleHeadsetWait": true
+    },
+    {
+      "withheld": null,
+      "regenerated": 0,
+      "reused": 183,
+      "explorerInitialized": true,
+      "idleHeadsetWait": true
+    }
+  ],
+  "otherMelonErrors": [
+    "[ERROR] [Flight_Convenience] This build requires RUMBLE 0.5.1.8."
+  ],
+  "unityPlayerLogs": [
+    {
+      "mode": "missing-binding",
+      "gameLoggedErrors": {
+        "playFabLoginFailure": 5,
+        "steamTicketRefresh": 4,
+        "bootLoaderLoginFailure": 0
+      },
+      "managedExceptionsInUnityLog": 0,
+      "missingGraphicsStateCollectionWarning": true
+    },
+    {
+      "mode": "reuse",
+      "gameLoggedErrors": {
+        "playFabLoginFailure": 3,
+        "steamTicketRefresh": 3,
+        "bootLoaderLoginFailure": 0
+      },
+      "managedExceptionsInUnityLog": 0,
+      "missingGraphicsStateCollectionWarning": true
+    }
+  ],
+  "installationBoundary": {
+    "filesInModsPluginsUserLibsUserData": 40,
+    "differencesAfterInstall": [],
+    "differencesAfterSteamAndLogRestoration": [],
+    "compared": [
+      "SHA-256",
+      "last write time"
+    ],
+    "logRotation": "The test archived new Explorer logs and restored the original logs from its central backup."
+  },
+  "generatorSha256": "D1E8CF6D4E37998963E9A3D819CF6A5BF03AB64326B651589C070488D610434F",
+  "normalizedConstructorSha256": "6AF52754420D21F4D215B39FFBB41DD8709BAC44FDC87B849A667296919B4C3D",
+  "generatedBindingChecks": {
+    "ordinaryOutputs": 183,
+    "ownedAssemblies": 181,
+    "reflectedTypes": 27835,
+    "reflectionErrors": 0,
+    "absentWhenReferenceImplementationChanged": true,
+    "constructorMatchesOrdinarySteamAndEarlierNativeDraw": true
+  },
+  "originalTextDisplayMod": {
+    "version": "2.0.1",
+    "dllSha256": "2C2204D53BD002422EA59EEACF063445FBE5A2F52CBBCA072F70BA7455919608",
+    "missingConstructorErrorsBeforeRepair": 23738,
+    "rankedLaunchesBeforeRepair": 2,
+    "earlierEngineCallback": {
+      "run": "20261127T092706661Z-186",
+      "originalVisibleLabelCallbackCompleted": true
+    },
+    "finalGeneratedBinding": {
+      "run": "20261127T095207471Z-186",
+      "nativeStyleIndependent": true,
+      "matchedUnityErrorFallbackForNull": true,
+      "emittedUnityNullDiagnostic": true,
+      "visibleLabelLayoutCalls": 1,
+      "layoutContextReleased": true,
+      "observation": "The unfocused window did not deliver a spontaneous IMGUI repaint in the final check. The original enabled handler completed a Unity layout event and called GUI.Label. Physical display and headset appearance remain unverified."
+    }
+  }
+}
