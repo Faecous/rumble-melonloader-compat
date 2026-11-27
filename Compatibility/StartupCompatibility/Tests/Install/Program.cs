@@ -75,8 +75,15 @@ void AssertCounts(int rmapi, int skipper)
 }
 Apply("0.5.1.8");
 AssertCounts(0, 0);
-Apply("0.6");
+Apply("0.60");
+Apply("0.7");
+AssertCounts(0, 0);
+Apply("0.6.0.1"); // Steam build 26983328 reports this four-part version.
+AssertCounts(int.Parse(args[5]), int.Parse(args[6]));
+Apply("0.6.1");
 AssertCounts(int.Parse(args[5]), int.Parse(args[6]));
 Apply("0.6");
 AssertCounts(int.Parse(args[5]), int.Parse(args[6]));
-Console.WriteLine($"PASS 0.5.1.8 unchanged; 0.6 installed and repeated: RMAPI={args[5]}, LoaderSkipper={args[6]}.");
+Apply("0.6");
+AssertCounts(int.Parse(args[5]), int.Parse(args[6]));
+Console.WriteLine($"PASS version selection and repeat registration on 0.6.0.1, 0.6.1 and 0.6: RMAPI={args[5]}, LoaderSkipper={args[6]}.");

@@ -49,7 +49,7 @@ internal static class RumbleExplorerSelection
             if (!acquired) throw new IOException("Another RUMBLE install or launch is updating the same files.");
             try
             {
-                Repair(new[] { (explorer, Explorer, ExplorerHash), (library, Library, LibraryHash) });
+                (explorer, library) = Repair(explorer, library);
                 explorerFile = OpenVerified(explorer, ExplorerHash);
                 libraryFile = OpenVerified(library, LibraryHash);
                 Bind(libraryFile.Name);
@@ -64,7 +64,7 @@ internal static class RumbleExplorerSelection
             explorerFile?.Dispose();
             libraryFile?.Dispose();
             explorerFile = libraryFile = null;
-            MelonLogger.Error($"Disabled UnityExplorer for this launch. {ex.Message} Close RUMBLE and run Install RUMBLE Patch.cmd to restore the verified files.");
+            MelonLogger.Error($"Disabled UnityExplorer for this launch. {ex.Message} Close RUMBLE and rerun the RUMBLE patch installer to restore the verified files.");
         }
     }
 
@@ -178,12 +178,27 @@ internal static class RumbleExplorerSelection
         catch { stream.Dispose(); throw; }
     }
 
-    private static void Repair((string path, string name, string hash)[] pair)
+    private static string LinkedPath(string path, string root)
+    {
+        for (string part = path; part != null && !IgnoreCase.Equals(part, root); part = Path.GetDirectoryName(part))
+        {
+            try
+            {
+                if ((File.GetAttributes(part) & FileAttributes.ReparsePoint) != 0) return part;
+            }
+            catch (FileNotFoundException) { }
+            catch (DirectoryNotFoundException) { }
+        }
+        return null;
+    }
+
+    private static (string, string) Repair(string explorer, string library)
     {
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(MelonEnvironment.MelonBaseDirectory));
         string cache = Path.Combine(MelonEnvironment.DependenciesDirectory, "RumbleExplorer");
         string backup = null;
         var rows = new List<Original>();
+        var pair = new[] { (path: explorer, name: Explorer, hash: ExplorerHash), (path: library, name: Library, hash: LibraryHash) };
         foreach (var item in pair)
         {
             string before = File.Exists(item.path) ? Digest(item.path) : null;
@@ -191,10 +206,16 @@ internal static class RumbleExplorerSelection
             string relative = Path.GetRelativePath(root, item.path);
             if (Path.IsPathRooted(relative) || !new[] { "Mods", "UserLibs", "Plugins" }.Contains(relative.Split(Path.DirectorySeparatorChar)[0], IgnoreCase))
                 throw new IOException($"Cannot repair Explorer outside the installed mod folders: {item.path}");
-            for (string part = item.path; !IgnoreCase.Equals(part, root); part = Path.GetDirectoryName(part))
-                if ((File.Exists(part) || Directory.Exists(part)) && (File.GetAttributes(part) & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException($"The mod manager controls linked path '{part}'. Restore the verified DLL through that manager.");
             using var source = OpenVerified(Path.Combine(cache, item.name + ".dll"), item.hash);
+            string link = LinkedPath(item.path, root);
+            if (link != null)
+            {
+                // The selected profile owns this link. Only redirect this component for this launch.
+                if (item.name == Explorer) explorer = source.Name;
+                else library = source.Name;
+                MelonLogger.Msg($"RUMBLE found a linked mod path '{link}'. Using verified '{source.Name}' for '{item.path}' for this launch.");
+                continue;
+            }
             backup ??= Path.Combine(root, "backups for rollback", $"steam06-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N").Substring(0,8)}");
             string originalFile = $"f{rows.Count:x8}.bak";
             Directory.CreateDirectory(Path.Combine(backup, "original"));
@@ -206,7 +227,7 @@ internal static class RumbleExplorerSelection
             }
             rows.Add(new Original(relative.Replace('\\','/'), before, item.hash, originalFile, item.name));
         }
-        if (rows.Count == 0) return;
+        if (rows.Count == 0) return (explorer, library);
         var receipt = new { gameRoot = root, kind = "explorer-launch", files = rows };
         File.WriteAllText(Path.Combine(backup, "receipt.json"), JsonSerializer.Serialize(receipt));
         var applied = new List<Original>();
@@ -215,7 +236,7 @@ internal static class RumbleExplorerSelection
             foreach (var row in rows)
             {
                 string dest = Path.Combine(root, row.path);
-                if ((File.Exists(dest) ? Digest(dest) : null) != row.before)
+                if (LinkedPath(dest, root) != null || (File.Exists(dest) ? Digest(dest) : null) != row.before)
                     throw new IOException($"File changed since backup: '{dest}'.");
                 Replace(Path.Combine(cache, row.component + ".dll"), dest, row.after);
                 applied.Add(row);
@@ -226,13 +247,14 @@ internal static class RumbleExplorerSelection
             foreach (var row in applied)
             {
                 string dest = Path.Combine(root, row.path);
-                if (Digest(dest) != row.after) continue;
+                if (LinkedPath(dest, root) != null || Digest(dest) != row.after) continue;
                 if (row.before == null) File.Delete(dest);
                 else Replace(Path.Combine(backup, "original", row.originalFile), dest, row.before);
             }
             throw;
         }
         MelonLogger.Msg($"Restored the verified Explorer files. Originals and receipt: {backup}");
+        return (explorer, library);
     }
 
     private sealed record Original(string path, string before, string after, string originalFile, string component);

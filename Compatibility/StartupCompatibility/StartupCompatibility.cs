@@ -17,7 +17,11 @@ public static class StartupCompatibility
 
     internal static void InstallForVersion(string gameVersion, Action<string> log, Action<string> error)
     {
-        if (gameVersion != "0.6") return;
+        if (!Version.TryParse(gameVersion, out var version) || version.Major != 0 || version.Minor != 6)
+        {
+            log($"RUMBLE startup adapters skipped for game version '{gameVersion}'. This build supports the 0.6 series.");
+            return;
+        }
 
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         {

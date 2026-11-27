@@ -1,12 +1,12 @@
 # Verify or rebuild the public DLLs
 
-Check out `v0.7.3-rumble108.2-dev.11` to verify the public kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
+Check out `v0.7.3-rumble108.2-dev.12` to verify the dev.12 kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
 
 ```powershell
 git clone https://github.com/Faecous/rumble-melonloader-compat.git
 cd rumble-melonloader-compat
-git checkout v0.7.3-rumble108.2-dev.11
-.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.11-win-x64-small.zip'
+git checkout v0.7.3-rumble108.2-dev.12
+.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.12-win-x64-small.zip'
 ```
 
 The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and all 452 files inside the four library source archives against the checkout. [Versioned manifests](../manifests/)
@@ -19,7 +19,7 @@ $out = Join-Path $env:TEMP ('rumble-managed-' + (Get-Date -Format 'yyyyMMdd-HHmm
 Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) Â· [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.11/contents-small.txt)
+Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) Â· [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.12/contents-small.txt)
 
 ## Reproduce the additional dev.4 components
 
@@ -47,7 +47,7 @@ The source build and the installer both produce SHA-256 `2D2611EC3B8736E70C21666
 
 The RumbleModUI 2.1.2 overlay follows the same stock-input verification. Its maintainer build uses the public DLL and generated Unity references. [Overlay source, expected hashes and rebuild command](../Compatibility/ModUI/README.md)
 
-## Verify Explorer on dev.11
+## Verify Explorer on dev.11 and later
 
 Install an older UnityExplorer and UniverseLib, then run the installer. Check the active DLLs in the normal mod and library folders. Restore the older copies with the game closed and launch again. MelonLoader should log the originals' backup location and the two verified paths. Open **Object Explorer → Scene Explorer**, select **DontDestroyOnLoad** and inspect a player in the Gym. The log check below also detects multiple Explorer registrations or an unexpected DLL hash.
 

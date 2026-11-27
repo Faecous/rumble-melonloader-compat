@@ -190,6 +190,17 @@ $installedExplorer = Get-Digest (Get-Destination $explorer)
 $useUniverseLib = $IncludeUniverseLib -or [bool]$installedExplorer
 $menuInputHashes = @{}
 foreach ($rel in $fixed) {
+    if ($useUniverseLib -and $rel -in @($explorer,'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll')) {
+        $link = $null
+        for ($part = Get-Destination $rel; $part -and $part -ne $GameRoot; $part = [IO.Path]::GetDirectoryName($part)) {
+            $entry = Get-Item -Force -LiteralPath $part -ErrorAction SilentlyContinue
+            if ($entry -and ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $link = $part; break }
+        }
+        if ($link) {
+            Write-Host "Keeping the linked mod path $link. MelonLoader will select the verified Explorer files at launch."
+            continue
+        }
+    }
     if ($menuRepairs.ContainsKey($rel)) {
         $repair = $menuRepairs[$rel]
         $installedPath = Get-Destination $rel
@@ -236,22 +247,11 @@ foreach ($rel in $fixed) {
 }
 # Merge the two settings files with the user's own options.
 $destCfgPath = Get-Destination "$generator/Config.cfg"
-$oldCfg = if ([IO.File]::Exists($destCfgPath)) { Get-Content -LiteralPath $destCfgPath }
-$destCfg = if ($oldCfg) { $oldCfg } else { $cfg }
-foreach ($key in @('GameAssemblyHash','OldFiles','UnityVersion','DeobfuscationRegex')) {
-    $pattern = "^$key\s*="
-    $line = @($cfg -match $pattern)
-    if ($line.Count -ne 1 -or @($destCfg -match $pattern).Count -ne 1) { throw "Missing or ambiguous generator setting $key" }
-    $destCfg = @($destCfg | ForEach-Object { if ($_ -match $pattern) { $line[0] } else { $_ } })
-}
-$metaLine = 'RumbleMetadataHash = "' + $metadata + '"'
-if ($destCfg -match '^RumbleMetadataHash\s*=') {
-    $destCfg = @($destCfg | ForEach-Object { if ($_ -match '^RumbleMetadataHash\s*=') { $metaLine } else { $_ } })
-} else {
-    $destCfg = @($destCfg | ForEach-Object { $_; if ($_ -match '^GameAssemblyHash\s*=') { $metaLine } })
-}
+$oldCfg = if ([IO.File]::Exists($destCfgPath)) { [IO.File]::ReadAllLines($destCfgPath) }
+if (!($cfg -match '^RumbleMetadataHash\s*=')) { $cfg = @($cfg) + ('RumbleMetadataHash = "' + $metadata + '"') }
+$mergedConfig = Merge-RumbleGeneratorSettings $cfg $oldCfg
 $sources["$generator/Config.cfg"] = Join-Path $backup 'prepared-generator.cfg'
-[IO.File]::WriteAllLines($sources["$generator/Config.cfg"],[string[]]$destCfg)
+[IO.File]::WriteAllLines($sources["$generator/Config.cfg"],[string[]]$mergedConfig.Lines)
 $optionsPath = "$runtime/MelonLoader.runtimeconfig.json"
 $destOptions = Get-Content -Raw -LiteralPath (Get-Destination $optionsPath) | ConvertFrom-Json
 $enumSetting = $destOptions.runtimeOptions.configProperties.'Il2CppInterop.DisableEnumInjection'
@@ -279,11 +279,7 @@ foreach ($rel in @("$assemblies/Il2CppRUMBLE.Runtime.dll","$assemblies/Il2Cppmsc
 $newNames = $cache.Names
 $wrapperNames = @($sources.Keys | Where-Object { $_.StartsWith("$assemblies/") } | ForEach-Object { [IO.Path]::GetFileName($_) })
 if (Compare-Object ($newNames | Sort-Object) ($wrapperNames | Sort-Object)) { throw 'Generated file list differs from the prepared cache receipt.' }
-$oldNames = if ($oldCfg) {
-    $oldList = ($oldCfg -match '^OldFiles\s*=')[0] -replace '^OldFiles\s*=\s*','' -replace ',\s*\]$',']'
-    ConvertFrom-Json -InputObject $oldList
-}
-foreach ($name in $oldNames) {
+foreach ($name in $mergedConfig.OldFiles) {
     $rel = "$assemblies/$name"
     [void](Get-Destination $rel)
     if (!$sources.ContainsKey($rel)) { $sources[$rel] = $null }

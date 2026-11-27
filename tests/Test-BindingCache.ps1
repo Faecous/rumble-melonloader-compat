@@ -34,6 +34,38 @@ function Write-SampleFile([string]$Path,[string]$Text) {
     [IO.File]::WriteAllText($Path,$Text)
 }
 
+# Stock MelonLoader can persist dumper settings before it records a successful generation.
+function Test-PartialGeneratorSettings {
+    $section = '[Il2CppAssemblyGenerator]'
+    $stock = @($section, 'UnityVersion = "6000.6.6"', 'DumperVersion = "2022.1.0-pre-release.21"',
+        'DumperSCRSVersion = "2022.1.0-pre-release.21"', 'OldFiles = [ ]')
+    $prepared = @($section, 'GameAssemblyHash = "native"', 'RumbleMetadataHash = "metadata"',
+        'DeobfuscationRegex = ""', 'UnityVersion = "6000.6.6"', 'OldFiles = [ "Current.dll", ]')
+    foreach ($old in @(@{lines=$stock}, @{lines=@()}, @{lines=@('')}, @{lines=@('[Other]', 'UnityVersion = "keep"')})) {
+        $merged = Merge-RumbleGeneratorSettings $prepared $old.lines
+        foreach ($setting in $prepared) {
+            if (@($merged.Lines -ceq $setting).Count -ne 1) { throw "Lost or repeated setting $setting." }
+        }
+        if ($merged.OldFiles.Count -or (@($old.lines -like 'Dumper*').Count -ne @($merged.Lines -like 'Dumper*').Count)) {
+            throw 'Partial stock config lost a dumper setting or supplied a spurious old file.'
+        }
+        $again = Merge-RumbleGeneratorSettings $prepared $merged.Lines
+        if (Compare-Object $merged.Lines $again.Lines -SyncWindow 0) { throw 'Second config merge changed the result.' }
+    }
+    $old = @('[Other]', 'OldFiles = [ "DoNotRemove.dll" ]', '# comment', $section,
+        'OldFiles = [', '  "First.dll", # generated', "  'Second.db',", ']')
+    $merged = Merge-RumbleGeneratorSettings $prepared $old
+    if (($merged.OldFiles -join ',') -cne 'First.dll,Second.db' -or
+        ($merged.Lines[0..2] -join '|') -cne ($old[0..2] -join '|')) { throw 'Incorrect stored files or other-table handling.' }
+    foreach ($bad in @(@{lines=@($section, 'OldFiles = [ "../bad.dll" ]')},
+        @{lines=@($section, 'GameAssemblyHash = ""', 'GameAssemblyHash = ""')}, @{lines=@($section,$section)})) {
+        $rejected = $false
+        try { $null = Merge-RumbleGeneratorSettings $prepared $bad.lines } catch { $rejected=$true }
+        if (!$rejected) { throw 'Ambiguous or unsafe old configuration was accepted.' }
+    }
+    Write-Output 'Partial stock config, missing config, multi-table config, multiline file list and repeated installation passed.'
+}
+
 function Test-SteamRestore {
     $entry = Get-Command (Join-Path $PSScriptRoot '../Compatibility/RumblePatch.ps1')
     foreach ($selector in @('ProfileHome','PrepareOnly','IsolatedProfile','InstallForSteam')) {
@@ -284,6 +316,7 @@ try {
         throw 'Refreshing a profile lost a setting or left the old bindings active.'
     }
     Write-Output 'Binding cache parsing, missing-file detection, rollback and refresh passed.'
+    Test-PartialGeneratorSettings
     Test-SteamRestore
     Test-ProfileMigration
 } finally {
