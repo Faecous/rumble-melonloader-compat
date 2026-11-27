@@ -1,0 +1,87 @@
+{
+  "game": "Steam RUMBLE 0.6",
+  "steamBuild": 26953873,
+  "unity": "6000.6.6f1",
+  "platform": "Windows x64",
+  "scene": "Gym",
+  "loaderKit": "0.7.3-rumble108.2-dev.8",
+  "explorerVersion": "UnityExplorer-Rumble 4.13.1",
+  "universeLibSha256": "54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883",
+  "melonLoaderSha256": "D79D1E947AC16F6435A8840C1F1582434682F0A4160D0011F560D2CA3BB3B3D3",
+  "stockExplorer": {
+    "run": "20261127T161324853Z-",
+    "explorerSha256": "C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E",
+    "objects": [
+      {
+        "target": "Player Controller(Clone)",
+        "unityChildren": 11,
+        "unityComponents": 12,
+        "displayedChildren": 0,
+        "displayedComponents": 0,
+        "sceneLabel": "untitled"
+      },
+      {
+        "target": "TUTORIAL",
+        "unityChildren": 2,
+        "unityComponents": 2,
+        "displayedChildren": 0,
+        "displayedComponents": 0,
+        "sceneLabel": "untitled"
+      },
+      {
+        "target": "Inspector Control Root",
+        "unityChildren": 2,
+        "unityComponents": 2,
+        "displayedChildren": 0,
+        "displayedComponents": 0,
+        "sceneLabel": "untitled"
+      }
+    ]
+  },
+  "patchedExplorer": {
+    "run": "20261127T161418049Z-",
+    "explorerSha256": "B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823",
+    "objects": [
+      {
+        "target": "Player Controller(Clone)",
+        "unityChildren": 11,
+        "unityComponents": 12,
+        "displayedChildren": 11,
+        "displayedComponents": 12,
+        "sceneLabel": "Gym"
+      },
+      {
+        "target": "TUTORIAL",
+        "unityChildren": 2,
+        "unityComponents": 2,
+        "displayedChildren": 2,
+        "displayedComponents": 2,
+        "sceneLabel": "Gym"
+      },
+      {
+        "target": "Inspector Control Root",
+        "unityChildren": 2,
+        "unityComponents": 2,
+        "displayedChildren": 2,
+        "displayedComponents": 2,
+        "sceneLabel": "Gym"
+      }
+    ]
+  },
+  "cause": "The stock Inspector converts the SceneHandle to an integer in GameObjectInfoPanel.UpdateGameObjectInfo. Unity throws NotImplementedException in EntityId.op_Implicit before Explorer initializes the two lists.",
+  "fix": "The dev.4 and dev.8 kits carry the same Explorer DLL. It stores and compares Unity Scene values in the Inspector header.",
+  "checks": [
+    "Compared active UI row labels to Unity's direct child names and component types twice on each object.",
+    "Opened a child through its Inspector row, returned with View Parent, and opened a component through the Components row on each patched target.",
+    "The control object displayed one active child and one inactive child.",
+    "All 40 pre-existing files in the ordinary Mods, Plugins, UserLibs and UserData folders matched their before-test hashes and timestamps."
+  ],
+  "openedComponentFromDisplayedRow": {
+    "run": "20261127T161631624Z-",
+    "targets": {
+      "Player Controller(Clone)": "PlayerController",
+      "TUTORIAL": "TutorialHandler",
+      "Inspector Control Root": "BoxCollider"
+    }
+  }
+}
