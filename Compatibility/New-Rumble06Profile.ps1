@@ -12,16 +12,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+. (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 if ($BinaryPayload) { $BinaryPayload = (Resolve-Path -LiteralPath $BinaryPayload).Path }
 $GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 if ((Test-Path -LiteralPath $OutputDirectory) -or $OutputDirectory.StartsWith($GameRoot + '\',[StringComparison]::OrdinalIgnoreCase)) {
     throw 'Choose a new output directory outside the installed game.'
 }
-$engine = (Get-Item -LiteralPath (Join-Path $GameRoot 'UnityPlayer.dll')).VersionInfo.ProductVersion
-if ($engine -notmatch '^6000\.6\.6f1\b') { throw "This profile targets Unity 6000.6.6f1. Found $engine" }
-$meta = [IO.BinaryReader]::new([IO.File]::OpenRead((Join-Path $GameRoot 'RUMBLE_Data/il2cpp_data/Metadata/global-metadata.dat')))
-try { if ($meta.ReadUInt32().ToString('X8') -ne 'FAB11BAF' -or $meta.ReadInt32() -ne 108) { throw 'Expected metadata format 108.' } } finally { $meta.Dispose() }
+$inputs = Get-RumbleGameInput $GameRoot
 $sourceLoader = Join-Path $GameRoot 'MelonLoader'
 if ((Get-Item -LiteralPath "$sourceLoader/net6/MelonLoader.dll").VersionInfo.FileVersion -ne '0.7.3.0') { throw 'This profile targets MelonLoader 0.7.3.' }
 $genRel = 'Dependencies/Il2CppAssemblyGenerator'
@@ -80,7 +78,7 @@ function Copy-Required([string]$From,[string]$To) {
 }
 
 $native = Join-Path $GameRoot 'GameAssembly.dll'
-$nativeHash = (Get-FileHash -Algorithm SHA512 -LiteralPath $native).Hash
+$nativeHash = $inputs.NativeHash
 Write-Host 'Preparing the isolated loader'
 foreach ($name in @('net6','net35','net472','Documentation')) {
     if (Test-Path -LiteralPath "$sourceLoader/$name") { Copy-Item -LiteralPath "$sourceLoader/$name" -Destination $loader -Recurse }
@@ -89,7 +87,7 @@ foreach ($part in Get-ChildItem -LiteralPath "$sourceLoader/Dependencies") {
     if ($part.Name -ne 'Il2CppAssemblyGenerator') { Copy-Item -LiteralPath $part.FullName -Destination "$loader/Dependencies" -Recurse }
 }
 foreach ($file in Get-ChildItem -LiteralPath "$sourceLoader/$genRel" -File) { Copy-Required $file.FullName "$generator/$($file.Name)" }
-if (Test-Path -LiteralPath "$sourceLoader/$genRel/Il2CppInterop") { Copy-Item -LiteralPath "$sourceLoader/$genRel/Il2CppInterop" -Destination $generator -Recurse }
+[void][IO.Directory]::CreateDirectory((Join-Path $generator 'Il2CppInterop'))
 $explorer = 'UnityExplorer.ML.IL2CPP.CoreCLR.dll'
 $explorerHash = $null
 if (Test-Path -LiteralPath "$GameRoot/Mods/$explorer") {
@@ -168,9 +166,10 @@ foreach ($key in $settings.Keys) {
     if (@($config -match "^$key\s*=").Count -ne 1) { throw "Missing or ambiguous existing generator key $key" }
     $config = @($config | ForEach-Object { if ($_ -match "^$key\s*=") { "$key = $($settings[$key])" } else { $_ } })
 }
-if ((Get-FileHash -Algorithm SHA512 -LiteralPath $native).Hash -ne $nativeHash) { throw 'GameAssembly.dll changed during generation. Discard this build.' }
+$after = Get-RumbleGameInput $GameRoot
+if ($after.NativeHash -ne $nativeHash -or $after.MetadataHash -ne $inputs.MetadataHash) { throw 'Game files changed during generation. Retry with the updated game.' }
 [IO.File]::WriteAllLines("$generator/Config.cfg",[string[]]$config)
-[ordered]@{unity=$engine; metadata=108; gameAssemblySHA512=$nativeHash; readerSHA256=(Get-FileHash -LiteralPath "$cpp/Cpp2IL.exe").Hash
+[ordered]@{unity=$inputs.Unity; metadata=108; gameAssemblySHA512=$nativeHash; metadataSHA256=$inputs.MetadataHash; readerSHA256=(Get-FileHash -LiteralPath "$cpp/Cpp2IL.exe").Hash
     runtimeDumpSHA256=(Get-FileHash -LiteralPath "$cpp/cpp2il_out/RUMBLE.Runtime.dll").Hash; generatedFiles=$outputs.Count
     explorerSHA256=$explorerHash
 } | ConvertTo-Json | Set-Content -LiteralPath "$profileDir/generation.json" -Encoding utf8

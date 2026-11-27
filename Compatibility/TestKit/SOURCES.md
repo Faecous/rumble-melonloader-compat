@@ -22,4 +22,4 @@ $out = Join-Path $env:TEMP ('RumbleSourceBuild-' + (Get-Date -Format 'yyyyMMdd-H
 Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-The compiler maps source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Each DLL had the same SHA-256 in two separate build directories. Compare your results with the `payload/` entries in the tag's [published checksum lists](https://github.com/Faecous/rumble-melonloader-compat/tree/v0.7.3-rumble108.2-dev.2/manifests/0.7.3-rumble108.2-dev.2).
+The compiler maps source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Each DLL had the same SHA-256 in two separate build directories. Compare your results with the `payload/` entries in the tag's [published checksum lists](https://github.com/Faecous/rumble-melonloader-compat/tree/v0.7.3-rumble108.2-dev.3/manifests/0.7.3-rumble108.2-dev.3).

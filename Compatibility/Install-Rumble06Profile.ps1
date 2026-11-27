@@ -9,6 +9,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 $GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path
 $gameExe = Join-Path $GameRoot 'RUMBLE.exe'
 if (!(Test-Path -LiteralPath $gameExe)) { throw "Missing $gameExe" }
@@ -82,26 +83,27 @@ if ($RestoreBackup) {
 
 $ProfileRoot = (Resolve-Path -LiteralPath $ProfileRoot).Path
 if ($ProfileRoot -eq $GameRoot) { throw 'Select a separate prepared profile.' }
-if (!$DummyDirectory) { $DummyDirectory = Join-Path $ProfileRoot $dummies }
+$explicitDump = $PSBoundParameters.ContainsKey('DummyDirectory')
+if (!$explicitDump) { $DummyDirectory = Join-Path $ProfileRoot $dummies }
 foreach ($base in @($GameRoot,$ProfileRoot)) {
     if ((Get-Item -LiteralPath (Join-Path $base "$runtime/MelonLoader.dll")).VersionInfo.FileVersion -ne '0.7.3.0') { throw "Expected MelonLoader 0.7.3 in $base" }
 }
-$version = (Get-Item -LiteralPath (Join-Path $GameRoot 'UnityPlayer.dll')).VersionInfo.ProductVersion
-if ($version -notmatch '^6000\.6\.6f1\b') { throw "This repair was tested on 6000.6.6f1. Found $version" }
-$metadata = [IO.BinaryReader]::new([IO.File]::OpenRead((Join-Path $GameRoot 'RUMBLE_Data/il2cpp_data/Metadata/global-metadata.dat')))
-try {
-    if ($metadata.ReadUInt32() -ne 0xFAB11BAFu -or $metadata.ReadInt32() -ne 108) { throw 'Expected RUMBLE metadata format 108' }
-} finally { $metadata.Dispose() }
-$nativeHash = (Get-FileHash -LiteralPath (Join-Path $GameRoot 'GameAssembly.dll') -Algorithm SHA512).Hash
+$inputs = Get-RumbleGameInput $GameRoot
+$nativeHash = $inputs.NativeHash
+$cache = Get-RumbleBindingCache $ProfileRoot
+if (!$cache.Complete -or $cache.Hash -ne $nativeHash) { throw 'Prepare current binding files for this game before installing.' }
+$marker = Join-Path $ProfileRoot 'binding-metadata.sha256'
+if ([IO.File]::Exists($marker) -and [IO.File]::ReadAllText($marker).Trim() -ne $inputs.MetadataHash) { throw 'The profile was prepared for different metadata. Refresh it before installing.' }
 $manifest = Join-Path $ProfileRoot 'generation.json'
-if (Test-Path -LiteralPath $manifest) {
-    $generation = Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json
-    if ($generation.gameAssemblySHA512 -ne $nativeHash -or $generation.runtimeDumpSHA256 -ne (Get-Digest (Join-Path $DummyDirectory 'RUMBLE.Runtime.dll'))) {
-        throw 'Prepared input hashes disagree with the native game or Cpp2IL dump.'
-    }
+$generation = if (Test-Path -LiteralPath $manifest) { Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json }
+$dumpHash = Get-Digest (Join-Path $DummyDirectory 'RUMBLE.Runtime.dll')
+$useDump = [bool]$dumpHash
+if ($generation -and $generation.gameAssemblySHA512 -eq $nativeHash -and $generation.runtimeDumpSHA256 -and $generation.runtimeDumpSHA256 -ne $dumpHash) { $useDump = $false }
+if ($explicitDump -and !$useDump) { throw 'The explicitly selected Cpp2IL dump is missing or differs from its generation receipt.' }
+if (!$explicitDump -and !$useDump) {
+    Write-Verbose 'Installing verified bindings without the optional intermediate Cpp2IL dump.'
 }
 $cfg = Get-Content -LiteralPath (Join-Path $ProfileRoot "$generator/Config.cfg")
-if ($cfg -notcontains ('GameAssemblyHash = "' + $nativeHash + '"')) { throw 'The prepared bindings belong to a different GameAssembly.dll.' }
 if ($cfg -notcontains 'UnityVersion = "6000.6.6"') { throw 'Prepared profile has a different Unity dependency version.' }
 $options = Get-Content -Raw -LiteralPath (Join-Path $ProfileRoot "$runtime/MelonLoader.runtimeconfig.json") | ConvertFrom-Json
 if ($options.runtimeOptions.configProperties.'Il2CppInterop.DisableEnumInjection' -ne $true) { throw 'Expected the tested native enum extension opt-out.' }
@@ -115,7 +117,9 @@ foreach ($rel in $fixed) {
     $sources[$rel] = (Get-Item -LiteralPath (Join-Path $ProfileRoot $rel)).FullName
 }
 # Merge the two settings files with the user's own options.
-$destCfg = Get-Content -LiteralPath (Get-Destination "$generator/Config.cfg")
+$destCfgPath = Get-Destination "$generator/Config.cfg"
+$oldCfg = if ([IO.File]::Exists($destCfgPath)) { Get-Content -LiteralPath $destCfgPath }
+$destCfg = if ($oldCfg) { $oldCfg } else { $cfg }
 foreach ($key in @('GameAssemblyHash','OldFiles','UnityVersion','DeobfuscationRegex')) {
     $pattern = "^$key\s*="
     $line = @($cfg -match $pattern)
@@ -129,19 +133,20 @@ $destOptions.runtimeOptions.configProperties['Il2CppInterop.DisableEnumInjection
 $sources["$runtime/MelonLoader.runtimeconfig.json"] = Join-Path $backup 'prepared-runtimeconfig.json'
 $destOptions | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $sources["$runtime/MelonLoader.runtimeconfig.json"] -Encoding utf8
 
-foreach ($pair in @(@($assemblies,(Join-Path $ProfileRoot $assemblies)),@($dummies,$DummyDirectory),@($unity,(Join-Path $ProfileRoot $unity)))) {
+$directories = @(@($assemblies,(Join-Path $ProfileRoot $assemblies)),@($unity,(Join-Path $ProfileRoot $unity)))
+if ($useDump) { $directories += ,@($dummies,$DummyDirectory) }
+foreach ($pair in $directories) {
     $relDir,$sourceDir = $pair
     foreach ($item in (Get-ChildItem -LiteralPath $sourceDir -File | Where-Object Extension -in '.dll','.db')) { $sources["$relDir/$($item.Name)"] = $item.FullName }
 }
 foreach ($rel in @("$assemblies/Il2CppRUMBLE.Runtime.dll","$assemblies/Il2Cppmscorlib.dll","$assemblies/UnityEngine.CoreModule.dll",
-        "$assemblies/MethodAddressToToken.db","$assemblies/MethodXrefScanCache.db","$dummies/RUMBLE.Runtime.dll","$unity/UnityEngine.CoreModule.dll")) {
+        "$assemblies/MethodAddressToToken.db","$assemblies/MethodXrefScanCache.db","$unity/UnityEngine.CoreModule.dll")) {
     if (!$sources.ContainsKey($rel)) { throw "Missing prepared output $rel" }
 }
 $newNames = @((($cfg -match '^OldFiles\s*=')[0] -replace '^OldFiles\s*=\s*','') | ConvertFrom-Json)
 $wrapperNames = @($sources.Keys | Where-Object { $_.StartsWith("$assemblies/") } | ForEach-Object { [IO.Path]::GetFileName($_) })
 if (Compare-Object ($newNames | Sort-Object) ($wrapperNames | Sort-Object)) { throw 'Generated file list differs from the prepared cache receipt.' }
-$oldCfg = Get-Content -LiteralPath (Get-Destination "$generator/Config.cfg")
-$oldNames = @((($oldCfg -match '^OldFiles\s*=')[0] -replace '^OldFiles\s*=\s*','') | ConvertFrom-Json)
+$oldNames = if ($oldCfg) { (($oldCfg -match '^OldFiles\s*=')[0] -replace '^OldFiles\s*=\s*','') | ConvertFrom-Json }
 foreach ($name in $oldNames) {
     $rel = "$assemblies/$name"
     [void](Get-Destination $rel)

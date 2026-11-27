@@ -1,8 +1,8 @@
 # RUMBLE 0.6 MelonLoader patch
 
-Unofficial Windows x64 test kit for Steam RUMBLE build `26953873` and MelonLoader `0.7.3`.
+Unofficial Windows x64 patch for Steam RUMBLE on Unity `6000.6.6f1`, IL2CPP metadata `108` and MelonLoader `0.7.3`. Tested on build `26953873`.
 
-- Reads IL2CPP metadata 108 with Cpp2IL `development.1743` and regenerates the game's C# bindings with Il2CppInterop `1.5.3`.
+- Reads metadata 108 with Cpp2IL `development.1743`. First setup uses Il2CppInterop `1.5.3`. On a compatible update, MelonLoader regenerates the bindings on launch. [Clean and previous-cache tests](docs/AutomaticBindings.md)
 - Updates Il2CppInterop for Unity `6000.6.6f1` and sets `Il2CppInterop.DisableEnumInjection=true` to skip the enum hook that crashed at startup.
 - For UnityExplorer, installs a UniverseLib fix that reads scene roots through Unity's public API.
 

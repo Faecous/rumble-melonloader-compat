@@ -13,7 +13,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.2-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.3-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))
@@ -56,9 +56,11 @@ if (!$DownloadReader) {
 Copy-Pinned "$DownloadCache/upstream-plugin.nupkg" 'payload/upstream-plugin.nupkg' 'F059DFE7BA308E1EC99D82E2D93252CADA95CF0B2ACAACE3C0FCECF83656E000'
 Copy-Pinned "$PSScriptRoot/patches/il2cppinterop-unity-6000.6.patch" 'Compatibility/patches/il2cppinterop-unity-6000.6.patch' '870E55E7090465EFD95CEEEC6326CEA9FE1C090B8FEFB11CD97537D438EAAB0B'
 foreach ($name in @('Start RUMBLE Test.cmd','Start-RumbleTest.ps1','SOURCES.md','README.md')) { Copy-Item -LiteralPath "$PSScriptRoot/TestKit/$name" -Destination $kit }
-foreach ($name in @('Build-RumbleLibraries.ps1','New-Rumble06Profile.ps1','Install-Rumble06Profile.ps1')) { Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$kit/Compatibility" }
+foreach ($name in @('Build-RumbleLibraries.ps1','New-Rumble06Profile.ps1','Install-Rumble06Profile.ps1','RumbleBindingCache.ps1')) { Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$kit/Compatibility" }
 foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
-foreach ($name in @('ThirdPartyChanges.md','Installation.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
+foreach ($name in @('ThirdPartyChanges.md','Installation.md','AutomaticBindings.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
+[void][IO.Directory]::CreateDirectory("$kit/docs/evidence")
+Copy-Item -LiteralPath "$PSScriptRoot/../docs/evidence/automatic-bindings-26953873.json" -Destination "$kit/docs/evidence"
 
 Write-SourceArchive $InteropSource '81a6f78c8b653e0da4a3420ac4cd00819e8b6292' 'Il2CppInterop-patched' @(
     'Il2CppInterop.Common','Il2CppInterop.Runtime','Il2CppInterop.HarmonySupport','Directory.Build.props','global.json','logo','README.md','LICENSE'

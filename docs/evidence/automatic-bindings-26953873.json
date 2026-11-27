@@ -1,0 +1,87 @@
+{
+  "verificationDate": "2026-11-27",
+  "platform": "Windows x64",
+  "steamBuild": 26953873,
+  "unity": "6000.6.6f1",
+  "metadata": 108,
+  "melonLoader": "0.7.3",
+  "gameAssemblySHA512": "01BA7079928AC1593732A17015E7B8E5B6B9A8194182E10546C78A727E9F8DA4AEEE7A6F1A9A8889923024D4CCC1171DD4D59961555C3FA96CE8FBF79776220B",
+  "metadataSHA256": "0D892E808489A5646B02096013A678466755DFFEE5C56C40C2289CFE39A87274",
+  "melonLoaderAssemblyGeneratorSHA256": "4B9C8A48640BEFE1840F7ED0A1059DB173B22B319C4F684CE7E1D8794802B4DC",
+  "cpp2ilBuild": "2022.1.0-development.1743",
+  "cpp2ilSHA256": "AB1951A094CED84741914070B24077640F1BD38551ABC3CF0A53BA0C6AAB3775",
+  "cpp2ilPluginSHA256": "2239F15CC82E5AEE545E10B71A924A11B3825E45E6625211F434636A161476D7",
+  "runs": [
+    {
+      "libraries": "stock libraries with updated reader",
+      "generatorInformationalVersion": "1.5.1-ci.845+f03c8f4ae507d47ea814f3d11d1ec6b0391c1576",
+      "generatorSHA256": "84DE44214ABF234A419A991F0B9DC91E2E39FCEB2CC0A4136A79FA369777FF23",
+      "startingCachedGameAssemblySHA512": "",
+      "startingFiles": 0,
+      "oldFilesDeleted": 0,
+      "newDlls": 181,
+      "newLookupDatabases": 2,
+      "newFilesMoved": 183,
+      "cacheHashMatchesGame": true,
+      "recordedFileListMatchesDisk": true,
+      "fileNamesMatchStandaloneGenerator": true,
+      "rewriteTypeRefException": false,
+      "accessDenied": false,
+      "il2CppSupportModuleLoaded": false
+    },
+    {
+      "libraries": "published dev.2",
+      "generatorInformationalVersion": "1.5.3+dbda1cb353b0f4253345dc45136d170b9e50a5a0",
+      "generatorSHA256": "95364BF2686F50D114784E482A0E78C472F6A649D07EA31A075328B2B756899D",
+      "startingCachedGameAssemblySHA512": "",
+      "startingFiles": 0,
+      "oldFilesDeleted": 0,
+      "newDlls": 181,
+      "newLookupDatabases": 2,
+      "newFilesMoved": 183,
+      "cacheHashMatchesGame": true,
+      "recordedFileListMatchesDisk": true,
+      "fileNamesMatchStandaloneGenerator": true,
+      "rewriteTypeRefException": false,
+      "accessDenied": false,
+      "il2CppSupportModuleLoaded": true
+    },
+    {
+      "libraries": "stock libraries with updated reader",
+      "generatorInformationalVersion": "1.5.1-ci.845+f03c8f4ae507d47ea814f3d11d1ec6b0391c1576",
+      "generatorSHA256": "84DE44214ABF234A419A991F0B9DC91E2E39FCEB2CC0A4136A79FA369777FF23",
+      "startingCachedGameAssemblySHA512": "4BF7C37319EF102B56D0D9B8BEBD0DF72864D9151A4A25EF2E1D0C5A8ED8C9A0ECD06A48FFB3FEF8D108C9BF9A5A610708C77166267F718CC50C5DA9C871184B",
+      "startingFiles": 172,
+      "oldFilesDeleted": 172,
+      "newDlls": 181,
+      "newLookupDatabases": 2,
+      "newFilesMoved": 183,
+      "cacheHashMatchesGame": true,
+      "recordedFileListMatchesDisk": true,
+      "fileNamesMatchStandaloneGenerator": true,
+      "rewriteTypeRefException": false,
+      "accessDenied": false,
+      "il2CppSupportModuleLoaded": false
+    }
+  ],
+  "dev3LauncherRuns": [
+    {
+      "test": "automatic rebuild",
+      "oldFilesDeleted": 172,
+      "bindingFilesInstalled": 183,
+      "bindingFilesPresent": 183,
+      "unityExplorerInitialized": true,
+      "scene": "Gym",
+      "fourPatchedLibraryHashesMatched": true
+    },
+    {
+      "test": "cache reuse",
+      "oldFilesDeleted": 0,
+      "bindingFilesInstalled": 0,
+      "bindingFilesPresent": 183,
+      "unityExplorerInitialized": true,
+      "scene": "Gym",
+      "fourPatchedLibraryHashesMatched": true
+    }
+  ]
+}
