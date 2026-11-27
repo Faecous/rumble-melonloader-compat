@@ -1,25 +1,22 @@
-# Running the test kit
+# Install for Steam
 
-The patch targets Steam RUMBLE, Unity `6000.6.6f1`, metadata `108`, MelonLoader `0.7.3` x64 and the x64 .NET 6 runtime. Build `26953873` was tested in game. The small kit downloads the metadata reader on first setup. The larger kit includes the same reader. [MelonLoader 0.7.3](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.3) · [.NET 6 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/6.0)
+Close RUMBLE. Extract the kit and double-click **Install RUMBLE Patch.cmd** once. Wait for **Installed**, then open RUMBLE with Steam's **Play** button or your usual Steam shortcut. You can remove the extracted kit. No Steam launch options are required.
 
-## Separate test profile
+Both kits install the same files. The larger ZIP includes the Cpp2IL reader. The small ZIP downloads it on first setup. Prerequisites are Windows x64, MelonLoader 0.7.3 x64 and the .NET 6 x64 runtime. This release targets Unity `6000.6.6f1` and IL2CPP metadata `108`. [Official MelonLoader](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.3) · [.NET 6 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/6.0)
 
-Extract the ZIP and run **Start RUMBLE Test.cmd**. It prepares the profile once and passes its location to Steam for that launch. The profile has its own `Mods`, `Plugins`, `UserData`, `UserLibs` and `MelonLoader/Latest.log`. The only mod it can copy on setup is the public RUMBLE UnityExplorer DLL, if already installed. RUMBLE's own saves and settings are shared. Launch normally through Steam to use your regular profile.
+The installer finds RUMBLE in your Steam libraries, prepares the C# bindings in a temporary folder and installs them into the game. It updates the loader runtime, the assembly-generator module, its reader, reference assemblies and configuration. Steam then runs the installed generator inside the game process. It checks the native game hash, the metadata fingerprint and the recorded binding files on each launch.
 
-On a later update with the same Unity version and metadata format, the launcher checks the native game hash, metadata hash and recorded binding filenames. MelonLoader regenerates stale or missing bindings on launch. Existing dev.2 profiles are reused. A different Unity version or metadata format needs a new compatibility check. [Automatic rebuild tests](AutomaticBindings.md)
+Steam starts RUMBLE with its normal game directory. Each mod controls where it stores its own files, including paths it resolves relative to the game. Continue using the same mod manager, folders and preferences after installing the patch.
 
-`Start RUMBLE Test.cmd -PrepareOnly` prepares current bindings without launching the game. If the profile already exists, it stages the refresh in a separate run and replaces its generated bindings in place. The active profile path stays the same. The staging run holds the previous binding directories under `previous-bindings`.
+Player mods, plugins, settings and logs stay in their regular game folders. The optional Explorer repair recognizes the upstream RUMBLE 4.13.1 DLL by SHA-256. It updates that DLL and adds or updates its matching UniverseLib dependency. The default install keeps custom Explorer and UniverseLib builds. [Exact changes and hashes](ThirdPartyChanges.md)
 
-## Normal Steam installation
+## Rollback
 
-The patch also reached the Gym from the normal game directory. To use this route, close RUMBLE and run the following in PowerShell 7.2 or later from the extracted kit. Substitute your game path and the prepared profile path. The installer creates MelonLoader’s generator configuration on first use.
+Open **backups for rollback** inside your RUMBLE game folder. Each installation has a dated subfolder containing its receipt and original files. The loader uses the `binding-cache` subfolder for recovery when an update is interrupted. The installer collects earlier backups that its receipts identify as belonging to this game. To restore an installation, close RUMBLE and use the dated folder printed by the installer.
 
 ```powershell
-.\Compatibility\Install-Rumble06Profile.ps1 -GameRoot 'D:\SteamLibrary\steamapps\common\RUMBLE' -ProfileRoot 'C:\path\to\profile'
+$game = 'D:\SteamLibrary\steamapps\common\RUMBLE'
+.\Compatibility\Install-Rumble06Profile.ps1 -GameRoot $game -RestoreBackup "$game\backups for rollback\<dated folder>"
 ```
 
-This updates loader dependencies, configuration and generated bindings. In either mode, the kit installs the UniverseLib fix when the destination uses UnityExplorer or you pass `-IncludeUniverseLib`. For another UniverseLib-dependent mod, pass that switch both when preparing the profile and when installing it into the game. The in-place installer backs up files it replaces and prints the backup location. To undo it, close RUMBLE and run the same script with `-GameRoot` and `-RestoreBackup 'C:\path\to\backup'`. [Installer and file list](../Compatibility/Install-Rumble06Profile.ps1)
-
-After an in-place install, a normal Steam launch uses MelonLoader’s `GameAssembly.dll` hash check. If an update changes only the metadata, preparing the profile again and applying it refreshes the normal installation too.
-
-The tested platform is **Windows x64**. The launcher uses the Windows Steam registry and a Windows x64 Cpp2IL reader. Linux and Steam Proton still need a tested launch and dependency setup.
+Restore verifies each saved file and checks for changes made since installation. If it reports a conflict, its message names the file and the saved original remains in the backup.

@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# Shared by the Windows launcher and its offline profile builder.
+# Shared by the Steam installer and binding preparation.
 function Get-RumbleGameInput([string]$GameRoot) {
     $unity = (Get-Item -LiteralPath (Join-Path $GameRoot 'UnityPlayer.dll')).VersionInfo.ProductVersion
     if ($unity -notmatch '^6000\.6\.6f1\b') { throw "This patch supports Unity 6000.6.6f1. Found $unity." }
@@ -15,16 +15,33 @@ function Get-RumbleGameInput([string]$GameRoot) {
     }
 }
 
+function Get-RumbleSteamComponents {
+    [ordered]@{
+        'MelonLoader/net6/MelonLoader.dll' = '8BBFBA5AF9E5FAA3D8527D1382A8CA57AC6703F7D6CCD6FB7A3D302E42A6E1D0'
+        'MelonLoader/Dependencies/Il2CppAssemblyGenerator/Il2CppAssemblyGenerator.dll' = 'F1947E869C8CD5DAE2A21AAE8A189C656398342A7E12ADBB0FC6B0AAFCEF9C43'
+        'MelonLoader/Dependencies/Il2CppAssemblyGenerator/RumbleStartupCompatibility.dll' = 'A5C1C1B244C4FAA8FBBE2E40914EF0A6CE85A39F12D21CC88D17B9F94AAA439D'
+    }
+}
+
+function Write-RumbleFileProgress([string]$Activity,[int]$Done,[int]$Total) {
+    if ($Total -le 0) { return }
+    $percent = [int][math]::Floor(100.0 * $Done / $Total)
+    Write-Progress -Activity $Activity -Status "$Done of $Total files" -PercentComplete $percent -Completed:($Done -eq $Total)
+    # Redirected output and older console hosts still show the four milestones.
+    $quarter = [int][math]::Floor(4.0 * $Done / $Total)
+    if ($Done -eq 0 -or $quarter -gt [math]::Floor(4.0 * ($Done - 1) / $Total)) {
+        Write-Host ("{0}  [{1}{2}] {3}/{4}" -f $Activity, ('#' * $quarter), ('-' * (4 - $quarter)), $Done, $Total)
+    }
+}
+
 function Write-RumbleText([string]$Path,[string]$Value) {
     $temp = "$Path.$([guid]::NewGuid()).tmp"
-    $backup = "$temp.previous"
     try {
         [IO.File]::WriteAllText($temp,$Value,[Text.UTF8Encoding]::new($false))
-        if ([IO.File]::Exists($Path)) { [IO.File]::Replace($temp,$Path,$backup) }
+        if ([IO.File]::Exists($Path)) { [IO.File]::Replace($temp,$Path,[System.Management.Automation.Language.NullString]::Value) }
         else { [IO.File]::Move($temp,$Path) }
     } finally {
         if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
-        if ([IO.File]::Exists($backup)) { [IO.File]::Delete($backup) }
     }
 }
 
@@ -46,57 +63,6 @@ function Get-RumbleBindingCache([string]$ProfileDir) {
         if (![IO.File]::Exists((Join-Path "$loader/Il2CppAssemblies" $name))) { $complete = $false }
     }
     foreach ($name in $required) { if ($names -notcontains $name) { $complete = $false } }
-    [pscustomobject]@{ Path=$configPath; Text=$config; HashPattern=$hashLine; Hash=$match[0].Groups[1].Value; Complete=$complete; Count=$names.Count }
-}
-
-# Refresh an existing profile after -PrepareOnly without replacing its mods, settings or logs.
-# The caller built PreparedDir as a new sibling run under the same locked profile home.
-function Set-RumblePreparedBindings([string]$ProfileDir,[string]$PreparedDir) {
-    $activeDir = (Resolve-Path -LiteralPath $ProfileDir).Path
-    $prepared = (Resolve-Path -LiteralPath $PreparedDir).Path
-    $homeDir = [IO.Directory]::GetParent([IO.Directory]::GetParent($activeDir).FullName).FullName
-    $preparedRun = [IO.Directory]::GetParent($prepared).FullName
-    if ($prepared -eq $activeDir -or [IO.Directory]::GetParent($preparedRun).FullName -ne $homeDir -or
-        [IO.Path]::GetFileName($activeDir) -ne 'profile' -or [IO.Path]::GetFileName($prepared) -ne 'profile') { throw 'Expected two separate runs in the same profile home.' }
-
-    $generator = 'MelonLoader/Dependencies/Il2CppAssemblyGenerator'
-    $current = Get-RumbleBindingCache $activeDir
-    $new = Get-RumbleBindingCache $prepared
-    if (!$new.Complete) { throw 'Offline regeneration produced incomplete bindings.' }
-    $merged = $current.Text
-    foreach ($key in @('GameAssemblyHash','OldFiles','DeobfuscationRegex','UnityVersion')) {
-        $pattern = '(?m)^' + $key + '[ \t]*=[^\r\n]*'
-        $value = [regex]::Matches($new.Text,$pattern)
-        if ($value.Count -ne 1 -or [regex]::Matches($merged,$pattern).Count -ne 1) { throw "Missing or ambiguous generator setting $key." }
-        $merged = [regex]::Replace($merged,$pattern,[Text.RegularExpressions.MatchEvaluator]{param($m) $value[0].Value})
-    }
-    $saved = Join-Path $preparedRun 'previous-bindings'
-    [void][IO.Directory]::CreateDirectory($saved)
-    $relDirs = @('MelonLoader/Il2CppAssemblies',"$generator/Cpp2IL/cpp2il_out")
-    $movedOld = [Collections.Generic.List[string]]::new()
-    $movedNew = [Collections.Generic.List[string]]::new()
-    $receipt = Join-Path $activeDir 'generation.json'
-    $oldReceipt = [IO.File]::ReadAllText($receipt)
-    try {
-        foreach ($rel in $relDirs) {
-            $from = Join-Path $prepared $rel
-            $to = Join-Path $activeDir $rel
-            $previous = Join-Path $saved ([IO.Path]::GetFileName($rel))
-            if ([IO.Directory]::Exists($to)) { [IO.Directory]::Move($to,$previous); $movedOld.Add($rel) }
-            [IO.Directory]::Move($from,$to)
-            $movedNew.Add($rel)
-        }
-        Write-RumbleText $receipt ([IO.File]::ReadAllText((Join-Path $prepared 'generation.json')))
-        Write-RumbleText $current.Path $merged
-    } catch {
-        for ($index = $movedNew.Count - 1; $index -ge 0; $index--) {
-            $rel = $movedNew[$index]
-            [IO.Directory]::Move((Join-Path $activeDir $rel),(Join-Path $prepared $rel))
-        }
-        foreach ($rel in $movedOld) {
-            [IO.Directory]::Move((Join-Path $saved ([IO.Path]::GetFileName($rel))),(Join-Path $activeDir $rel))
-        }
-        Write-RumbleText $receipt $oldReceipt
-        throw
-    }
+    $metadata = [regex]::Match($config,'(?m)^RumbleMetadataHash[ \t]*=[ \t]*"([0-9A-Fa-f]{64})"[ \t]*\r?$')
+    [pscustomobject]@{ Path=$configPath; Text=$config; HashPattern=$hashLine; Hash=$match[0].Groups[1].Value; MetadataHash=$metadata.Groups[1].Value; Complete=$complete; Count=$names.Count; Names=$names }
 }

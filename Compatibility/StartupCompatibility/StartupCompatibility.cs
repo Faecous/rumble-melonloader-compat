@@ -1,0 +1,68 @@
+using System.Reflection;
+using System.Security.Cryptography;
+using HarmonyLib;
+using HarmonyPatcher = HarmonyLib.Harmony;
+using MelonLoader;
+using UnityEngine;
+
+namespace RumbleStartupCompatibility;
+
+public static class StartupCompatibility
+{
+    public static void Install(MelonLogger.Instance logger)
+    {
+        // The generator invokes this on the main thread, after the IL2CPP support module is ready.
+        InstallForVersion(Application.version, message => logger.Msg(message), message => logger.Error(message));
+    }
+
+    internal static void InstallForVersion(string gameVersion, Action<string> log, Action<string> error)
+    {
+        if (gameVersion != "0.6") return;
+
+        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            switch (assembly.GetName().Name)
+            {
+                case "LoaderSkipper":
+                    InstallKnown(assembly, new Guid("22efc0e9-8826-426b-96f9-14ddf15e5923"),
+                        "90E7562FFC3CB2FF33F173E4D9824D9B86CDCE642E7B557ABB21602CE096209C",
+                        "rumble.compatibility.loaderskipper.input", LoaderSkipperGuard.Install, log, error);
+                    break;
+                case "RumbleModdingAPI":
+                    InstallKnown(assembly, new Guid("71eba7bc-5568-4765-a96b-5e8a798cceb4"),
+                        "3B3BC8805A234E9502F4F02B5C12856BD72E3D4C6E7D80CB3429EDEA40201101",
+                        "rumble.compatibility.rmapi.gym", RmapiGymCompatibility.Install, log, error);
+                    break;
+            }
+        }
+    }
+
+    private static void InstallKnown(Assembly assembly, Guid mvid, string sha256, string patchId,
+        Action<Assembly, HarmonyPatcher, Action<string>> install, Action<string> log, Action<string> error)
+    {
+        try
+        {
+            if (assembly.ManifestModule.ModuleVersionId != mvid || string.IsNullOrEmpty(assembly.Location))
+            {
+                log($"Skipped startup compatibility for an unrecognized {assembly.GetName().Name} module.");
+                return;
+            }
+
+            using (var file = File.OpenRead(assembly.Location))
+            using (var digest = SHA256.Create())
+            {
+                if (Convert.ToHexString(digest.ComputeHash(file)) != sha256)
+                {
+                    log($"Skipped startup compatibility for {assembly.GetName().Name} because its file hash differs from the supported release.");
+                    return;
+                }
+            }
+
+            install(assembly, new HarmonyPatcher(patchId), log);
+        }
+        catch (Exception ex)
+        {
+            error($"Could not install startup compatibility for {assembly.GetName().Name}. {ex}");
+        }
+    }
+}

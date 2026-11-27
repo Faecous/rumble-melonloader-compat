@@ -1,0 +1,579 @@
+diff --git a/Dependencies/Il2CppAssemblyGenerator/Config.cs b/Dependencies/Il2CppAssemblyGenerator/Config.cs
+index baef8ed..6931af9 100644
+--- a/Dependencies/Il2CppAssemblyGenerator/Config.cs
++++ b/Dependencies/Il2CppAssemblyGenerator/Config.cs
+@@ -1,4 +1,4 @@
+-﻿using System;
++using System;
+ using System.Collections.Generic;
+ using System.IO;
+ using MelonLoader.Preferences;
+@@ -25,11 +25,32 @@ namespace MelonLoader.Il2CppAssemblyGenerator
+                 Save();
+         }
+ 
+-        internal static void Save() => Category.SaveToFile(false);
++        internal static void Save()
++        {
++            // Publish the cache manifest as one file. The loader's normal preference writer can
++            // return after a failed write, so it cannot signal durability to the cache transaction.
++            var file = Category.File;
++            if (file.WasError || !file.ShouldSave)
++                throw new IOException("The binding cache configuration cannot be saved.");
++            file.document.PutValue(Category.Identifier, Category.Save());
++            string temporary = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
++            try
++            {
++                File.WriteAllText(temporary, file.document.SerializedValue);
++                File.Move(temporary, FilePath, overwrite: true);
++            }
++            finally
++            {
++                if (File.Exists(temporary))
++                    File.Delete(temporary);
++            }
++            MelonPreferences.OnPreferencesSaved.Invoke(FilePath);
++        }
+ 
+         public class AssemblyGeneratorConfiguration
+         {
+             public string GameAssemblyHash = null;
++            public string RumbleMetadataHash = null;
+             public string DeobfuscationRegex = null;
+             public string UnityVersion = "0.0.0.0";
+             public string DumperVersion = "0.0.0.0";
+@@ -37,4 +58,4 @@ namespace MelonLoader.Il2CppAssemblyGenerator
+             public List<string> OldFiles = new List<string>();
+         }
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/Dependencies/Il2CppAssemblyGenerator/Core.cs b/Dependencies/Il2CppAssemblyGenerator/Core.cs
+index 88e940a..f08fc9b 100644
+--- a/Dependencies/Il2CppAssemblyGenerator/Core.cs
++++ b/Dependencies/Il2CppAssemblyGenerator/Core.cs
+@@ -1,5 +1,6 @@
+-﻿using System.IO;
++using System.IO;
+ using System.Net.Http;
++using System.Linq;
+ using MelonLoader.Il2CppAssemblyGenerator.Packages;
+ using MelonLoader.Il2CppAssemblyGenerator.Packages.Models;
+ using MelonLoader.Modules;
+@@ -51,12 +52,71 @@ namespace MelonLoader.Il2CppAssemblyGenerator
+ #endif
+             ManagedPath = MelonEnvironment.MelonManagedDirectory;
+             BasePath = MelonEnvironment.Il2CppAssemblyGeneratorDirectory;
++            MelonEvents.OnApplicationStart.Subscribe(InstallStartupCompatibility, priority: -1000);
++        }
++
++        private static void InstallStartupCompatibility()
++        {
++            try
++            {
++                var helper = System.Reflection.Assembly.LoadFrom(Path.Combine(BasePath, "RumbleStartupCompatibility.dll"));
++                helper.GetType("RumbleStartupCompatibility.StartupCompatibility", throwOnError: true)
++                    .GetMethod("Install", new[] { typeof(MelonLogger.Instance) })
++                    .Invoke(null, new object[] { Logger });
++            }
++            catch (System.Exception ex)
++            {
++                Logger.Error("Could not install the RUMBLE startup compatibility adapters.", ex);
++            }
+         }
+ 
+         private static int Run()
++        {
++            try
++            {
++                using var publication = new RumbleBindingPublication(MelonEnvironment.Il2CppAssembliesDirectory,
++                    message => Logger.Msg(message), message => Logger.Warning(message), message => MelonDebug.Msg(message));
++                return PrepareBindings(publication);
++            }
++            catch (System.Exception ex)
++            {
++                Logger.Error("RUMBLE binding preparation failed.", ex);
++                return 1;
++            }
++        }
++
++        private static int PrepareBindings(RumbleBindingPublication publication)
+         {
+             Config.Initialize();
+ 
++            Logger.Msg("Checking the installed IL2CPP metadata and recorded binding files.");
++            string metadataHash;
++            string missingBinding;
++            try
++            {
++                metadataHash = RumbleBindingCache.ReadMetadataHash(MelonEnvironment.GameRootDirectory, MelonEnvironment.Il2CppDataDirectory);
++                Config.Values.OldFiles ??= new();
++                missingBinding = RumbleBindingCache.FindMissingBinding(MelonEnvironment.Il2CppAssembliesDirectory, Config.Values.OldFiles,
++                    (count, total) => Logger.Msg($"Checked {count} of {total} recorded binding files."),
++                    message => MelonDebug.Msg(message));
++            }
++            catch (System.Exception ex)
++            {
++                Logger.Error("Could not check the RUMBLE binding cache.", ex);
++                return 1;
++            }
++            if (!string.Equals(metadataHash, Config.Values.RumbleMetadataHash, System.StringComparison.OrdinalIgnoreCase))
++            {
++                Logger.Msg("RUMBLE metadata changed or has no recorded hash. Regenerating bindings.");
++                AssemblyGenerationNeeded = true;
++            }
++            if (missingBinding != null)
++            {
++                Logger.Msg("A required binding is missing from the cache. Regenerating bindings.");
++                MelonDebug.Msg($"Missing binding: {missingBinding}");
++                AssemblyGenerationNeeded = true;
++            }
++
+             if (!LoaderConfig.Current.UnityEngine.ForceOfflineGeneration)
+                 RemoteAPI.Contact();
+ 
+@@ -98,11 +158,31 @@ namespace MelonLoader.Il2CppAssemblyGenerator
+ 
+             if (!AssemblyGenerationNeeded)
+             {
++                publication.CleanPrevious();
+                 Logger.Msg("Assembly is up to date. No Generation Needed.");
+                 return 0;
+             }
+             Logger.Msg("Assembly Generation Needed!");
+ 
++            // Cpp2IL leaves DLLs from previous game builds in its default dump directory.
++            // Read only the assemblies produced by this run, even after an interrupted update.
++            string dump = Path.Combine(BasePath, $"RumbleBindingInputs-{System.Guid.NewGuid():N}");
++            Directory.CreateDirectory(dump);
++            cpp2il.OutputFolder = dump;
++            try
++            {
++                return Generate(CurrentGameAssemblyHash, metadataHash, publication);
++            }
++            finally
++            {
++                try { Directory.Delete(dump, true); }
++                catch (IOException ex) { Logger.Warning($"Could not remove temporary Cpp2IL output: {ex.Message}"); }
++                catch (System.UnauthorizedAccessException ex) { Logger.Warning($"Could not remove temporary Cpp2IL output: {ex.Message}"); }
++            }
++        }
++
++        private static int Generate(string CurrentGameAssemblyHash, string metadataHash, RumbleBindingPublication publication)
++        {
+             cpp2il.Cleanup();
+             il2cppinterop.Cleanup();
+ 
+@@ -119,54 +199,17 @@ namespace MelonLoader.Il2CppAssemblyGenerator
+                 return 1;
+             }
+ 
+-            OldFiles_Cleanup();
+-            OldFiles_LAM();
+-
+-            cpp2il.Cleanup();
+-            il2cppinterop.Cleanup();
+-
+-            Logger.Msg("Assembly Generation Successful!");
+-            deobfuscationRegex.Save();
++            Config.Values.OldFiles = publication.Publish(il2cppinterop.OutputFolder, Config.Values.OldFiles);
++            Config.Values.DeobfuscationRegex = deobfuscationRegex.Regex;
+             Config.Values.GameAssemblyHash = CurrentGameAssemblyHash;
++            Config.Values.RumbleMetadataHash = metadataHash;
+             Config.Save();
+ 
++            publication.CleanPrevious();
++            cpp2il.Cleanup();
++            il2cppinterop.Cleanup();
++            Logger.Msg($"Assembly generation complete. {Config.Values.OldFiles.Count} binding files are ready.");
+             return 0;
+         }
+-
+-        private static void OldFiles_Cleanup()
+-        {
+-            if (Config.Values.OldFiles.Count <= 0)
+-                return;
+-            for (int i = 0; i < Config.Values.OldFiles.Count; i++)
+-            {
+-                string filename = Config.Values.OldFiles[i];
+-                string filepath = Path.Combine(MelonEnvironment.Il2CppAssembliesDirectory, filename);
+-                if (File.Exists(filepath))
+-                {
+-                    Logger.Msg("Deleting " + filename);
+-                    File.Delete(filepath);
+-                }
+-            }
+-            Config.Values.OldFiles.Clear();
+-        }
+-
+-        private static void OldFiles_LAM()
+-        {
+-            string[] filepathtbl = Directory.GetFiles(il2cppinterop.OutputFolder);
+-            string il2CppAssembliesDirectory = MelonEnvironment.Il2CppAssembliesDirectory;
+-            for (int i = 0; i < filepathtbl.Length; i++)
+-            {
+-                string filepath = filepathtbl[i];
+-                string filename = Path.GetFileName(filepath);
+-                Logger.Msg("Moving " + filename);
+-                Config.Values.OldFiles.Add(filename);
+-                string newfilepath = Path.Combine(il2CppAssembliesDirectory, filename);
+-                if (File.Exists(newfilepath))
+-                    File.Delete(newfilepath);
+-                Directory.CreateDirectory(il2CppAssembliesDirectory);
+-                File.Move(filepath, newfilepath);
+-            }
+-            Config.Save();
+-        }
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/Dependencies/Il2CppAssemblyGenerator/Packages/Cpp2IL.cs b/Dependencies/Il2CppAssemblyGenerator/Packages/Cpp2IL.cs
+index 74c64b8..a60e718 100644
+--- a/Dependencies/Il2CppAssemblyGenerator/Packages/Cpp2IL.cs
++++ b/Dependencies/Il2CppAssemblyGenerator/Packages/Cpp2IL.cs
+@@ -97,6 +97,8 @@ namespace MelonLoader.Il2CppAssemblyGenerator.Packages
+ 
+                 "--output-as",
+                 "dummydll",
++                "--output-to",
++                $"\"{OutputFolder}\"",
+ 
+                 "--use-processor",
+                 "attributeanalyzer",
+diff --git a/Dependencies/Il2CppAssemblyGenerator/Packages/Il2CppInterop.cs b/Dependencies/Il2CppAssemblyGenerator/Packages/Il2CppInterop.cs
+index cbb6ca4..986cf45 100644
+--- a/Dependencies/Il2CppAssemblyGenerator/Packages/Il2CppInterop.cs
++++ b/Dependencies/Il2CppAssemblyGenerator/Packages/Il2CppInterop.cs
+@@ -1,4 +1,4 @@
+-﻿using System;
++using System;
+ using System.Collections.Generic;
+ using System.IO;
+ using System.Linq;
+@@ -64,11 +64,9 @@ namespace MelonLoader.Il2CppAssemblyGenerator.Packages
+                 opts.ReadRenameMap(Core.deobfuscationMap.Destination);
+             }
+ 
+-            Core.Logger.Msg("Generating Interop Assemblies...");
++            Core.Logger.Msg($"Generating interop bindings from {inputAssemblies.Count} dumped assemblies.");
+ 
+-#if !DEBUG
+             try
+-#endif
+             {
+                 Il2CppInteropGenerator.Create(opts)
+                     .AddLogger(new InteropLogger())
+@@ -83,8 +81,10 @@ namespace MelonLoader.Il2CppAssemblyGenerator.Packages
+             }
+ #endif
+ 
+-            Core.Logger.Msg("Cleaning up...");
+-            AppDomain.CurrentDomain.SetData("TRUSTED_PLATFORM_ASSEMBLIES", trusted);
++            finally
++            {
++                AppDomain.CurrentDomain.SetData("TRUSTED_PLATFORM_ASSEMBLIES", trusted);
++            }
+             //inputAssemblies.ForEach(a => a.Dispose());
+ 
+             Core.Logger.Msg("Interop Generation Complete!");
+@@ -102,7 +102,16 @@ namespace MelonLoader.Il2CppAssemblyGenerator.Packages
+                 return;
+             }
+             
+-            Core.Logger.Msg(formatter(state, exception));
++            var message = formatter(state, exception);
++            if (logLevel >= LogLevel.Error)
++                Core.Logger.Error(message);
++            else if (logLevel == LogLevel.Warning)
++                Core.Logger.Warning(message);
++            else if (message == "Scanning method cross-references..." || message == "Filling methods..." ||
++                     message == "Unstripping types..." || message == "Writing assemblies...")
++                Core.Logger.Msg(message);
++            else
++                MelonDebug.Msg(message);
+         }
+ 
+         public bool IsEnabled(LogLevel logLevel)
+diff --git a/Dependencies/Il2CppAssemblyGenerator/RumbleBindingPublication.cs b/Dependencies/Il2CppAssemblyGenerator/RumbleBindingPublication.cs
+new file mode 100644
+index 0000000..d7965e8
+--- /dev/null
++++ b/Dependencies/Il2CppAssemblyGenerator/RumbleBindingPublication.cs
+@@ -0,0 +1,235 @@
++using System;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++
++namespace MelonLoader.Il2CppAssemblyGenerator;
++
++internal sealed class RumbleBindingPublication : IDisposable
++{
++    private readonly string live;
++    private readonly string staged;
++    private readonly string previous;
++    private readonly FileStream writer;
++    private FileStream legacyWriter;
++    private string legacyState;
++    private readonly Action<string> progress;
++    private readonly Action<string> warning;
++    private readonly Action<string> detail;
++
++    // Hold across cache inspection, generation and publication, since the generator shares its output directory.
++    internal RumbleBindingPublication(string bindings, Action<string> progress, Action<string> warning, Action<string> detail)
++    {
++        this.progress = progress;
++        this.warning = warning;
++        this.detail = detail;
++        live = Path.GetFullPath(bindings);
++        // Il2CppAssemblies is inside the active basedir's MelonLoader folder, including isolated profiles.
++        var loader = Directory.GetParent(live) ?? throw new InvalidDataException("Missing MelonLoader directory.");
++        var basedir = loader.Parent ?? throw new InvalidDataException("Missing loader base directory.");
++        var backups = Path.Combine(basedir.FullName, "backups for rollback");
++        var state = Path.Combine(backups, "binding-cache");
++        RejectLink(backups);
++        RejectLink(state);
++        Directory.CreateDirectory(state);
++        writer = LockState(state);
++        staged = Path.Combine(state, "next");
++        previous = Path.Combine(state, "previous");
++        try
++        {
++            AdoptLegacy(Path.Combine(loader.FullName, ".rumble-binding-publication"));
++            // A process can exit between the two same-volume directory renames.
++            if (!Directory.Exists(live) && Directory.Exists(previous))
++            {
++                Directory.Move(previous, live);
++                progress("Recovered the previous complete binding cache after an interrupted publication.");
++            }
++        }
++        catch
++        {
++            legacyWriter?.Dispose();
++            writer.Dispose();
++            throw;
++        }
++    }
++
++    private static void RejectLink(string path)
++    {
++        try
++        {
++            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
++                throw new IOException("Binding publication state cannot be a link: " + path);
++        }
++        catch (FileNotFoundException) { }
++        catch (DirectoryNotFoundException) { }
++    }
++
++    private static FileStream LockState(string path)
++    {
++        var file = Path.Combine(path, "writer.lock");
++        RejectLink(file);
++        return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
++    }
++
++    private static bool IsRetired(string name) =>
++        name.StartsWith("retired-", StringComparison.Ordinal) && Guid.TryParseExact(name.Substring(8), "N", out _);
++
++    private string RetiredPath() => Path.Combine(Path.GetDirectoryName(previous)!, "retired-" + Guid.NewGuid().ToString("N"));
++
++    private void AdoptLegacy(string legacy)
++    {
++        RejectLink(legacy);
++        if (File.Exists(legacy))
++            throw new IOException("Expected a directory for the legacy binding publication state: " + legacy);
++        if (!Directory.Exists(legacy))
++            return;
++
++        // Hold both formats' writer locks until publication finishes. A running prior generator wins its lock.
++        legacyWriter = LockState(legacy);
++        if (legacyWriter.Length != 0)
++            throw new InvalidDataException("Unrecognized legacy binding writer lock: " + legacy);
++        var items = Directory.GetFileSystemEntries(legacy);
++        foreach (var item in items)
++        {
++            RejectLink(item);
++            var name = Path.GetFileName(item);
++            if (name == "writer.lock") continue;
++            if (!Directory.Exists(item) || (name != "previous" && name != "next" && !IsRetired(name)))
++                throw new InvalidDataException("Unrecognized legacy binding publication entry: " + item);
++        }
++
++        var oldPrevious = Path.Combine(legacy, "previous");
++        if (!Directory.Exists(live) && Directory.Exists(oldPrevious))
++        {
++            if (Directory.Exists(previous))
++                throw new InvalidDataException("Both binding publication layouts contain a recovery generation and the live cache is missing.");
++            Directory.Move(oldPrevious, live);
++            progress("Recovered the previous complete binding cache from the legacy publication directory.");
++        }
++
++        // Each same-volume rename is a restart point. Preserve both candidates when two layouts overlap.
++        foreach (var item in items)
++        {
++            if (!Directory.Exists(item)) continue;
++            var name = Path.GetFileName(item);
++            var dest = name == "previous" ? previous : name == "next" ? staged : Path.Combine(Path.GetDirectoryName(previous)!, name);
++            if (Directory.Exists(dest)) dest = RetiredPath();
++            Directory.Move(item, dest);
++        }
++        legacyState = legacy;
++        if (items.Length > 1)
++            progress("Moved legacy binding publication data into backups for rollback.");
++    }
++
++    internal List<string> Publish(string output, List<string> oldFiles)
++    {
++        var prefix = live.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
++        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
++        {
++            if (!assembly.IsDynamic && assembly.Location.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
++                throw new IOException("A previous binding is already loaded in this process: " + assembly.Location);
++        }
++
++        var names = Directory.EnumerateFiles(output).Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal).ToList();
++        var missing = RumbleBindingCache.FindMissingBinding(output, names);
++        if (missing != null || names.Any(name => new FileInfo(Path.Combine(output, name)).Length == 0))
++            throw new InvalidDataException("Generated binding cache is incomplete: " + (missing ?? "empty output file"));
++
++        // The live directory contains one complete generation. Clean failed staging or a completed backup
++        // before starting a replacement. A locked backup leaves the live generation intact.
++        RemoveIfPresent(staged);
++        CleanPrevious();
++        if (Directory.Exists(previous))
++        {
++            // Windows can keep an old image mapped. Retain it without blocking a future replacement.
++            Directory.Move(previous, RetiredPath());
++        }
++        Directory.CreateDirectory(staged);
++        var owned = new HashSet<string>(oldFiles, StringComparer.OrdinalIgnoreCase);
++        owned.UnionWith(names);
++        if (Directory.Exists(live))
++            foreach (var entry in Directory.EnumerateFileSystemEntries(live))
++                if (!owned.Contains(Path.GetFileName(entry)))
++                    CopyUnmanagedEntry(entry, Path.Combine(staged, Path.GetFileName(entry)));
++
++        int copied = 0;
++        int milestone = 1;
++        progress($"Staging {names.Count} generated binding files.");
++        foreach (var name in names)
++        {
++            File.Copy(Path.Combine(output, name), Path.Combine(staged, name));
++            detail("Staged " + name);
++            copied++;
++            if (copied * 4 >= milestone * names.Count)
++            {
++                progress($"Staged {copied} of {names.Count} binding files.");
++                milestone++;
++            }
++        }
++
++        if (Directory.Exists(live))
++            Directory.Move(live, previous);
++        try
++        {
++            Directory.Move(staged, live);
++        }
++        catch
++        {
++            if (Directory.Exists(previous) && !Directory.Exists(live))
++                Directory.Move(previous, live);
++            throw;
++        }
++        progress($"Published all {names.Count} binding files.");
++        return names;
++    }
++
++    internal void CleanPrevious()
++    {
++        var state = Path.GetDirectoryName(previous)!;
++        foreach (var path in Directory.EnumerateDirectories(state, "retired-*").Where(path => IsRetired(Path.GetFileName(path))).Append(previous).Append(staged))
++        {
++            try { RemoveIfPresent(path); }
++            catch (IOException ex) { warning("Previous bindings retained: " + ex.Message); }
++            catch (UnauthorizedAccessException ex) { warning("Previous bindings retained: " + ex.Message); }
++        }
++    }
++
++    private static void CopyUnmanagedEntry(string source, string target)
++    {
++        var attributes = File.GetAttributes(source);
++        if ((attributes & FileAttributes.ReparsePoint) != 0)
++            throw new IOException("Cannot stage an unmanaged link in the binding folder: " + source);
++        if ((attributes & FileAttributes.Directory) == 0)
++        {
++            File.Copy(source, target);
++            return;
++        }
++
++        Directory.CreateDirectory(target);
++        foreach (var entry in Directory.EnumerateFileSystemEntries(source))
++            CopyUnmanagedEntry(entry, Path.Combine(target, Path.GetFileName(entry)));
++    }
++
++    private static void RemoveIfPresent(string path)
++    {
++        if (Directory.Exists(path))
++            Directory.Delete(path, recursive: true);
++    }
++
++    public void Dispose()
++    {
++        try
++        {
++            legacyWriter?.Dispose();
++            if (legacyState != null)
++            {
++                // Never delete unrelated content. A newly active legacy writer denies deletion of its lock.
++                File.Delete(Path.Combine(legacyState, "writer.lock"));
++                Directory.Delete(legacyState);
++            }
++        }
++        catch (IOException ex) { warning("Could not remove the legacy binding publication directory: " + ex.Message); }
++        catch (UnauthorizedAccessException ex) { warning("Could not remove the legacy binding publication directory: " + ex.Message); }
++        finally { writer.Dispose(); }
++    }
++}
+diff --git a/MelonLoader/Core.cs b/MelonLoader/Core.cs
+index 5367761..21be62a 100644
+--- a/MelonLoader/Core.cs
++++ b/MelonLoader/Core.cs
+@@ -99,7 +99,6 @@ namespace MelonLoader
+             }
+ 
+             Environment.SetEnvironmentVariable("IL2CPP_INTEROP_DATABASES_LOCATION", MelonEnvironment.Il2CppAssembliesDirectory);
+-            MelonAssemblyResolver.AddSearchDirectory(MelonEnvironment.Il2CppAssembliesDirectory);
+ 
+ #else
+ 
+@@ -140,6 +139,15 @@ namespace MelonLoader
+ #if NET6_0_OR_GREATER
+ 
+             Fixes.AsmResolver.AsmResolverUtf8StringConcatFix.Install();
++
++            // Stage and publish current bindings before a plugin or runtime fix can resolve an old binding.
++            // Windows maps assemblies loaded into the default context for the lifetime of this game.
++            _success = Il2CppAssemblyGenerator.Run();
++            if (!_success)
++                throw new InvalidOperationException("IL2CPP binding generation failed during initialization.");
++
++            MelonAssemblyResolver.AddSearchDirectory(MelonEnvironment.Il2CppAssembliesDirectory);
++
+             Fixes.Il2CppInterop.Il2CppInteropUnmangleMethodNameFix.Install();
+ 
+             Fixes.Il2CppInterop.Il2CppInteropExceptionLog.Install();
+@@ -187,11 +195,6 @@ namespace MelonLoader
+ 
+         private static int PreSetup()
+         {
+-#if NET6_0_OR_GREATER
+-            if (_success)
+-                _success = Il2CppAssemblyGenerator.Run();
+-#endif
+-
+             return _success ? 0 : 1;
+         }
+ 

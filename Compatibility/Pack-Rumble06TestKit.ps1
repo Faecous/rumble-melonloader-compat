@@ -5,15 +5,23 @@ param(
     [Parameter(Mandatory)][string]$InteropSource,
     [Parameter(Mandatory)][string]$UniverseSource,
     [Parameter(Mandatory)][string]$Cpp2ILSource,
+    [string]$SteamGenerator,
+    [Parameter(Mandatory)][string]$SteamCore,
+    [Parameter(Mandatory)][string]$StartupCompatibility,
+    [Parameter(Mandatory)][string]$ExplorerSource,
+    [Parameter(Mandatory)][string]$ExplorerBinary,
+    [Parameter(Mandatory)][string]$GeneratorSource,
+    [Parameter(Mandatory)][string]$GeneratorBinary,
     [string]$DownloadCache = (Join-Path $env:LOCALAPPDATA 'RumbleModding/Downloads'),
     [string]$OutputFile,
     [switch]$DownloadReader
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.3-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.4-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))
@@ -50,25 +58,45 @@ $payloadFiles = [ordered]@{
 foreach ($rel in $payloadFiles.Keys) {
     Copy-Pinned (Join-Path $BinaryRoot $rel) ('payload/' + [IO.Path]::GetFileName($rel)) $payloadFiles[$rel]
 }
+if (!$SteamGenerator) { $SteamGenerator = Join-Path $BinaryRoot 'MelonLoader/Dependencies/Il2CppAssemblyGenerator/Il2CppAssemblyGenerator.dll' }
+$steamFiles = @{'MelonLoader.dll'=$SteamCore; 'Il2CppAssemblyGenerator.dll'=$SteamGenerator; 'RumbleStartupCompatibility.dll'=$StartupCompatibility}
+$components = Get-RumbleSteamComponents
+foreach ($rel in $components.Keys) {
+    $name = [IO.Path]::GetFileName($rel)
+    Copy-Pinned $steamFiles[$name] "payload/$name" $components[$rel]
+}
+Copy-Pinned $ExplorerBinary 'payload/UnityExplorer.ML.IL2CPP.CoreCLR.dll' 'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823'
+Copy-Pinned $GeneratorBinary 'payload/Il2CppInterop.Generator.dll' 'BC5AA376B76E4211F43166544C830C16766620E9E43FC74BF01601D3E5608714'
 if (!$DownloadReader) {
     Copy-Pinned "$DownloadCache/Cpp2IL-upstream-win-x64.zip" 'payload/Cpp2IL-upstream-win-x64.zip' 'C7568016465827312C20979B6B004EAED8742CE14EA0E03878A4DEEA66B9F1EA'
 }
 Copy-Pinned "$DownloadCache/upstream-plugin.nupkg" 'payload/upstream-plugin.nupkg' 'F059DFE7BA308E1EC99D82E2D93252CADA95CF0B2ACAACE3C0FCECF83656E000'
 Copy-Pinned "$PSScriptRoot/patches/il2cppinterop-unity-6000.6.patch" 'Compatibility/patches/il2cppinterop-unity-6000.6.patch' '870E55E7090465EFD95CEEEC6326CEA9FE1C090B8FEFB11CD97537D438EAAB0B'
-foreach ($name in @('Start RUMBLE Test.cmd','Start-RumbleTest.ps1','SOURCES.md','README.md')) { Copy-Item -LiteralPath "$PSScriptRoot/TestKit/$name" -Destination $kit }
-foreach ($name in @('Build-RumbleLibraries.ps1','New-Rumble06Profile.ps1','Install-Rumble06Profile.ps1','RumbleBindingCache.ps1')) { Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$kit/Compatibility" }
-foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
-foreach ($name in @('ThirdPartyChanges.md','Installation.md','AutomaticBindings.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
+foreach ($name in @('Install RUMBLE Patch.cmd','SOURCES.md','README.md')) { Copy-Item -LiteralPath "$PSScriptRoot/TestKit/$name" -Destination $kit }
+foreach ($name in @('Build-RumbleLibraries.ps1','Build-BindingGenerator.ps1','Build-RumbleExplorer.ps1','Build-SteamGenerator.ps1','Prepare-RumbleBindings.ps1','Install-Rumble06Profile.ps1','RumbleBindingCache.ps1','RumblePatch.ps1','RumbleRollback.ps1')) { Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination "$kit/Compatibility" }
+[void][IO.Directory]::CreateDirectory("$kit/Compatibility/SteamGenerator")
+[void][IO.Directory]::CreateDirectory("$kit/Compatibility/StartupCompatibility")
+Get-ChildItem -LiteralPath "$PSScriptRoot/StartupCompatibility" -File | Copy-Item -Destination "$kit/Compatibility/StartupCompatibility"
+foreach ($name in @('Il2CppAssemblyGenerator.csproj','RumbleBindingCache.cs')) { Copy-Item -LiteralPath "$PSScriptRoot/SteamGenerator/$name" -Destination "$kit/Compatibility/SteamGenerator" }
+foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch','unityexplorer-persistent-scene.patch','steam-binding-cache.patch','binding-generator.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
+foreach ($name in @('ThirdPartyChanges.md','Installation.md','SteamPlay.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
 [void][IO.Directory]::CreateDirectory("$kit/docs/evidence")
-Copy-Item -LiteralPath "$PSScriptRoot/../docs/evidence/automatic-bindings-26953873.json" -Destination "$kit/docs/evidence"
+foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json')) {
+    Copy-Item -LiteralPath "$PSScriptRoot/../docs/evidence/$name" -Destination "$kit/docs/evidence"
+}
 
 Write-SourceArchive $InteropSource '81a6f78c8b653e0da4a3420ac4cd00819e8b6292' 'Il2CppInterop-patched' @(
     'Il2CppInterop.Common','Il2CppInterop.Runtime','Il2CppInterop.HarmonySupport','Directory.Build.props','global.json','logo','README.md','LICENSE'
 ) @('Il2CppInterop.Runtime/Runtime/VersionSpecific/Assembly/Assembly_108_0.cs','Il2CppInterop.Runtime/Runtime/VersionSpecific/Class/Class_108_0.cs')
 Write-SourceArchive $UniverseSource '9c422939d5863c3b52113dc917c6dc15b63fde40' 'UniverseLib-Rumble-patched' @('src','build.ps1','LICENSE','README.md')
+Write-SourceArchive $ExplorerSource '90126c3112e2df569c0eec4a408a93f8f7d30b31' 'UnityExplorer-Rumble-patched' @('src','build.ps1','LICENSE','README.md','THIRDPARTY_LICENSES.md')
+Write-SourceArchive $GeneratorSource 'dbda1cb353b0f4253345dc45136d170b9e50a5a0' 'BindingGenerator-patched' @('Il2CppInterop.Common','Il2CppInterop.Generator','Directory.Build.props','global.json','logo','LICENSE','README.md')
 foreach ($license in @(@($InteropSource,'Il2CppInterop-LGPL-3.0.txt'),@($UniverseSource,'UniverseLib-LGPL-2.1.txt'),@($Cpp2ILSource,'Cpp2IL-MIT.txt'))) {
     Copy-Item -LiteralPath (Join-Path $license[0] 'LICENSE') -Destination (Join-Path "$kit/licenses" $license[1])
 }
+foreach ($name in @('MelonLoader-Apache-2.0.txt','MelonLoader-NOTICE.txt')) { Copy-Item -LiteralPath "$PSScriptRoot/../licenses/$name" -Destination "$kit/licenses" }
+Copy-Item -LiteralPath "$ExplorerSource/LICENSE" -Destination "$kit/licenses/UnityExplorer-GPL-3.0.txt"
+Copy-Item -LiteralPath "$ExplorerSource/THIRDPARTY_LICENSES.md" -Destination "$kit/licenses/UnityExplorer-third-party.md"
 $extraNotices = @(
     @('itsRevela-GPL-3.0.txt','https://raw.githubusercontent.com/itsRevela/Moon-Sweeper-Mahjong/9693fee5b8c58880b312c48882c21469580a3ea2/LICENSE','D0495053051967EBE76FB1FACD287D79D1ED800DA1BE75CF501A556BC39A0472'),
     @('TerraFX-MIT.txt','https://raw.githubusercontent.com/terrafx/terrafx.interop.windows/fadce5a41fa5e6f0282e80e96f033d0a2c130991/LICENSE.md','71944BCABB09FB14B05C63DD4C10EDC4C3C323C2ED9A701D5EF3C28CA1A1B56D')

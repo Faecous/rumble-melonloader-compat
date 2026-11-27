@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <DefineConstants>$(DefineConstants);WINDOWS;X64</DefineConstants>
+    <Version>0.7.3</Version>
+    <InformationalVersion>0.7.3-rumble108.2-dev.4</InformationalVersion>
+    <Authors>Lava Gang, RUMBLE compatibility patch contributors</Authors>
+    <DebugType>embedded</DebugType>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/MelonLoader</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="refs/*.dll" Private="false" />
+  </ItemGroup>
+</Project>

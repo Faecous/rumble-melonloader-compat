@@ -11,7 +11,7 @@ if ($archiveFile.Name -notmatch '^RUMBLE-MelonLoader-(?<tag>[0-9A-Za-z.\-]+?)-wi
 }
 $tag = $Matches.tag
 $edition = if ($Matches.small) { 'small' } else { 'bundled' }
-$launcherText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Compatibility/TestKit/Start-RumbleTest.ps1'))
+$launcherText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Compatibility/RumblePatch.ps1'))
 $checkedOutVersion = [regex]::Match($launcherText,"(?m)^\x24package = '([^']+)'").Groups[1].Value
 if ($tag -cne $checkedOutVersion) { throw "To compare this ZIP to its published source, check out tag v$tag and run its verifier." }
 $receiptDir = Join-Path $PSScriptRoot "manifests/$tag"
@@ -74,7 +74,7 @@ try {
         try { $hash = Get-StreamHash $stream } finally { $stream.Dispose() }
         if ($hash -ne $expected[$path]) { throw "Archive entry differs: $path" }
         [void]$expected.Remove($path)
-        if ($path -in @('README.md','SOURCES.md','Start-RumbleTest.ps1','Start RUMBLE Test.cmd')) {
+        if ($path -in @('README.md','SOURCES.md','Install RUMBLE Patch.cmd')) {
             Check-File (Join-Path $PSScriptRoot "Compatibility/TestKit/$path") $hash
         } elseif ($path -match '^(Compatibility|docs|licenses)/') {
             Check-File (Join-Path $PSScriptRoot $path) $hash
@@ -82,6 +82,10 @@ try {
             $sourceCount += Check-Source $entry (Join-Path $PSScriptRoot 'source/Il2CppInterop')
         } elseif ($path -ceq 'source/UniverseLib-Rumble-patched.zip') {
             $sourceCount += Check-Source $entry (Join-Path $PSScriptRoot 'source/UniverseLib')
+        } elseif ($path -ceq 'source/UnityExplorer-Rumble-patched.zip') {
+            $sourceCount += Check-Source $entry (Join-Path $PSScriptRoot 'source/UnityExplorer')
+        } elseif ($path -ceq 'source/BindingGenerator-patched.zip') {
+            $sourceCount += Check-Source $entry (Join-Path $PSScriptRoot 'source/BindingGenerator')
         }
     }
     if ($expected.Count) { throw "Archive entries missing: $($expected.Keys -join ', ')" }

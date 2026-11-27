@@ -1,4 +1,4 @@
-#requires -Version 7.2
+#requires -Version 5.1
 [CmdletBinding(DefaultParameterSetName='Install')]
 param(
     [string]$GameRoot = 'F:/Steam/steamapps/common/RUMBLE',
@@ -10,10 +10,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
+. (Join-Path $PSScriptRoot 'RumbleRollback.ps1')
 $GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path
 $gameExe = Join-Path $GameRoot 'RUMBLE.exe'
 if (!(Test-Path -LiteralPath $gameExe)) { throw "Missing $gameExe" }
-$lockKey = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($GameRoot.ToUpperInvariant())))
+$algorithm = [Security.Cryptography.SHA256]::Create()
+try { $lockKey = [BitConverter]::ToString($algorithm.ComputeHash([Text.Encoding]::UTF8.GetBytes($GameRoot.ToUpperInvariant()))).Replace('-','') }
+finally { $algorithm.Dispose() }
 $lock = [Threading.Mutex]::new($false,"Local\RumbleModding-$lockKey")
 try { $acquired = $lock.WaitOne(0) } catch [Threading.AbandonedMutexException] { $acquired = $true }
 if (!$acquired) { $lock.Dispose(); throw 'Another loader install or restore is in progress in this game folder.' }
@@ -26,7 +29,9 @@ $runtime = 'MelonLoader/net6'
 $assemblies = 'MelonLoader/Il2CppAssemblies'
 $dummies = "$generator/Cpp2IL/cpp2il_out"
 $unity = "$generator/UnityDependencies"
-$fixed = @("$generator/Cpp2IL/Cpp2IL.exe","$generator/Cpp2IL/Plugins/Cpp2IL.Plugin.StrippedCodeRegSupport.dll",
+$components = Get-RumbleSteamComponents
+$explorer = 'Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll'
+$fixed = @($components.Keys) + @($explorer,"$generator/Cpp2IL/Cpp2IL.exe","$generator/Cpp2IL/Plugins/Cpp2IL.Plugin.StrippedCodeRegSupport.dll",
     "$runtime/Il2CppInterop.Common.dll","$runtime/Il2CppInterop.Runtime.dll","$runtime/Il2CppInterop.HarmonySupport.dll",
     "$runtime/Il2CppInterop.Generator.dll","$runtime/TerraFX.Interop.Windows.dll","$runtime/MelonLoader.runtimeconfig.json",
     'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll',"$generator/Config.cfg")
@@ -43,6 +48,15 @@ function Get-Destination([string]$Relative) {
 
 function Get-Digest([string]$Path) {
     if ([IO.File]::Exists($Path)) { return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
+    return $null
+}
+
+function Read-ReceiptDigest($Value) {
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [string] -and $Value -match '^[0-9a-fA-F]{64}$') { return $Value.ToUpperInvariant() }
+    # Windows PowerShell 5.1 wrote an absent pipeline result as {} in earlier receipts.
+    if ($Value -is [pscustomobject] -and @($Value.PSObject.Properties).Count -eq 0) { return $null }
+    throw 'The backup receipt contains an invalid SHA-256 digest.'
 }
 
 function Set-File([string]$From,[string]$To) {
@@ -54,13 +68,18 @@ function Set-File([string]$From,[string]$To) {
     $temp = "$To.$([guid]::NewGuid()).tmp"
     try {
         [IO.File]::Copy($From,$temp)
-        [IO.File]::Move($temp,$To,$true)
-    } finally { if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) } }
+        if ([IO.File]::Exists($To)) { [IO.File]::Replace($temp,$To,[System.Management.Automation.Language.NullString]::Value) }
+        else { [IO.File]::Move($temp,$To) }
+    } finally {
+        if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
+    }
 }
 
 function Restore-Files($Receipt,[string]$Backup) {
     if ($Receipt.gameRoot -ne $GameRoot) { throw 'This backup belongs to a different game folder.' }
     foreach ($row in $Receipt.files) {
+        $row.before = Read-ReceiptDigest $row.before
+        $row.after = Read-ReceiptDigest $row.after
         $dest = Get-Destination $row.path
         $current = Get-Digest $dest
         if ($current -ne $row.before -and $current -ne $row.after) { throw "File was independently changed: $($row.path)" }
@@ -74,7 +93,19 @@ function Restore-Files($Receipt,[string]$Backup) {
     }
 }
 
+$backupRoot = Initialize-RumbleRollbackFolder $GameRoot
 if ($RestoreBackup) {
+    $requested = [IO.Path]::GetFullPath($RestoreBackup).TrimEnd('\','/')
+    $legacyRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'RumbleModding/Backups'))
+    if ([IO.Path]::GetDirectoryName($requested) -eq $legacyRoot) {
+        $record = Join-Path $backupRoot ('imports/' + [IO.Path]::GetFileName($requested) + '.json')
+        if ([IO.File]::Exists($record)) {
+            $import = Get-Content -Raw -LiteralPath $record | ConvertFrom-Json
+            if ($import.source -eq $requested -and $import.folder -match '^steam06-\d{8}-\d{6}-[a-f\d]{8}(?:-import-[a-f\d]{32})?$') {
+                $RestoreBackup = Join-Path $backupRoot $import.folder
+            }
+        }
+    }
     $receipt = Get-Content -Raw -LiteralPath (Join-Path $RestoreBackup 'receipt.json') | ConvertFrom-Json
     Restore-Files $receipt $RestoreBackup
     Write-Output "Restored the loader files recorded in $RestoreBackup"
@@ -92,10 +123,13 @@ $inputs = Get-RumbleGameInput $GameRoot
 $nativeHash = $inputs.NativeHash
 $cache = Get-RumbleBindingCache $ProfileRoot
 if (!$cache.Complete -or $cache.Hash -ne $nativeHash) { throw 'Prepare current binding files for this game before installing.' }
-$marker = Join-Path $ProfileRoot 'binding-metadata.sha256'
-if ([IO.File]::Exists($marker) -and [IO.File]::ReadAllText($marker).Trim() -ne $inputs.MetadataHash) { throw 'The profile was prepared for different metadata. Refresh it before installing.' }
 $manifest = Join-Path $ProfileRoot 'generation.json'
 $generation = if (Test-Path -LiteralPath $manifest) { Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json }
+$marker = Join-Path $ProfileRoot 'binding-metadata.sha256'
+$metadata = $cache.MetadataHash
+if (!$metadata -and [IO.File]::Exists($marker)) { $metadata = [IO.File]::ReadAllText($marker).Trim() }
+if (!$metadata -and $generation.gameAssemblySHA512 -eq $nativeHash) { $metadata = $generation.metadataSHA256 }
+if ($metadata -and $metadata -ne $inputs.MetadataHash) { throw 'The profile was prepared for different metadata. Refresh it before installing.' }
 $dumpHash = Get-Digest (Join-Path $DummyDirectory 'RUMBLE.Runtime.dll')
 $useDump = [bool]$dumpHash
 if ($generation -and $generation.gameAssemblySHA512 -eq $nativeHash -and $generation.runtimeDumpSHA256 -and $generation.runtimeDumpSHA256 -ne $dumpHash) { $useDump = $false }
@@ -108,12 +142,54 @@ if ($cfg -notcontains 'UnityVersion = "6000.6.6"') { throw 'Prepared profile has
 $options = Get-Content -Raw -LiteralPath (Join-Path $ProfileRoot "$runtime/MelonLoader.runtimeconfig.json") | ConvertFrom-Json
 if ($options.runtimeOptions.configProperties.'Il2CppInterop.DisableEnumInjection' -ne $true) { throw 'Expected the tested native enum extension opt-out.' }
 
-$backup = Join-Path $env:LOCALAPPDATA ('RumbleModding/Backups/steam06-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0,8))
+$backup = Join-Path $backupRoot ('steam06-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0,8))
 [void][IO.Directory]::CreateDirectory($backup)
+foreach ($name in @('reader.log','generate-bindings.log')) {
+    $sourceLog = Join-Path (Split-Path -Parent $ProfileRoot) "build/$name"
+    if ([IO.File]::Exists($sourceLog)) {
+        [void][IO.Directory]::CreateDirectory((Join-Path $backup 'logs'))
+        Copy-Item -LiteralPath $sourceLog -Destination (Join-Path $backup "logs/$name")
+    }
+}
 $sources = @{}
-$useUniverseLib = $IncludeUniverseLib -or (Test-Path -LiteralPath (Join-Path $GameRoot 'Mods/UnityExplorer.ML.IL2CPP.CoreCLR.dll'))
+$installedExplorer = Get-Digest (Get-Destination $explorer)
+$useUniverseLib = $IncludeUniverseLib -or $installedExplorer -in @(
+    'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E',
+    'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823')
 foreach ($rel in $fixed) {
-    if ($rel -eq 'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll' -and !$useUniverseLib) { continue }
+    if ($rel -eq 'UserLibs/UniverseLib.ML.IL2CPP.Interop.dll') {
+        if (!$useUniverseLib) { continue }
+        $libraryHash = Get-Digest (Get-Destination $rel)
+        if (!$IncludeUniverseLib -and $libraryHash -and $libraryHash -notin @(
+            '039DEBED2E60EF308D47F36FAF88C37AE0D03AC8176A7FA5E6711D1B72CC59F2',
+            '54DE6F139F99B4E0F88CFF14FD265B59A0ECE2B99A2D8530D3F7C63E16F3A883')) {
+            Write-Host 'Keeping your custom UniverseLib build.'
+            continue
+        }
+    }
+    if ($rel -eq $explorer) {
+        $installed = $installedExplorer
+        if (!$installed -or $installed -eq 'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823') { continue }
+        if ($installed -ne 'C0B7A143999446A8B35CA55388E0CC547150B3AA5721C15CE652886ACB6E2A0E') {
+            Write-Host 'Keeping your custom UnityExplorer build. The bundled scene fix targets the upstream RUMBLE 4.13.1 DLL.'
+            continue
+        }
+        $from = Join-Path $PSScriptRoot '../payload/UnityExplorer.ML.IL2CPP.CoreCLR.dll'
+        if (![IO.File]::Exists($from)) { $from = Join-Path $ProfileRoot $explorer }
+        if ((Get-Digest $from) -ne 'B8B7FC62C30016435D586C027F5A0CA6BA592472C796B0048F6969477A2BD823') { throw 'The prepared Explorer fix differs from the release hash.' }
+        $sources[$rel] = $from
+        continue
+    }
+    if ($components.Contains($rel)) {
+        $from = Join-Path $PSScriptRoot ('../payload/' + [IO.Path]::GetFileName($rel))
+        if (![IO.File]::Exists($from)) { $from = Join-Path $ProfileRoot $rel }
+        if ((Get-Digest $from) -ne $components[$rel]) { throw "The prepared loader component differs from the release checksum: $rel" }
+        if ($rel -eq "$runtime/MelonLoader.dll" -and (Get-Digest (Get-Destination $rel)) -notin @('BDD43DC0F3893C208C95389B863AB61C967AE14204DA0DD8051647E754C8709B',$components[$rel])) {
+            throw 'The installed MelonLoader core is a custom build. This patch supports the official Windows x64 MelonLoader 0.7.3 core.'
+        }
+        $sources[$rel] = $from
+        continue
+    }
     $sources[$rel] = (Get-Item -LiteralPath (Join-Path $ProfileRoot $rel)).FullName
 }
 # Merge the two settings files with the user's own options.
@@ -126,12 +202,18 @@ foreach ($key in @('GameAssemblyHash','OldFiles','UnityVersion','DeobfuscationRe
     if ($line.Count -ne 1 -or @($destCfg -match $pattern).Count -ne 1) { throw "Missing or ambiguous generator setting $key" }
     $destCfg = @($destCfg | ForEach-Object { if ($_ -match $pattern) { $line[0] } else { $_ } })
 }
+$metaLine = 'RumbleMetadataHash = "' + $metadata + '"'
+if ($destCfg -match '^RumbleMetadataHash\s*=') {
+    $destCfg = @($destCfg | ForEach-Object { if ($_ -match '^RumbleMetadataHash\s*=') { $metaLine } else { $_ } })
+} else {
+    $destCfg = @($destCfg | ForEach-Object { $_; if ($_ -match '^GameAssemblyHash\s*=') { $metaLine } })
+}
 $sources["$generator/Config.cfg"] = Join-Path $backup 'prepared-generator.cfg'
-$destCfg | Set-Content -LiteralPath $sources["$generator/Config.cfg"] -Encoding utf8
-$destOptions = Get-Content -Raw -LiteralPath (Get-Destination "$runtime/MelonLoader.runtimeconfig.json") | ConvertFrom-Json -AsHashtable
-$destOptions.runtimeOptions.configProperties['Il2CppInterop.DisableEnumInjection'] = $true
+[IO.File]::WriteAllLines($sources["$generator/Config.cfg"],[string[]]$destCfg)
+$destOptions = Get-Content -Raw -LiteralPath (Get-Destination "$runtime/MelonLoader.runtimeconfig.json") | ConvertFrom-Json
+$destOptions.runtimeOptions.configProperties | Add-Member -MemberType NoteProperty -Name 'Il2CppInterop.DisableEnumInjection' -Value $true -Force
 $sources["$runtime/MelonLoader.runtimeconfig.json"] = Join-Path $backup 'prepared-runtimeconfig.json'
-$destOptions | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $sources["$runtime/MelonLoader.runtimeconfig.json"] -Encoding utf8
+Write-RumbleText $sources["$runtime/MelonLoader.runtimeconfig.json"] ($destOptions | ConvertTo-Json -Depth 20)
 
 $directories = @(@($assemblies,(Join-Path $ProfileRoot $assemblies)),@($unity,(Join-Path $ProfileRoot $unity)))
 if ($useDump) { $directories += ,@($dummies,$DummyDirectory) }
@@ -143,20 +225,27 @@ foreach ($rel in @("$assemblies/Il2CppRUMBLE.Runtime.dll","$assemblies/Il2Cppmsc
         "$assemblies/MethodAddressToToken.db","$assemblies/MethodXrefScanCache.db","$unity/UnityEngine.CoreModule.dll")) {
     if (!$sources.ContainsKey($rel)) { throw "Missing prepared output $rel" }
 }
-$newNames = @((($cfg -match '^OldFiles\s*=')[0] -replace '^OldFiles\s*=\s*','') | ConvertFrom-Json)
+$newNames = $cache.Names
 $wrapperNames = @($sources.Keys | Where-Object { $_.StartsWith("$assemblies/") } | ForEach-Object { [IO.Path]::GetFileName($_) })
 if (Compare-Object ($newNames | Sort-Object) ($wrapperNames | Sort-Object)) { throw 'Generated file list differs from the prepared cache receipt.' }
-$oldNames = if ($oldCfg) { (($oldCfg -match '^OldFiles\s*=')[0] -replace '^OldFiles\s*=\s*','') | ConvertFrom-Json }
+$oldNames = if ($oldCfg) {
+    $oldList = ($oldCfg -match '^OldFiles\s*=')[0] -replace '^OldFiles\s*=\s*','' -replace ',\s*\]$',']'
+    ConvertFrom-Json -InputObject $oldList
+}
 foreach ($name in $oldNames) {
     $rel = "$assemblies/$name"
     [void](Get-Destination $rel)
     if (!$sources.ContainsKey($rel)) { $sources[$rel] = $null }
 }
 $files = [Collections.Generic.List[object]]::new()
+$checked = 0
+Write-RumbleFileProgress 'Checking installed loader and binding files' 0 $sources.Count
 foreach ($rel in ($sources.Keys | Sort-Object)) {
     $dest = Get-Destination $rel
     $before = Get-Digest $dest
-    $after = if ($sources[$rel]) { Get-Digest $sources[$rel] }
+    $after = $null
+    if ($sources[$rel]) { $after = Get-Digest $sources[$rel] }
+    Write-RumbleFileProgress 'Checking installed loader and binding files' (++$checked) $sources.Count
     if ($before -eq $after) { continue }
     if ($before) { Set-File $dest (Join-Path "$backup/original" $rel) }
     $files.Add([ordered]@{path=$rel; before=$before; after=$after})
@@ -164,10 +253,13 @@ foreach ($rel in ($sources.Keys | Sort-Object)) {
 $receipt = [ordered]@{gameRoot=$GameRoot; gameAssemblySHA512=$nativeHash; utc=[DateTimeOffset]::UtcNow.ToString('o'); files=$files}
 $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $backup 'receipt.json') -Encoding utf8
 try {
+    $applied = 0
+    Write-RumbleFileProgress 'Installing and verifying changed files' 0 $files.Count
     foreach ($row in $files) {
         $dest = Get-Destination $row.path
         Set-File $sources[$row.path] $dest
         if ((Get-Digest $dest) -ne $row.after) { throw "Verification failed: $($row.path)" }
+        Write-RumbleFileProgress 'Installing and verifying changed files' (++$applied) $files.Count
     }
 } catch { Restore-Files $receipt $backup; throw }
 Write-Output "Installed and verified $($files.Count) changed files. Backup: $backup"

@@ -1,11 +1,9 @@
 # RUMBLE 0.6 MelonLoader patch
 
-Unofficial Windows x64 patch for Steam RUMBLE on Unity `6000.6.6f1`, IL2CPP metadata `108` and MelonLoader `0.7.3`. Tested on build `26953873`.
+**Install once, then press Play in Steam.** On Windows x64, install MelonLoader 0.7.3 and the .NET 6 x64 runtime, close RUMBLE, extract the ZIP and double-click **Install RUMBLE Patch.cmd**. After it says **Installed**, close the window. Steam uses the game's regular mods, settings and logs. Rollback files are in **backups for rollback** inside RUMBLE. [Download the Windows installer ZIP](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.4/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.4-win-x64.zip) · [Installation and rollback](docs/Installation.md)
 
-- Reads metadata 108 with Cpp2IL `development.1743`. First setup uses Il2CppInterop `1.5.3`. On a compatible update, MelonLoader regenerates the bindings on launch. [Clean and previous-cache tests](docs/AutomaticBindings.md)
-- Updates Il2CppInterop for Unity `6000.6.6f1` and sets `Il2CppInterop.DisableEnumInjection=true` to skip the enum hook that crashed at startup.
-- For UnityExplorer, installs a UniverseLib fix that reads scene roots through Unity's public API.
+The installer reads RUMBLE's own files and builds its C# bindings. On later launches the installed loader checks the game DLL, metadata and generated files. Compatible updates and missing bindings trigger a rebuild. This version targets Unity `6000.6.6f1` and IL2CPP metadata `108`.
 
-**Try it.** Install stock MelonLoader 0.7.3 x64 and the .NET 6 x64 runtime. Extract either [test ZIP](https://github.com/Faecous/rumble-melonloader-compat/releases), close RUMBLE and double-click **Start RUMBLE Test.cmd**. It keeps test mods, settings and logs in a separate folder. [Profile and platform details](docs/Installation.md)
+If you already use the upstream RUMBLE UnityExplorer 4.13.1, the installer backs it up and applies the persistent-scene fix. Custom Explorer builds are kept. [Steam and Explorer test results](docs/SteamPlay.md) · [Third-party changes](docs/ThirdPartyChanges.md)
 
-**Verify it.** Check out the release tag and run `./Verify-Kit.ps1 <downloaded-zip>` in PowerShell. [Checksums](manifests/) · [Three patches](Compatibility/patches/) · [Patched source](source/) · [Rebuild the DLLs](docs/Rebuilding.md) · [Change log](docs/ThirdPartyChanges.md) · [Which mods use native enum injection?](docs/NativeEnumImpact.md)
+To verify a kit, check out the matching release tag and run `./Verify-Kit.ps1 <downloaded-zip>`. [Checksums](manifests/) · [Source patches](Compatibility/patches/) · [Rebuild the DLLs](docs/Rebuilding.md)

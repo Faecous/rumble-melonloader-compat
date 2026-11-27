@@ -1,0 +1,101 @@
+{
+  "game": "RUMBLE 0.6",
+  "steamBuild": 26953873,
+  "unity": "6000.6.6f1",
+  "metadata": 108,
+  "platform": "Windows x64",
+  "runs": [
+    {
+      "test": "metadata-only",
+      "durationSeconds": 100,
+      "steamDefault": true,
+      "explorer": true,
+      "skipperHeld": true,
+      "rmapiPatched": true,
+      "idle": true,
+      "nulls": 0,
+      "changed": true,
+      "reused": false,
+      "progress": true,
+      "complete": true,
+      "count": 183,
+      "currentInputs": true,
+      "mods": [
+        "UnityExplorer.ML.IL2CPP.CoreCLR.dll",
+        "LoaderSkipper.dll",
+        "RumbleModdingAPI.dll",
+        "UIFramework.dll"
+      ],
+      "errors": []
+    },
+    {
+      "test": "missing-binding",
+      "durationSeconds": 97,
+      "steamDefault": true,
+      "explorer": true,
+      "skipperHeld": true,
+      "rmapiPatched": true,
+      "idle": true,
+      "nulls": 0,
+      "changed": true,
+      "reused": false,
+      "progress": true,
+      "complete": true,
+      "count": 183,
+      "currentInputs": true,
+      "mods": [
+        "UnityExplorer.ML.IL2CPP.CoreCLR.dll",
+        "LoaderSkipper.dll",
+        "RumbleModdingAPI.dll",
+        "UIFramework.dll"
+      ],
+      "errors": []
+    },
+    {
+      "test": "native-only",
+      "durationSeconds": 110,
+      "steamDefault": true,
+      "explorer": true,
+      "skipperHeld": true,
+      "rmapiPatched": true,
+      "idle": true,
+      "nulls": 0,
+      "changed": true,
+      "reused": false,
+      "progress": true,
+      "complete": true,
+      "count": 183,
+      "currentInputs": true,
+      "mods": [
+        "UnityExplorer.ML.IL2CPP.CoreCLR.dll",
+        "LoaderSkipper.dll",
+        "RumbleModdingAPI.dll",
+        "UIFramework.dll"
+      ],
+      "errors": []
+    },
+    {
+      "test": "reuse",
+      "durationSeconds": 45,
+      "steamDefault": true,
+      "explorer": true,
+      "skipperHeld": true,
+      "rmapiPatched": true,
+      "idle": true,
+      "nulls": 0,
+      "changed": false,
+      "reused": true,
+      "progress": true,
+      "complete": true,
+      "count": 183,
+      "currentInputs": true,
+      "mods": [
+        "UnityExplorer.ML.IL2CPP.CoreCLR.dll",
+        "LoaderSkipper.dll",
+        "RumbleModdingAPI.dll",
+        "UIFramework.dll"
+      ],
+      "errors": []
+    }
+  ]
+}
