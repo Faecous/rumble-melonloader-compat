@@ -2,7 +2,9 @@
 
 ## Linux Proton kit
 
-Run `python3 Compatibility/Proton/package.py verify <linux-zip>` from the matching tag to verify the ZIP and each member. Build it with `python3 Compatibility/Proton/package.py build <bundled-windows-dev.13-zip> <PowerShell-7.2.24-win-fxdependent.zip>`. The packager verifies those two archives and the original Protontricks 1.15.1 wheel before unpacking. Pass `--protontricks-wheel <wheel>` for an offline build. Run `python3 tests/test_proton_launcher.py` on Linux for the native and simulated Flatpak dispatch tests. [Linux release checksums](../manifests/0.7.3-rumble108.2-dev.13-linux.1/) · [Microsoft runner](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Upstream wheel](https://pypi.org/project/protontricks/1.15.1/#files)
+Run `python3 Compatibility/Proton/package.py verify <linux-zip>` from the matching tag to verify the ZIP and each member. Build it with `python3 Compatibility/Proton/package.py build <bundled-windows-dev.14-zip> <PowerShell-7.2.24-win-fxdependent.zip>`. The packager verifies those two archives and the original Protontricks 1.15.1 wheel before unpacking. Pass `--protontricks-wheel <wheel>` for an offline build. Run `python3 tests/test_proton_launcher.py` on Linux for the native and simulated Flatpak dispatch tests. [Linux release checksums](../manifests/0.7.3-rumble108.2-dev.14-linux.1/) · [Microsoft runner](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Upstream wheel](https://pypi.org/project/protontricks/1.15.1/#files)
+
+On Steam build 26984129, the dev.13 generator installed 183 bindings and the headless Proton player sampled both mouse axes and the string key three times. It loaded RMAPI 5.5.0 and initialized UnityExplorer. All nine DLLs match the final dev.14 kit. After the game rewrote its configuration, the dev.14 ZIP restored the eight original files and removed all 418 additions. Both mod-manager links kept their targets. The installer host had returned 137 after writing its verified completion receipt. The kernel recorded zero OOM kills, and the player reused the installed files. [Generator, player and rollback results](evidence/dev14-linux-26984129.json)
 
 The dev.12 Linux ZIP rebuilt byte for byte on Debian and Windows. On Steam build 26983328, the installer generated 183 bindings with system Protontricks 1.14.1 still installed. The RUMBLE player reused those bindings and loaded the verified Explorer and UniverseLib DLLs alongside the original linked mod-manager folders. UnityExplorer initialized, RMAPI installed its 14 Gym lookups, and MelonLoader logged zero errors. Rollback restored all eight original files, removed all 418 added files and preserved both manager links. The Linux player ran headless. Opening Explorer with F7 and playing in VR still need an interactive Linux test. [Hotpatch test evidence](evidence/dev12-linux-26983328.json)
 
@@ -16,18 +18,18 @@ The rollback test checked all 428 entries against the saved receipt. It recovere
 
 ## Windows kits
 
-Check out `v0.7.3-rumble108.2-dev.13` to verify the dev.13 kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
+Check out `v0.7.3-rumble108.2-dev.14` to verify the dev.14 kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
 
 To check a generated binding set, run `dotnet run --project tests/StringSpanBindings -p:GameRoot="<RUMBLE folder>" -- "<RUMBLE folder>"` with .NET 6 installed. The test resolves the emitted member references, checks pinning across a compacting garbage collection and scans Unity modules for calls through the old span proxies.
 
 ```powershell
 git clone https://github.com/Faecous/rumble-melonloader-compat.git
 cd rumble-melonloader-compat
-git checkout v0.7.3-rumble108.2-dev.13
-.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.13-win-x64-small.zip'
+git checkout v0.7.3-rumble108.2-dev.14
+.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.14-win-x64-small.zip'
 ```
 
-The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and all 452 files inside the four library source archives against the checkout. [Versioned manifests](../manifests/)
+The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and every file in the four library source archives against the checkout. [Versioned manifests](../manifests/)
 
 To rebuild just the four managed DLLs, use Git, PowerShell and a .NET SDK. The public binaries were built on Windows x64 with SDK `9.0.318`. This step works without an installed copy of RUMBLE.
 
@@ -37,7 +39,7 @@ $out = Join-Path $env:TEMP ('rumble-managed-' + (Get-Date -Format 'yyyyMMdd-HHmm
 Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) Â· [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.13/contents-small.txt)
+Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) Â· [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.14/contents-small.txt)
 
 ## Reproduce the additional dev.4 components
 

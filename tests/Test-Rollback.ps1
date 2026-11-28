@@ -95,6 +95,37 @@ try {
     [void](Initialize-RumbleRollbackFolder $game)
     Assert-TestTree $beforeRetry $central
     Write-Output 'Rollback migration passed for new, equivalent, conflicting, unrelated and unreadable backups, partial source removal and repeat collection.'
+
+    $folder = Join-Path $central 'steam06-20261101-120006-7777bbbb'
+    $saved = Join-Path $folder "original/$config"
+    $live = Join-Path $game $config
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($saved))
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($live))
+    [IO.File]::WriteAllText((Join-Path $game 'RUMBLE.exe'),'fixture')
+    [IO.File]::WriteAllText($saved,"[Il2CppAssemblyGenerator]`nOldFiles = [ ]`n")
+    $prepared = Join-Path $folder 'prepared-generator.cfg'
+    $initial = "[Il2CppAssemblyGenerator]`r`nGameAssemblyHash = `"ABC`"`r`nOldFiles = [`"a.dll`", `"b.db`"]`r`nUnityVersion = `"6000.6.6`"`r`n"
+    $resaved = "[Il2CppAssemblyGenerator]`nUnityVersion = `"6000.6.6`"`nGameAssemblyHash = `"ABC`"`nOldFiles = [ `"a.dll`", `"b.db`", ]`n`n"
+    [IO.File]::WriteAllText($prepared,$initial)
+    $row = @{ path=$config; before=(Get-FileHash -LiteralPath $saved).Hash; after=(Get-FileHash -LiteralPath $prepared).Hash }
+    [IO.File]::WriteAllText((Join-Path $folder 'receipt.json'),(@{gameRoot=$game; files=@($row)} | ConvertTo-Json -Depth 4))
+    $installer = Join-Path $PSScriptRoot '../Compatibility/Install-Rumble06Profile.ps1'
+    foreach ($changed in @($resaved.Replace('ABC','abc'), $resaved.Replace('a.dll','new.dll'),
+        $resaved.Replace('"a.dll", "b.db"','"b.db", "a.dll"'), ($resaved + "# user edit`n"),
+        ($resaved + "UnityVersion = `"duplicate`"`n"), ($resaved + "[Other]`nUser = `"custom`"`n"))) {
+        [IO.File]::WriteAllText($live,$changed)
+        try { & $installer -GameRoot $game -RestoreBackup $folder; throw 'Rollback accepted a changed config.' }
+        catch { if ($_.Exception.Message -notlike 'File was independently changed:*') { throw } }
+        if ([IO.File]::ReadAllText($live) -cne $changed) { throw 'Rollback wrote to an independently edited config.' }
+    }
+    [IO.File]::WriteAllText($live,$resaved)
+    [IO.File]::AppendAllText($prepared,"`n")
+    try { & $installer -GameRoot $game -RestoreBackup $folder; throw 'Rollback trusted a changed prepared config.' }
+    catch { if ($_.Exception.Message -notlike 'File was independently changed:*') { throw } }
+    [IO.File]::WriteAllText($prepared,$initial)
+    & $installer -GameRoot $game -RestoreBackup $folder
+    if ((Get-FileHash -LiteralPath $live).Hash -ne $row.before) { throw 'Original generator config bytes were not restored.' }
+    Write-Output 'Generator config rollback passed for a normal MelonLoader save, changed values, custom content and a modified backup.'
 } finally {
     $env:LOCALAPPDATA = $originalLocal
     $checked = [IO.Path]::GetFullPath($root)

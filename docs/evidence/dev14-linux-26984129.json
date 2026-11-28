@@ -1,0 +1,43 @@
+{
+  "steamBuild": 26984129,
+  "unityVersion": "6000.6.6f1",
+  "platform": "Debian x86-64, GE-Proton 11-14, Steam Linux Runtime 4",
+  "stockGameFilesMatchedToWindows": 66,
+  "install": {
+    "bindings": 183,
+    "initialProtontricks": "1.14.1",
+    "bundledReader": "1.15.1",
+    "nativeAndSimulatedFlatpakTests": 15,
+    "generatorSha256": "3C73310C47DDEEECF504790FA71B0002A1DCC1CB796360744376FAB48F5C56E8",
+    "windowsHostExitAfterVerifiedReceipt": 137
+  },
+  "headlessPlayer": {
+    "gameMode": "-batchmode -nographics",
+    "reusedBindings": 183,
+    "explorerInitialized": true,
+    "rmapi": "5.5.0 unmodified with zero legacy lookup rewrites",
+    "successfulCallsPerMethod": {
+      "Input.GetAxis(\"Mouse X\")": 3,
+      "Input.GetAxis(\"Mouse Y\")": 3,
+      "Input.GetAxisRaw(\"Mouse X\")": 3,
+      "Input.GetAxisRaw(\"Mouse Y\")": 3,
+      "Input.GetKeyDown(\"space\")": 3
+    },
+    "melonErrorLines": 0,
+    "limits": "Headless test with idle input. Physical mouse movement, a headset and opening the Explorer UI on Linux were outside this run."
+  },
+  "rollback": {
+    "originalFilesVerified": 8,
+    "addedFilesRemoved": 418,
+    "managerDirectoryLinksPreserved": [
+      "Mods",
+      "UserLibs"
+    ]
+  },
+  "kernelOomKillsDuringThisBoot": 0,
+  "verifiedKits": {
+    "generatorAndPlayer": "The dev.13 candidate performed the full install and headless player run. The final dev.14 ZIP has byte-identical payloads, source archives, Protontricks files and PowerShell runner.",
+    "finalRestore": "Ran the dev.14 ZIP restore command under Proton using the earlier receipt and the exact configuration MelonLoader wrote on game exit. All 426 receipt paths and both mod-manager links were verified.",
+    "dev14LinuxZipSha256": "b359f9c620d85189c32b9d2e3b222a5331d55d50e75db37b8e57a0a2b4bf8cc8"
+  }
+}

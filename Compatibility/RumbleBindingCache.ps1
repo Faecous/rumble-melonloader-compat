@@ -118,6 +118,36 @@ function Merge-RumbleGeneratorSettings([string[]]$Prepared, [string[]]$Installed
     [pscustomobject]@{ Lines=$lines.ToArray(); OldFiles=$previousFiles }
 }
 
+function Get-RumbleGeneratorConfigSignature([string]$Path) {
+    # MelonLoader rewrites its TOML on exit. Compare the standard table's actual
+    # values, retaining key spelling, filename order and quoted string contents.
+    $settings = [Collections.Generic.SortedDictionary[string,string]]::new([StringComparer]::Ordinal)
+    $inTable = $false
+    foreach ($line in [IO.File]::ReadAllLines($Path)) {
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        if (!$inTable) {
+            if ($line.Trim() -cne '[Il2CppAssemblyGenerator]') { return $null }
+            $inTable = $true
+            continue
+        }
+        if ($line -cnotmatch '^\s*(?<key>[A-Za-z0-9_-]+)\s*=\s*(?<value>.*?)\s*$') { return $null }
+        $key, $value = $Matches.key, $Matches.value
+        if ($settings.ContainsKey($key)) { return $null }
+        if ($key -ceq 'OldFiles') {
+            $file = '"(?<name>[\w. -]+\.(?:dll|db))"'
+            $list = [regex]::Match($value, "^\[\s*(?:$file(?:\s*,\s*$file)*\s*,?)?\s*\]$", 'IgnoreCase')
+            if (!$list.Success) { return $null }
+            $value = ($list.Groups['name'].Captures | ForEach-Object { $_.Value }) -join ','
+        } elseif ($value -cnotmatch '^"(?:[^"\\]|\\.)*"$') {
+            # Leave unfamiliar TOML, comments and other tables under the byte-for-byte check.
+            return $null
+        }
+        $settings.Add($key,$value)
+    }
+    if (!$settings.ContainsKey('GameAssemblyHash') -or !$settings.ContainsKey('OldFiles')) { return $null }
+    return ($settings.GetEnumerator() | ForEach-Object { $_.Key + '=' + $_.Value }) -join "`n"
+}
+
 function Get-RumbleBindingCache([string]$ProfileDir) {
     $loader = Join-Path $ProfileDir 'MelonLoader'
     $configPath = Join-Path $loader 'Dependencies/Il2CppAssemblyGenerator/Config.cfg'

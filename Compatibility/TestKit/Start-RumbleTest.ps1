@@ -11,7 +11,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$package = '0.7.3-rumble108.2-dev.13'
+$package = '0.7.3-rumble108.2-dev.14'
 # Source-only developer launcher. KitRoot supplies the released payload and checksum manifest.
 $compat = Split-Path -Parent $PSScriptRoot
 . (Join-Path $compat 'RumbleBindingCache.ps1')
