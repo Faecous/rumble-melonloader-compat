@@ -1,0 +1,87 @@
+{
+  "game": "RUMBLE 0.6.1",
+  "steam_build": 26984129,
+  "kit": "0.7.3-rumble108.2-dev.15",
+  "game_assembly_sha256": "2661ceca69ccd4a759a323c6d16523813c405123053775ffeebaad04b89ca2b9",
+  "generator_sha256": "3c73310c47ddeeecf504790fa71b0002a1dcc1cb796360744376fab48f5c56e8",
+  "proton": {
+    "kit": "0.7.3-rumble108.2-dev.15-linux.1",
+    "core_sha256": "4eef67a9129cf41f14f66228457260e09d3a0f98ababe96b9b3fe21b40d67d09",
+    "input_module_sha256": "d89d88306c12d0b0296ac7f8fe909b8e5a6c58982809103ba6f80a9cd2f636a9",
+    "scene": "Loader",
+    "focused": true,
+    "graphics": "Direct3D 11 under Steam Proton in a Debian virtual machine",
+    "input": "Controlled mouse motion on the guest virtual display. Sampled both Unity APIs in the same OnUpdate.",
+    "axis_order": [
+      "Mouse X",
+      "Mouse Y"
+    ],
+    "samples": [
+      {
+        "frame": 2,
+        "getAxis": [
+          3.45,
+          0.0
+        ],
+        "getAxisRaw": [
+          3.45,
+          0.0
+        ]
+      },
+      {
+        "frame": 3,
+        "getAxis": [
+          0.15,
+          0.0
+        ],
+        "getAxisRaw": [
+          0.15,
+          0.0
+        ]
+      },
+      {
+        "frame": 4,
+        "getAxis": [
+          0.45000002,
+          -1.5
+        ],
+        "getAxisRaw": [
+          0.45000002,
+          -1.5
+        ]
+      },
+      {
+        "frame": 5,
+        "getAxis": [
+          -3.05,
+          -2.15
+        ],
+        "getAxisRaw": [
+          -3.05,
+          -2.15
+        ]
+      },
+      {
+        "frame": 6,
+        "getAxis": [
+          4.25,
+          3.65
+        ],
+        "getAxisRaw": [
+          4.25,
+          3.65
+        ]
+      }
+    ]
+  },
+  "platform_method_comparison": {
+    "result": "The generated GetAxis and GetAxisRaw method bodies matched between the native Windows and Proton binding sets.",
+    "method": "Mono.Cecil method full names and instruction text, joined with LF, for UnityEngine.Input then UnityEngine.Internal.InputUnsafeUtility, ordered by method full name in each type.",
+    "normalized_il_sha256": "d5a977060ef9192680111fb9994ee4a7804536dee2e6eaa513c6194858da6699"
+  },
+  "native_windows": {
+    "scene": "Gym",
+    "input_module_sha256": "232ce4f1333b6b8997f1d1777f7040bf47e65cf4ea7aeaddf5f6b1b71c32f5d5",
+    "observation": "Both mouse axes returned zero at rest. No physical mouse, controller or headset movement was tested on native Windows."
+  }
+}

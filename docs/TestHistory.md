@@ -11,6 +11,8 @@
 
 **ReplayMod 1.2.4 on Windows.** The offline test player exited during the Gym transition after both FBT extensions registered. Removing FBTMod reproduced the crash on both dev.14 and dev.15 with the same native exception, `0xc0000005`, at the same location in .NET 6.0.36. A diagnostic run removed ReplayMod's `Pool<PooledMonoBehaviour>.FetchFromPool(Vector3, Quaternion)` postfix in memory and still exited. The run with FBTMod installed and ReplayMod absent stayed in the Gym.
 
+**Mouse input on dev.15.** In the focused RUMBLE player under Steam Proton, controlled mouse movement produced `(-3.05, -2.15)` and `(4.25, 3.65)` on consecutive sampled frames. `Input.GetAxis` and `Input.GetAxisRaw` agreed for both `Mouse X` and `Mouse Y`. The native Windows Gym run measured the mouse at rest. [Input samples and binding hashes](evidence/dev15-mouse-input-26984129.json)
+
 ## Mod startup and menus
 
 On Steam build `26953873`, 253 Thunderstore packages went through the ranked startup test and six more ran separately at calibration. The UiF checks opened 101 settings tabs. The reports list results and errors for each package. [Startup results by mod](ModCompatibility.md) · [UiF menu tests](MenuCompatibility.md)
