@@ -28,6 +28,9 @@ with log.open('a') as out:
 if command == ':':
     failure = os.environ.get('QA_FAILURE_' + runner, '')
     if failure == 'cache' and portable:
+        if os.getenv('QA_PORTABLE_FAILURE'):
+            print(os.environ['QA_PORTABLE_FAILURE'], file=sys.stderr)
+            sys.exit(69)
         sys.exit(0)
     if failure == 'cache':
         missing = str(Path(os.environ['QA_STEAM']) / 'appcache/appinfo.vdf')
@@ -138,6 +141,21 @@ class Launcher(unittest.TestCase):
         self.assertIn('Checking native Protontricks 1.14.1', result.stdout)
         self.assertNotIn('FileNotFoundError', result.stderr)
         self.assertTrue(all(':' in c[0] for c in self.calls()))
+
+    def test_bundled_reader_reports_runtime_failure_after_finding_cache(self):
+        self.runner('protontricks')
+        reader = self.kit / 'tools/protontricks/protontricks/steam.py'
+        reader.parent.mkdir(parents=True)
+        reader.touch()
+        shards = self.steam / 'appcache/appinfo'
+        shards.mkdir(parents=True)
+        (shards / 'appinfo_01.vdf').write_bytes(b'v42')
+        self.env.update(QA_FAILURE_protontricks='cache', QA_PORTABLE_FAILURE="Can't find session bus")
+        result = self.launch()
+        self.assertEqual(result.returncode, 69)
+        self.assertIn('D-Bus session', result.stderr)
+        self.assertNotIn('or update Protontricks', result.stderr)
+        self.assertTrue(all(':' in call[0] for call in self.calls()))
 
     def test_missing_cache_reports_client_path_and_recovery(self):
         self.runner('protontricks')

@@ -1,0 +1,49 @@
+{
+  "game": {
+    "steamBuild": 26984129,
+    "reportedVersion": "0.6.0.1",
+    "unityVersion": "6000.6.6f1",
+    "metadataVersion": 108
+  },
+  "generator": {
+    "release": "dev.13",
+    "upstream": "Il2CppInterop 1.5.3",
+    "sha256": "3C73310C47DDEEECF504790FA71B0002A1DCC1CB796360744376FAB48F5C56E8",
+    "independentBuildsWithMatchingHash": 2,
+    "generatedFiles": 183,
+    "fixedBlockCallSites": {
+      "managedString": 238,
+      "nativeReadOnlySpan": 58,
+      "nativeSpan": 82
+    },
+    "remainingCallsToProxyGetPinnableReferenceInUnityModules": 0
+  },
+  "windowsGym": {
+    "baseline": "With dev.12, Input.GetAxis(\"Mouse X\"), Input.GetAxis(\"Mouse Y\") and Input.GetKeyDown(\"space\") threw MissingMethodException. Input.GetAxisRaw ran.",
+    "fixed": "The same test DLL called both axes and the string key successfully on three updates. The mouse was idle.",
+    "nativeBufferCases": "For each of ReadOnlySpan<int> and Span<int>, checked the pointer and element count received by the fixed block for a three-element buffer, an empty buffer with backing storage, and a null span. Writes through the mutable buffer reached the original array.",
+    "melonLoaderErrors": 0,
+    "explorerSceneMenu": [
+      "Gym",
+      "DontDestroyOnLoad",
+      "HideAndDontSave"
+    ],
+    "screenshot": "dev13-ddol-26984129.png",
+    "screenshotSha256": "F5ABF23965043FAF28E44658342C3EF815AFE773B7E6CAE951EBB520F046A0C9",
+    "limits": "Offline Gym. No headset or physical mouse movement. The native Unity player also logged offline and scene errors on both builds."
+  },
+  "rumbleModdingApi": {
+    "version": "5.5.0",
+    "sha256": "2970B7B454B1EA8AC7AB2F3B83397B4ADB58B27C5F4BBC96C481FFAE9CE7EAB2",
+    "comparisonVersion": "5.4.4",
+    "oldGetters": 10145,
+    "newGetters": 11070,
+    "added": 1101,
+    "removed": 176,
+    "retainedGettersWithChangedBodies": 115,
+    "sampledGymGettersResolved": 16,
+    "otherInstalledModsCheckedForDirectReferencesToRemovedGetters": 11,
+    "modsWithSuchReferences": 0,
+    "testedUsingLegacyAdapter": false
+  }
+}

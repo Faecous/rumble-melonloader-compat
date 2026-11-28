@@ -131,3 +131,11 @@ In the GE-Proton 11-14 test, Windows file-version lookup identified the official
 ## Linux installer for dev.12, tester 2
 
 The Linux ZIP includes the same patched game DLLs as Windows dev.12. When an installed Protontricks fails to open the retired Steam app cache and split cache files exist, the launcher retries discovery on the same Steam client with the original Protontricks 1.15.1 Python package bundled in the kit. The system installation supplies the Python dependencies. The kit includes the upstream Python source and license. The loader's linked Explorer selection is shared with Windows. [Launcher](../Compatibility/Proton/Install%20RUMBLE%20Patch.sh) · [Upstream release](https://github.com/Matoking/protontricks/tree/1.15.1)
+
+## Changes in dev.13
+
+Il2CppInterop.Generator 1.5.3 restored Unity's string marshalling with an IL2CPP span proxy. Its method signature lost the read-only return modifier, and its object representation differed from the CLR value type that Unity's fixed block expected. This broke calls including `Input.GetAxis(string)`, `Input.GetKeyDown(string)` and `AudioMixer.FindSnapshot(string)`.
+
+The generator now preserves the CLR span, its original methods and the pinned character reference when a local only reads a managed string. For an incoming native span used as a pointer, it uses the proxy's native buffer and element count and keeps the owning proxy alive through the fixed block. An empty span passes a null data pointer. Across the tested Unity assemblies this repairs 238 managed-string pin calls and 140 native pin calls. The installer regenerates all 183 bindings on upgrade. [Generator source](../source/BindingGenerator/Il2CppInterop.Generator/Utils/UnstripTranslator.cs) · [Native span handling](../source/BindingGenerator/Il2CppInterop.Generator/Utils/NativeSpanPinning.cs) · [Regression test](../tests/StringSpanBindings/Program.cs)
+
+On Linux, the installer now reports a Steam runtime failure and its exit status when the bundled Protontricks reader gets past the Steam cache. If the runtime cannot find the D-Bus session, the message points the player to a terminal in their Linux desktop session.

@@ -21,13 +21,22 @@ public static class UnstripTranslator
 
         target.CilMethodBody = new();
 
+        // Expand first so all uses of a local identify the same CilLocalVariable.
+        // The final write pass optimizes branches and local opcodes again.
+        original.CilMethodBody.Instructions.ExpandMacros();
         var globalContext = typeRewriteContext.AssemblyContext.GlobalContext;
+        var managedSpanCalls = new HashSet<CilInstruction>();
+        var managedSpans = original.CilMethodBody.LocalVariables
+            .Where(local => IsManagedStringSpan(original.CilMethodBody, local, managedSpanCalls)).ToHashSet();
+        var nativeSpans = new NativeSpanPinning(original.CilMethodBody, target.CilMethodBody, managedSpanCalls, globalContext, imports);
         Dictionary<CilLocalVariable, CilLocalVariable> localVariableMap = new();
         foreach (var variableDefinition in original.CilMethodBody.LocalVariables)
         {
-            var variableType =
-                Pass80UnstripMethods.ResolveTypeInNewAssemblies(globalContext, variableDefinition.VariableType,
-                    imports);
+            var variableType = nativeSpans.IsNativePointer(variableDefinition)
+                ? imports.Module.CorLibTypeFactory.IntPtr
+                : managedSpans.Contains(variableDefinition)
+                    ? imports.Module.DefaultImporter.ImportTypeSignature(variableDefinition.VariableType)
+                    : Pass80UnstripMethods.ResolveTypeInNewAssemblies(globalContext, variableDefinition.VariableType, imports);
             if (variableType == null)
                 return false;
             var newVariableDefinition = new CilLocalVariable(variableType);
@@ -35,17 +44,17 @@ public static class UnstripTranslator
             localVariableMap.Add(variableDefinition, newVariableDefinition);
         }
 
-        // We expand macros because our instructions are not mapped one-to-one,
-        // so specialized instructions like Br_S need to be expanded to Br for safety.
-        // In pass 90, we optimize all macros, so we won't need to worry about that here.
-        original.CilMethodBody.Instructions.ExpandMacros();
-
         List<KeyValuePair<CilInstructionLabel, CilInstructionLabel>> labelMap = new();
         Dictionary<CilInstruction, CilInstruction> instructionMap = new();
 
         var targetBuilder = target.CilMethodBody.Instructions;
         foreach (var bodyInstruction in original.CilMethodBody.Instructions)
         {
+            if (nativeSpans.Emit(bodyInstruction, target.CilMethodBody, localVariableMap, imports) is { } nativeAccess)
+            {
+                instructionMap.Add(bodyInstruction, nativeAccess);
+                continue;
+            }
             if (bodyInstruction.Operand is null)
             {
                 CilInstruction newInstruction;
@@ -200,6 +209,12 @@ public static class UnstripTranslator
                 // Static methods are fine, but references to instance methods can't be redirected.
 
                 var methodArg = (IMethodDescriptor)bodyInstruction.Operand;
+                if (managedSpanCalls.Contains(bodyInstruction))
+                {
+                    var managedCall = imports.Module.DefaultImporter.ImportMethod(methodArg);
+                    instructionMap.Add(bodyInstruction, targetBuilder.Add(bodyInstruction.OpCode, managedCall));
+                    continue;
+                }
                 var useSystemCorlibType = methodArg.Signature?.HasThis ?? true;
                 var methodDeclarer =
                     Pass80UnstripMethods.ResolveTypeInNewAssemblies(globalContext, methodArg.DeclaringType?.ToTypeSignature(), imports, useSystemCorlibType);
@@ -505,6 +520,53 @@ public static class UnstripTranslator
             target.CilMethodBody.ExceptionHandlers.Add(newExceptionHandler);
         }
 
+        return true;
+    }
+
+    private static bool IsManagedStringSpan(CilMethodBody body, CilLocalVariable local, HashSet<CilInstruction> managedCalls)
+    {
+        const string span = "System.ReadOnlySpan`1<System.Char>";
+        if (local.VariableType.FullName != span)
+            return false;
+
+        // Unity pins a span over a CLR string before passing its pointer and length to an icall.
+        // Keep the span, its producer and its consumers in that same runtime. A boxed IL2CPP
+        // span cannot be addressed as a CLR value type, even if its method names match.
+        var calls = new List<CilInstruction>();
+        var instructions = body.Instructions;
+        for (int i = 0; i < instructions.Count; i++)
+        {
+            var instruction = instructions[i];
+            if (instruction.Operand != local)
+                continue;
+
+            bool store = instruction.OpCode.Code == CilCode.Stloc;
+            if (!store && instruction.OpCode.Code != CilCode.Ldloca)
+                return false;
+            int adjacent = store ? i - 1 : i + 1;
+            if (adjacent < 0 || adjacent >= instructions.Count)
+                return false;
+            var call = instructions[adjacent];
+            if (call.OpCode.Code != CilCode.Call || call.Operand is not IMethodDescriptor method ||
+                method.DeclaringType?.Scope?.Name?.ToString() is not ("netstandard" or "mscorlib" or "System.Runtime" or "System.Memory" or "System.Private.CoreLib"))
+                return false;
+            if (store
+                ? method.FullName != span + " System.MemoryExtensions::AsSpan(System.String)"
+                : method.DeclaringType.FullName != span || method.Signature?.ParameterTypes.Count != 0 ||
+                  method.Name?.ToString() is not ("GetPinnableReference" or "get_Length" or "get_IsEmpty"))
+                return false;
+
+            // A jump into either pair could supply a value from another producer.
+            var second = store ? instruction : call;
+            if (instructions.Any(op => op.Operand is CilInstructionLabel label && label.Instruction == second ||
+                    op.Operand is IReadOnlyList<ICilLabel> labels && labels.Any(l => l is CilInstructionLabel target && target.Instruction == second)))
+                return false;
+            calls.Add(call);
+        }
+
+        if (calls.Count == 0)
+            return false;
+        managedCalls.UnionWith(calls);
         return true;
     }
 

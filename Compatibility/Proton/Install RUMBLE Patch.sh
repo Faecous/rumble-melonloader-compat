@@ -46,6 +46,14 @@ has_split_cache() {
     return 1
 }
 cache_root=
+runtime_status=
+report_runtime_error() {
+    runtime_status=$1
+    printf '%s\n' "$2" >&2
+    if [[ $2 == *"Can't find session bus"* ]]; then
+        echo "Steam's runtime needs a D-Bus session. Run the installer in a terminal opened from your Linux desktop." >&2
+    fi
+}
 requested_root=${STEAM_DIR:-}
 if [[ -n $requested_root ]]; then
     if [[ ! -d $requested_root/steamapps || ! -d $requested_root/ubuntu12_32 ]]; then
@@ -80,7 +88,7 @@ for candidate in native flatpak; do
         status=$?
     fi
     if [[ ! $discovery =~ $cache_error ]]; then
-        printf '%s\n' "$discovery" >&2
+        report_runtime_error "$status" "$discovery"
         [[ -n $cache_root ]] || exit "$status"
         break
     fi
@@ -103,12 +111,15 @@ for candidate in native flatpak; do
                 runner=("${retry[@]}")
                 selected="bundled Protontricks 1.15.1 through $candidate"
                 break
+            else
+                status=$?
             fi
-            printf '%s\n' "$discovery" >&2
+            if [[ ! $discovery =~ $cache_error ]]; then report_runtime_error "$status" "$discovery"; fi
         fi
     fi
 done
 if [[ -z $selected ]]; then
+    [[ -z $runtime_status ]] || exit "$runtime_status"
     if [[ -z $cache_root ]]; then
         echo 'Install Protontricks using your distribution or Flathub, then run this again.' >&2
     elif has_split_cache "$cache_root"; then
