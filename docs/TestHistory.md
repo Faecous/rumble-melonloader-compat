@@ -9,6 +9,8 @@
 
 - **dev.15** — In the Windows Gym, a mod survived a conflict with its optional provider, and required dependencies kept their load order. A source build of FBTMod started with ReplayMod absent and registered `FBTSupport` and `ETSupport` when ReplayMod 1.2.4 was present. RMAPI also registered a healthy multiplayer callback from a partially loadable mod. Physical trackers and playback were outside these tests. [Author handoffs](UpstreamHandoffs.md#fbtmod-optional-replay-integration) · [Repeat the tests](Rebuilding.md#check-optional-dependencies)
 
+**ReplayMod 1.2.4 on Windows.** The offline test player exited during the Gym transition after both FBT extensions registered. Removing FBTMod reproduced the crash on both dev.14 and dev.15 with the same native exception, `0xc0000005`, at the same location in .NET 6.0.36. A diagnostic run removed ReplayMod's `Pool<PooledMonoBehaviour>.FetchFromPool(Vector3, Quaternion)` postfix in memory and still exited. The run with FBTMod installed and ReplayMod absent stayed in the Gym.
+
 ## Mod startup and menus
 
 On Steam build `26953873`, 253 Thunderstore packages went through the ranked startup test and six more ran separately at calibration. The UiF checks opened 101 settings tabs. The reports list results and errors for each package. [Startup results by mod](ModCompatibility.md) · [UiF menu tests](MenuCompatibility.md)
