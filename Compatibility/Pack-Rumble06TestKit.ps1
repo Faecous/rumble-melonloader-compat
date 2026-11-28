@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.14-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.15-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))

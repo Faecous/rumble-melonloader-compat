@@ -31,6 +31,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path, help="RUMBLE with the compatibility kit installed")
     parser.add_argument("output", type=Path, help="New or empty test directory")
+    parser.add_argument("--rmapi", type=Path, help="Also build the optional-type RPC discovery fixture against this RMAPI DLL")
     args = parser.parse_args()
     game, root = args.game.resolve(), args.output.resolve()
     if root.is_relative_to(game) or (root.exists() and any(root.iterdir())):
@@ -80,6 +81,29 @@ def main():
     entry("OptionalConsumer", 'public override void OnLateInitializeMelon() { LoggerInstance.Msg("Optional consumer still running."); }',
           "public static class OptionalCode { public static void Use(BadInit.Entry value) { MissingFeature.Run(); } }",
           '[assembly: MelonOptionalDependencies("BadInit", "FixtureMissingFeature")]', [broken, shared])
+    # Optional references still order available providers first. Only required edges carry a conflict.
+    provider = entry("ConflictProvider", 'public override void OnEarlyInitializeMelon() { LoggerInstance.Msg("Conflict provider ran."); }')
+    entry("ConflictingMod", attributes='[assembly: MelonIncompatibleAssemblies("ConflictProvider")]')
+    api = "public static class Integration { public static void Use(ConflictProvider.Entry value) {} }"
+    entry("OptionalConflictConsumer", 'public override void OnLateInitializeMelon() { LoggerInstance.Msg("Optional conflict consumer ran."); }',
+          api, '[assembly: MelonOptionalDependencies("ConflictProvider")]', [provider])
+    entry("RequiredConflictConsumer", 'public override void OnEarlyInitializeMelon() { LoggerInstance.Msg("Required conflict consumer ran."); }',
+          api, '[assembly: MelonOptionalDependencies("ConflictProvider")][assembly: MelonAdditionalDependencies("ConflictProvider")]', [provider])
+
+    # Compile against a forward reference so both final DLLs can refer to one another.
+    forward = build(root / "forward", "CycleSecond", "namespace CycleSecond { public class Entry {} }", [])
+    first = entry("CycleFirst", 'public override void OnEarlyInitializeMelon() { LoggerInstance.Msg("Optional cycle first ran."); }',
+                  "public class Integration { public void Use(CycleSecond.Entry value) {} }",
+                  '[assembly: MelonOptionalDependencies("CycleSecond")]', [forward])
+    entry("CycleSecond", 'public override void OnEarlyInitializeMelon() { LoggerInstance.Msg("Required cycle second ran."); }',
+          "public class Integration { public void Use(CycleFirst.Entry value) {} }", references=[first])
+    if args.rmapi:
+        entry("OptionalRpcTypes", components="""
+            public class OptionalAdapter : MissingFeature {}
+            public class AvailableRpc {
+                [RumbleModdingAPI.RMAPI.PhotonRPCs.PunRPC] public void OptionalDependencyRpcWitness() {}
+            }""", attributes='[assembly: MelonOptionalDependencies("FixtureMissingFeature")]',
+              references=[shared, args.rmapi.resolve()])
     entry("PlainNativeFailure", components="[RegisterTypeInIl2Cpp] public class WrongBase {}")
     entry("InterfaceNativeFailure", components="[RegisterTypeInIl2CppWithInterfaces] public class WrongBase {}")
     for name, attribute, member in (

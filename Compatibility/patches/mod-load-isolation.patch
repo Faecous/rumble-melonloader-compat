@@ -71,11 +71,24 @@ index 991cf45..94bdb1d 100644
  
          internal static void SetReady()
 diff --git a/MelonLoader/InternalUtils/DependencyGraph.cs b/MelonLoader/InternalUtils/DependencyGraph.cs
-index 8c232ef..b076c3e 100644
+index 8c232ef..ac97eb9 100644
 --- a/MelonLoader/InternalUtils/DependencyGraph.cs
 +++ b/MelonLoader/InternalUtils/DependencyGraph.cs
-@@ -49,7 +49,7 @@ namespace MelonLoader.InternalUtils
-             HashSet<string> optionalDependencies = new HashSet<string>();
+@@ -28,7 +28,7 @@ namespace MelonLoader.InternalUtils
+         {
+             int size = melons.Count;
+             vertices = new Vertex[size];
+-            Dictionary<string, Vertex> nameLookup = new Dictionary<string, Vertex>(size);
++            Dictionary<string, Vertex> nameLookup = new Dictionary<string, Vertex>(size, StringComparer.OrdinalIgnoreCase);
+ 
+             // Create a vertex in the dependency graph for each Melon to load
+             for (int i = 0; i < size; ++i)
+@@ -46,10 +46,10 @@ namespace MelonLoader.InternalUtils
+             SortedDictionary<string, IList<AssemblyName>> melonsWithIncompatibilities = new SortedDictionary<string, IList<AssemblyName>>();
+             List<AssemblyName> missingDependencies = new List<AssemblyName>();
+             List<AssemblyName> incompatibilities = new List<AssemblyName>();
+-            HashSet<string> optionalDependencies = new HashSet<string>();
++            HashSet<string> optionalDependencies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
              HashSet<string> additionalDependencies = new HashSet<string>();
  
 -            foreach (Vertex melonVertex in vertices)
@@ -83,7 +96,34 @@ index 8c232ef..b076c3e 100644
              {
                  Assembly melonAssembly = melonVertex.melon.MelonAssembly.Assembly;
                  missingDependencies.Clear();
-@@ -126,6 +126,16 @@ namespace MelonLoader.InternalUtils
+@@ -88,10 +88,7 @@ namespace MelonLoader.InternalUtils
+                 {
+                     if (nameLookup.TryGetValue(dependency.Name, out Vertex dependencyVertex))
+                     {
+-                        if (!melonVertex.dependencies.Contains(dependencyVertex))
+-                            melonVertex.dependencies.Add(dependencyVertex);
+-                        if (!dependencyVertex.dependents.Contains(melonVertex))
+-                            dependencyVertex.dependents.Add(melonVertex);
++                        melonVertex.AddDependency(dependencyVertex, required: !optionalDependencies.Contains(dependency.Name));
+                     }
+                     else if (!TryLoad(dependency)
+                         && !TryResolve(dependency)
+@@ -103,12 +100,9 @@ namespace MelonLoader.InternalUtils
+                 foreach (string dependencyName in additionalDependencies)
+                 {
+                     AssemblyName dependency = new AssemblyName(dependencyName);
+-                    if (nameLookup.TryGetValue(dependencyName, out Vertex dependencyVertex))
++                    if (nameLookup.TryGetValue(dependency.Name, out Vertex dependencyVertex))
+                     {
+-                        if (!melonVertex.dependencies.Contains(dependencyVertex))
+-                            melonVertex.dependencies.Add(dependencyVertex);
+-                        if (!dependencyVertex.dependents.Contains(melonVertex))
+-                            dependencyVertex.dependents.Add(melonVertex);
++                        melonVertex.AddDependency(dependencyVertex, required: true);
+                     }
+                     else if (!TryLoad(dependency)
+                         && !TryResolve(dependency)
+@@ -126,6 +120,16 @@ namespace MelonLoader.InternalUtils
                      melonsWithIncompatibilities.Add(melonVertex.melon.Info.Name, incompatibilities.ToArray());
              }
  
@@ -100,6 +140,125 @@ index 8c232ef..b076c3e 100644
              // Some Melons are missing dependencies. Don't load these Melons and show an error message
              if (melonsWithMissingDeps.Count > 0)
                  MelonLogger.Warning(BuildMissingDependencyMessage(melonsWithMissingDeps));
+@@ -208,54 +212,53 @@ namespace MelonLoader.InternalUtils
+ 
+         private void TopologicalSortInto(IList<T> loadedMelons)
+         {
+-            int[] unloadedDependencies = new int[vertices.Length];
+-            SortedList<string, Vertex> loadableMelons = new SortedList<string, Vertex>();
+-            int skippedMelons = 0;
+-
+-            // Find all sinks in the dependency graph, i.e. Melons without any dependencies on other Melons
+-            for (int i = 0; i < vertices.Length; ++i)
++            var byName = Comparer<Vertex>.Create((left, right) =>
+             {
+-                Vertex vertex = vertices[i];
+-                int dependencyCount = vertex.dependencies.Count;
+-
+-                unloadedDependencies[i] = dependencyCount;
+-                if ((dependencyCount == 0) 
+-                    && !loadableMelons.ContainsKey(vertex.name))
+-                    loadableMelons.Add(vertex.name, vertex);
++                int order = Comparer<string>.Default.Compare(left.name, right.name);
++                return order != 0 ? order : left.index.CompareTo(right.index);
++            });
++            var ready = new SortedSet<Vertex>(byName);
++            var requiredReady = new SortedSet<Vertex>(byName);
++            var remaining = new int[vertices.Length];
++            var requiredRemaining = new int[vertices.Length];
++            foreach (var vertex in vertices)
++            {
++                remaining[vertex.index] = vertex.dependencies.Count;
++                requiredRemaining[vertex.index] = vertex.requiredDependencies.Count;
++                if (remaining[vertex.index] == 0) ready.Add(vertex);
++                if (requiredRemaining[vertex.index] == 0) requiredReady.Add(vertex);
+             }
+ 
+-            // Perform the (reverse) topological sorting
+-            while (loadableMelons.Count > 0)
++            while (requiredReady.Count > 0)
+             {
+-                Vertex melon = loadableMelons.Values[0];
+-                loadableMelons.RemoveAt(0);
+-
+-                if (!melon.skipLoading
+-                    && !loadableMelons.ContainsKey(melon.name))
++                // Prefer providers first. A cycle of optional load-order hints must not block registration.
++                var melon = ready.Count > 0 ? ready.Min : requiredReady.Min;
++                ready.Remove(melon);
++                requiredReady.Remove(melon);
++                remaining[melon.index] = -1;
++                if (!melon.skipLoading)
+                     loadedMelons.Add(melon.melon);
+-                else
+-                    ++skippedMelons;
+ 
+-                foreach (Vertex dependent in melon.dependents)
++                foreach (var dependent in melon.dependents)
+                 {
+-                    unloadedDependencies[dependent.index] -= 1;
+-                    dependent.skipLoading |= melon.skipLoading;
+-
+-                    if ((unloadedDependencies[dependent.index] == 0)
+-                        && !loadableMelons.ContainsKey(dependent.name))
+-                        loadableMelons.Add(dependent.name, dependent);
++                    int index = dependent.index;
++                    if (remaining[index] < 0) continue;
++                    if (dependent.requiredDependencies.Contains(melon))
++                    {
++                        dependent.skipLoading |= melon.skipLoading;
++                        if (--requiredRemaining[index] == 0) requiredReady.Add(dependent);
++                    }
++                    if (--remaining[index] == 0) ready.Add(dependent);
+                 }
+             }
+ 
+-            // Check if all Melons were either loaded or skipped. If this is not the case, there is a cycle in the dependency graph
+-            if (loadedMelons.Count + skippedMelons < vertices.Length)
++            var blocked = Array.FindAll(vertices, vertex => remaining[vertex.index] >= 0);
++            if (blocked.Length > 0)
+             {
+-                StringBuilder errorMessage = new StringBuilder("Some Melons could not be loaded due to a cyclic dependency:\n");
+-                for (int i = 0; i < vertices.Length; ++i)
+-                    if (unloadedDependencies[i] > 0)
+-                        errorMessage.Append($"- '{vertices[i].name}'\n");
+-                errorMessage.Length -= 1; // Remove trailing newline
+-                MelonLogger.Error(errorMessage.ToString());
++                var errorMessage = new StringBuilder("Some Melons could not be loaded due to a cyclic dependency:\n");
++                foreach (var vertex in blocked)
++                    errorMessage.AppendLine($"- '{vertex.name}'");
++                MelonLogger.Error(errorMessage.ToString().TrimEnd());
+             }
+         }
+ 
+@@ -265,7 +268,8 @@ namespace MelonLoader.InternalUtils
+             internal readonly T melon;
+             internal readonly string name;
+ 
+-            internal readonly List<Vertex> dependencies;
++            internal readonly HashSet<Vertex> dependencies = new HashSet<Vertex>();
++            internal readonly HashSet<Vertex> requiredDependencies = new HashSet<Vertex>();
+             internal readonly List<Vertex> dependents;
+             internal bool skipLoading;
+ 
+@@ -275,10 +279,15 @@ namespace MelonLoader.InternalUtils
+                 this.melon = melon;
+                 this.name = name;
+ 
+-                dependencies = new List<Vertex>();
+                 dependents = new List<Vertex>();
+                 skipLoading = false;
+             }
++
++            internal void AddDependency(Vertex provider, bool required)
++            {
++                if (dependencies.Add(provider)) provider.dependents.Add(this);
++                if (required) requiredDependencies.Add(provider);
++            }
+         }
+     }
+ }
+\ No newline at end of file
 diff --git a/MelonLoader/Melons/Events/MelonEvent.cs b/MelonLoader/Melons/Events/MelonEvent.cs
 index 5a4ec79..712fe36 100644
 --- a/MelonLoader/Melons/Events/MelonEvent.cs

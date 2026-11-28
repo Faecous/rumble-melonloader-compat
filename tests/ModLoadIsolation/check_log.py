@@ -15,6 +15,25 @@ def check(log, case):
             raise AssertionError(f"Expected one diagnostic naming {dll}, {component} and {reason}: {entries}")
         return entries[0].split("[ERROR] ", 1)[-1]
 
+    if case == "optional-rpc":
+        required = ("Some types from OptionalRpcTypes.dll could not load. Missing DLL 'FixtureMissingFeature.dll'.",
+                    "Installed partial type discovery for the RMAPI 5.5.0 RPC scan.",
+                    "found RPC attribute at OptionalDependencyRpcWitness")
+        for message in required:
+            if text.count(message) != 1:
+                raise AssertionError(f"Expected once in the RPC discovery test: {message}")
+        if "Disabled RumbleModdingAPI.dll" in text or "Disabled OptionalRpcTypes.dll" in text:
+            raise AssertionError("An available RPC or its provider was disabled.")
+        return []
+    if case == "optional-conflict":
+        expected = ("Optional conflict consumer ran.", "Optional cycle first ran.", "Required cycle second ran.")
+        if any(text.count(message) != 1 for message in expected):
+            raise AssertionError("An eligible optional consumer or cycle member did not initialize exactly once.")
+        if text.index(expected[1]) > text.index(expected[2]):
+            raise AssertionError("A required dependency was started after its consumer.")
+        if "'ConflictingMod' is incompatible" not in text or "Conflict provider ran." in text or "Required conflict consumer ran." in text:
+            raise AssertionError("The conflict or explicit required dependency was ignored.")
+        return []
     if case == "static-liv":
         return [diagnostic("StaticLIVCamera.dll", "StaticLIVCamera.CustomLIVCamera", "Missing DLL 'Il2CppLIV.dll'.")]
     if case == "arenas":
@@ -66,7 +85,7 @@ def check(log, case):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=["static-liv", "arenas", "lifecycle", "recovered"])
+    parser.add_argument("case", choices=["static-liv", "arenas", "lifecycle", "recovered", "optional-conflict", "optional-rpc"])
     parser.add_argument("log", type=Path)
     args = parser.parse_args()
     observations = check(args.log, args.case)

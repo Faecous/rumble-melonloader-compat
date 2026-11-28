@@ -42,6 +42,11 @@ public static class StartupCompatibility
                         "90E7562FFC3CB2FF33F173E4D9824D9B86CDCE642E7B557ABB21602CE096209C",
                         "rumble.compatibility.loaderskipper.input", LoaderSkipperGuard.Install, log, error);
                     break;
+                case "RumbleModdingAPI" when assembly.ManifestModule.ModuleVersionId == RmapiRpcDiscovery.UpstreamModule:
+                    InstallKnown(assembly, RmapiRpcDiscovery.UpstreamModule,
+                        "2970B7B454B1EA8AC7AB2F3B83397B4ADB58B27C5F4BBC96C481FFAE9CE7EAB2",
+                        "rumble.compatibility.rmapi.rpc-discovery", RmapiRpcDiscovery.Install, log, error);
+                    break;
                 case "RumbleModdingAPI":
                     InstallKnown(assembly, new Guid("71eba7bc-5568-4765-a96b-5e8a798cceb4"),
                         "3B3BC8805A234E9502F4F02B5C12856BD72E3D4C6E7D80CB3429EDEA40201101",

@@ -3,7 +3,7 @@ using System.Runtime.Loader;
 
 // Each invocation runs in a fresh process so a previous Harmony detour cannot satisfy this test.
 if (args.Length != 7)
-    throw new ArgumentException("Arguments: helper.dll, MelonLoader/net6, bindings, RMAPI.dll or -, LoaderSkipper.dll or -, expected RMAPI getter count, expected LoaderSkipper hook count.");
+    throw new ArgumentException("Arguments: helper.dll, MelonLoader/net6, bindings, RMAPI.dll or -, LoaderSkipper.dll or -, expected RMAPI hook count, expected LoaderSkipper hook count.");
 
 var helperPath = Path.GetFullPath(args[0]);
 var directories = new[] { args[1], args[2] }.Select(Path.GetFullPath).ToArray();
@@ -63,12 +63,20 @@ void AssertCounts(int rmapi, int skipper)
     foreach (var method in rmapiMethods.Concat(skipperMethods))
     {
         bool isApi = rmapiMethods.Contains(method);
-        if (method.Name != (isApi ? "GetGameObject" : "StartGymLoad")) throw new Exception("Unexpected patched method " + method);
-        if (isApi) CheckLookup(method);
+        var owner = "rumble.compatibility.loaderskipper.input";
+        if (isApi && method.Name == "GetGameObject")
+        {
+            CheckLookup(method);
+            owner = "rumble.compatibility.rmapi.gym";
+        }
+        else if (isApi && method.Name == "Initialize" && method.DeclaringType?.FullName == "RumbleModdingAPI.RMAPI.PhotonRPCs+PhotonRpcInjector")
+        {
+            owner = "rumble.compatibility.rmapi.rpc-discovery";
+        }
+        else if (isApi || method.Name != "StartGymLoad") throw new Exception("Unexpected patched method " + method);
         var info = patchInfo.Invoke(null, new object[] { method })!;
         var patches = (System.Collections.IEnumerable)info.GetType().GetField(isApi ? "Transpilers" : "Postfixes")!.GetValue(info)!;
-        int count = patches.Cast<object>().Count(p => (string?)p.GetType().GetField("owner")!.GetValue(p) ==
-            (isApi ? "rumble.compatibility.rmapi.gym" : "rumble.compatibility.loaderskipper.input"));
+        int count = patches.Cast<object>().Count(p => (string?)p.GetType().GetField("owner")!.GetValue(p) == owner);
         if (count != 1) throw new Exception($"Expected one owned patch on {method}, found {count}.");
     }
     if (errors.Count > 0) throw new Exception(string.Join(Environment.NewLine, errors));
