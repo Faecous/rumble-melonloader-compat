@@ -16,10 +16,16 @@ Invoke-Dotnet run --project "$PSScriptRoot/Timing/Timing.csproj" -c Release
 Invoke-Dotnet build "$PSScriptRoot/Install/Install.csproj" -c Release --nologo
 $helper = "$project/bin/Release/net6.0/RumbleStartupCompatibility.dll"
 $check = "$PSScriptRoot/Install/bin/Release/net6.0/Install.dll"
+# Only the released 5.4.2 and 5.4.4 DLLs need the legacy Gym object lookups.
+$legacyRmapi = @(
+    'B063CA27D49B4E08DC2BD37AC0CF10C9E59682D0CCDE762190B5E3BDFA629F2E',
+    '3B3BC8805A234E9502F4F02B5C12856BD72E3D4C6E7D80CB3429EDEA40201101'
+)
+$expectedLookups = if ($legacyRmapi -contains (Get-FileHash -LiteralPath $Rmapi -Algorithm SHA256).Hash) { 14 } else { 0 }
 Invoke-Dotnet $check $helper $loader $Bindings '-' '-' 0 0
-Invoke-Dotnet $check $helper $loader $Bindings $Rmapi '-' 14 0
+Invoke-Dotnet $check $helper $loader $Bindings $Rmapi '-' $expectedLookups 0
 Invoke-Dotnet $check $helper $loader $Bindings '-' $LoaderSkipper 0 1
-Invoke-Dotnet $check $helper $loader $Bindings $Rmapi $LoaderSkipper 14 1
+Invoke-Dotnet $check $helper $loader $Bindings $Rmapi $LoaderSkipper $expectedLookups 1
 
 # One appended byte preserves the module ID and IL while changing the assembly file hash.
 $scratch = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString('N')))

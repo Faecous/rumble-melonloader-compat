@@ -116,7 +116,18 @@ function Restore-Files($Receipt,[string]$Backup) {
         $row.after = Read-ReceiptDigest $row.after
         $dest = Get-Destination $row.path $(if ($Receipt.kind -eq 'explorer-launch') { $row })
         $current = Get-Digest $dest
-        if ($current -ne $row.before -and $current -ne $row.after) { throw "File was independently changed: $($row.path)" }
+        if ($current -ne $row.before -and $current -ne $row.after) {
+            $sameConfig = $false
+            if ($current -and $row.after -and $row.path.Replace('\','/') -ceq "$generator/Config.cfg") {
+                $prepared = Join-Path $Backup 'prepared-generator.cfg'
+                if ((Get-Digest $prepared) -eq $row.after) {
+                    $recorded = Get-RumbleGeneratorConfigSignature $prepared
+                    $sameConfig = $null -ne $recorded -and [string]::Equals(
+                        $recorded,(Get-RumbleGeneratorConfigSignature $dest),[StringComparison]::Ordinal)
+                }
+            }
+            if (!$sameConfig) { throw "File was independently changed: $($row.path)" }
+        }
         if ($row.before -and (Get-Digest (Get-RumbleBackupOriginal $Backup $row)) -ne $row.before) { throw "Backup mismatch: $($row.path)" }
     }
     foreach ($row in $Receipt.files) {

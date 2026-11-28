@@ -1,0 +1,49 @@
+{
+  "snapshot": "2026-11-27",
+  "compared": "RMAPI 5.4.4 and 5.5.0",
+  "scope": "Direct type and method references in DLLs present as entries in each latest package. Excludes reflection, strings, nested archives, and runtime behavior.",
+  "totals": {
+    "packages": 265,
+    "managedDllEntries": 431,
+    "nativeOrNonClrDllEntries": 1,
+    "packagesWithDirectRmapiReferences": 155,
+    "nestedZipEntries": 1
+  },
+  "affected": [
+    {
+      "package": "Kalamart-OneHandedRumble",
+      "version": "1.0.2",
+      "dll": "Mods/OneHandedRumble.dll",
+      "removedTypes": [
+        "RumbleModdingAPI.RMAPI.GameObjects/Gym/TUTORIAL/Statictutorials",
+        "RumbleModdingAPI.RMAPI.GameObjects/Gym/TUTORIAL/Statictutorials/Measure",
+        "RumbleModdingAPI.RMAPI.GameObjects/Gym/TUTORIAL/Statictutorials/Measure/MeasureText"
+      ],
+      "removedMethods": [
+        "UnityEngine.GameObject RumbleModdingAPI.RMAPI.GameObjects/Gym/TUTORIAL/Statictutorials/Measure/MeasureText::GetGameObject()"
+      ],
+      "callSites": [
+        {
+          "from": "System.Void OneHandedRumble.MyMod::InitScene()",
+          "to": "UnityEngine.GameObject RumbleModdingAPI.RMAPI.GameObjects/Gym/TUTORIAL/Statictutorials/Measure/MeasureText::GetGameObject()"
+        }
+      ],
+      "archiveSha256": "c4964d67e52f9fdee5ac58b5fb6be4b42156eb547060b592e279f55541b70729",
+      "dllSha256": "1d02cfd9138da06cdfbf58db06c6b892c72e3b907af06e8f5ed522554f986ef2",
+      "originalMethodToken": {
+        "rmapi5.4.4": "resolved",
+        "rmapi5.5.0": "TypeLoadException"
+      },
+      "replacement": {
+        "getter": "RumbleModdingAPI.RMAPI.GameObjects.Gym.TUTORIAL.Worldtutorials.Measure.MeasureText.GetGameObject()",
+        "steamBuild": 26984129,
+        "observedGymObject": "MeasureText"
+      }
+    }
+  ],
+  "unreadable": [],
+  "testedVersions": {
+    "oldSha256": "3B3BC8805A234E9502F4F02B5C12856BD72E3D4C6E7D80CB3429EDEA40201101",
+    "newSha256": "2970B7B454B1EA8AC7AB2F3B83397B4ADB58B27C5F4BBC96C481FFAE9CE7EAB2"
+  }
+}

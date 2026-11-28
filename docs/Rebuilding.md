@@ -1,17 +1,17 @@
 # Verify or rebuild the public DLLs
 
-Check out `v0.7.3-rumble108.2-dev.13` to verify the dev.13 kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
+Check out `v0.7.3-rumble108.2-dev.14` to verify the dev.14 kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
 
 To check a generated binding set, run `dotnet run --project tests/StringSpanBindings -p:GameRoot="<RUMBLE folder>" -- "<RUMBLE folder>"` with .NET 6 installed. The test resolves the emitted member references, checks pinning across a compacting garbage collection and scans Unity modules for calls through the old span proxies.
 
 ```powershell
 git clone https://github.com/Faecous/rumble-melonloader-compat.git
 cd rumble-melonloader-compat
-git checkout v0.7.3-rumble108.2-dev.13
-.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.13-win-x64-small.zip'
+git checkout v0.7.3-rumble108.2-dev.14
+.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.14-win-x64-small.zip'
 ```
 
-The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and all 452 files inside the four library source archives against the checkout. [Versioned manifests](../manifests/)
+The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and every file in the four library source archives against the checkout. [Versioned manifests](../manifests/)
 
 To rebuild just the four managed DLLs, use Git, PowerShell and a .NET SDK. The public binaries were built on Windows x64 with SDK `9.0.318`. This step works without an installed copy of RUMBLE.
 
@@ -21,7 +21,7 @@ $out = Join-Path $env:TEMP ('rumble-managed-' + (Get-Date -Format 'yyyyMMdd-HHmm
 Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) Â· [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.13/contents-small.txt)
+Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) Â· [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.14/contents-small.txt)
 
 ## Reproduce the additional dev.4 components
 
