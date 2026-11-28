@@ -65,6 +65,13 @@ try {
         return
     }
 
+    # The Windows Cpp2IL host inherits the Linux user's environment through Proton.
+    # Let .NET use the prefix's %TEMP%\.net when the inherited cache is a Unix path.
+    if ($env:DOTNET_BUNDLE_EXTRACT_BASE_DIR -like '/*' -and
+        ![IO.Path]::IsPathFullyQualified($env:DOTNET_BUNDLE_EXTRACT_BASE_DIR)) {
+        $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = $null
+        Write-Host 'Unpacking the Windows reader in the Proton temporary folder.'
+    }
     $backup = $null
     & $installer -GameRoot $GameRoot -DownloadCache $DownloadCache -Proton 6>&1 | ForEach-Object {
         if ($_ -is [System.Management.Automation.InformationRecord]) {
