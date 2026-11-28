@@ -1,0 +1,128 @@
+diff --git a/FBTMod/Config.cs b/FBTMod/Config.cs
+index 1b359cc..7b4c1a6 100644
+--- a/FBTMod/Config.cs
++++ b/FBTMod/Config.cs
+@@ -16,6 +16,8 @@ internal static class Config
+ 
+     internal static MelonPreferences_Category BodySettings;
+     internal static MelonPreferences_Category EyeSettings;
++    internal static MelonPreferences_Entry<bool> RecordFBT;
++    internal static MelonPreferences_Entry<bool> RecordET;
+     internal static MelonPreferences_Entry<bool> EnableEyeTracking;
+     internal static MelonPreferences_Entry<bool> ShowTrackingMarkers;
+     internal static MelonPreferences_Entry<bool> ShowGazeVisualizer;
+@@ -38,7 +40,7 @@ internal static class Config
+ 
+         ShowTrackingMarkers = BodySettings.CreateEntry("FBT_ShowTrackingMarkers", true, "Show Tracking Markers", "Show spheres at the location of each body tracker.");
+ 
+-        FBTReplayExtension.RecordFBT = BodySettings.CreateEntry("FBT_RecordFBT", true, "Record FBT", "Record full body tracking in ReplayMod");
++        RecordFBT = BodySettings.CreateEntry("FBT_RecordFBT", true, "Record FBT", "Record full body tracking in ReplayMod");
+ 
+         EyeSettings = MelonPreferences.CreateCategory("FBTMod_EyeSettings", "Eye Tracking");
+         EyeSettings.SetFilePath(Path.Combine(Main.USER_DATA, CONFIG_FILE));
+@@ -46,7 +48,7 @@ internal static class Config
+         EnableEyeTracking = EyeSettings.CreateEntry("FBT_EnableEyeTracking", true, "Enable Eye Tracking", "Use eye tracking if your hardware supports it.");
+         ShowGazeVisualizer = EyeSettings.CreateEntry("FBT_ShowGazeVisualizer", true, "Show Gaze Visualizer", "Show an indicator of where you are looking on the Legacy Camera.");
+ 
+-        ETReplayExtension.RecordET = EyeSettings.CreateEntry("FBT_RecordET", true, "Record ET", "Record eye tracking in ReplayMod");
++        RecordET = EyeSettings.CreateEntry("FBT_RecordET", true, "Record ET", "Record eye tracking in ReplayMod");
+         EyeSeparationOffset = EyeSettings.CreateEntry("FBT_EyeSeparationOffset", -15f, "Eye Separation", "Offset how far apart your eyes are looking");
+ 
+         UI.RegisterMelon(Main.instance, BodySettings, EyeSettings);
+diff --git a/FBTMod/ETReplayExtension.cs b/FBTMod/ETReplayExtension.cs
+index b41da79..8600aca 100644
+--- a/FBTMod/ETReplayExtension.cs
++++ b/FBTMod/ETReplayExtension.cs
+@@ -19,7 +19,6 @@ public class ETReplayExtension
+ 
+     internal static ETState lastState;
+ 
+-    internal static MelonPreferences_Entry<bool> RecordET;
+ 
+     private enum ETField : byte
+     {
+@@ -34,7 +33,7 @@ public class ETReplayExtension
+ 
+         public override void OnRecordFrame(Frame frame, bool isBuffer)
+         {
+-            if (!RecordET.Value)
++            if (!Config.RecordET.Value)
+                 return;
+ 
+             if (ReplayMod.Core.Main.Recording.RecordedPlayers.Count == 0) return;
+diff --git a/FBTMod/FBTReplayExtension.cs b/FBTMod/FBTReplayExtension.cs
+index 4220574..4472ce7 100644
+--- a/FBTMod/FBTReplayExtension.cs
++++ b/FBTMod/FBTReplayExtension.cs
+@@ -23,7 +23,6 @@ public class FBTReplayExtension
+     // Delta-compression is not used in this example, but is highly recommended.
+     internal static FBTState lastState;
+ 
+-    internal static MelonPreferences_Entry<bool> RecordFBT;
+ 
+     // Field identifiers used when writing frame data.
+     // These values are serialized as byte tags and must remain in a stable order.
+@@ -39,7 +38,7 @@ public class FBTReplayExtension
+ 
+         public override void OnRecordFrame(Frame frame, bool isBuffer)
+         {
+-            if (!RecordFBT.Value)
++            if (!Config.RecordFBT.Value)
+                 return;
+ 
+             if (ReplayMod.Core.Main.Recording.RecordedPlayers.Count == 0) return;
+diff --git a/FBTMod/Main.cs b/FBTMod/Main.cs
+index c03ec17..faae694 100644
+--- a/FBTMod/Main.cs
++++ b/FBTMod/Main.cs
+@@ -10,7 +10,7 @@ using Il2CppRUMBLE.Managers;
+ using Il2CppRUMBLE.Players;
+ using Il2CppSmartLocalization.Editor;
+ using MelonLoader;
+-using ReplayMod.Replay;
++using System.Runtime.CompilerServices;
+ using RumbleModdingAPI.RMAPI;
+ using UnityEngine;
+ using UnityEngine.UI;
+@@ -20,6 +20,7 @@ using Main = FBTMod.Main;
+ [assembly: MelonInfo(typeof(Main), "FBTMod", "1.0.0", "ERROR")]
+ [assembly: MelonGame("Buckethead Entertainment", "RUMBLE")]
+ [assembly: MelonAdditionalDependencies("UIFramework")]
++[assembly: MelonOptionalDependencies("ReplayMod")]
+ [assembly: MelonColor(255, 255, 0, 0), MelonAuthorColor(255, 255, 0, 0)]
+ 
+ namespace FBTMod
+@@ -86,9 +87,6 @@ namespace FBTMod
+             public Quaternion rotation;
+         }
+ 
+-        // ReplayMod Support
+-        private ReplayExtension fbtExtension;
+-        private ReplayExtension etExtension;
+ 
+         // Settings
+         public const int LEG_SOLVE_ITERATIONS = 3;
+@@ -137,11 +135,19 @@ namespace FBTMod
+ 
+         public override void OnEarlyInitializeMelon()
+         {
+-            // ReplayMod
+-            fbtExtension = ReplayAPI.RegisterExtension(new FBTReplayExtension.FBTExtension());
+-            etExtension = ReplayAPI.RegisterExtension(new ETReplayExtension.ETExtension());
++            if (MelonMod.RegisteredMelons.Any(mod =>
++                string.Equals(mod.MelonAssembly.Assembly.GetName().Name, "ReplayMod", StringComparison.OrdinalIgnoreCase)))
++                RegisterReplayExtensions();
++        }
++
++        // Keep ReplayMod types out of the startup method the CLR compiles on every launch.
++        [MethodImpl(MethodImplOptions.NoInlining)]
++        private static void RegisterReplayExtensions()
++        {
++            ReplayMod.Replay.ReplayAPI.RegisterExtension(new FBTReplayExtension.FBTExtension());
++            ReplayMod.Replay.ReplayAPI.RegisterExtension(new ETReplayExtension.ETExtension());
+ 
+-            ReplayAPI.onReplayEnded += _ =>
++            ReplayMod.Replay.ReplayAPI.onReplayEnded += _ =>
+             {
+                 FBTReplayExtension.lastState = null;
+                 ETReplayExtension.lastState = null;

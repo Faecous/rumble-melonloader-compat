@@ -131,3 +131,11 @@ The generator now preserves the CLR span, its original methods and the pinned ch
 ## Changes in dev.14
 
 MelonLoader rewrites its generator configuration on exit. It can change key order, line endings and the formatting of the binding filename list while keeping the same values. Rollback now compares those values with the checksum-verified configuration saved by the installer. Changing a value, a filename or its order, or adding a comment or another table still stops the restore. The same check works with earlier installation receipts. The nine runtime and generator DLLs are the dev.13 binaries. [Rollback test](../tests/Test-Rollback.ps1)
+
+## Changes in dev.15
+
+MelonLoader 0.7.3 could skip a mod that declared an optional reference when another mod conflicted with the provider. The sorter now tracks required references separately from optional load-order hints. An available provider loads first when possible. A conflict propagates along required references, and the sorter can break an optional ordering cycle while preserving required ordering. A mod that calls a missing assembly in its own startup callback still gets the component and missing DLL diagnostic. [MelonLoader source patch](../Compatibility/patches/mod-load-isolation.patch)
+
+RMAPI 5.5.0 scans each registered mod for multiplayer callbacks. If a mod defines types that inherit from an absent optional DLL, `Assembly.GetTypes()` can throw `ReflectionTypeLoadException` and interrupt the whole scan. For the verified 5.5.0 DLL, the shared adapter changes that one call in `PhotonRpcInjector.Initialize()` in memory. It uses the successfully loaded types from the exception and continues scanning the other mods. Ulvak can apply the same recovery around `assembly.GetTypes()` in the RPC scanner. [Exact source change](../Compatibility/StartupCompatibility/RmapiRpcDiscovery.cs)
+
+The FBTMod author handoff covers a separate startup call into ReplayMod. The proposed FBTMod changes are available as a source diff for the author. [FBTMod handoff](https://github.com/Faecous/rumble-melonloader-compat/blob/main/docs/UpstreamHandoffs.md#fbtmod-optional-replay-integration)
