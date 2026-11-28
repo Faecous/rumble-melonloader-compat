@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.12-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.13-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))
@@ -65,7 +65,7 @@ foreach ($rel in $components.Keys) {
     $name = [IO.Path]::GetFileName($rel)
     Copy-Pinned $steamFiles[$name] "payload/$name" $components[$rel]
 }
-Copy-Pinned $GeneratorBinary 'payload/Il2CppInterop.Generator.dll' 'EF86AAB3D70C42C9F81F5A22B09D8165622CA686D82855BEC7FB4221335AE679'
+Copy-Pinned $GeneratorBinary 'payload/Il2CppInterop.Generator.dll' '3C73310C47DDEEECF504790FA71B0002A1DCC1CB796360744376FAB48F5C56E8'
 if (!$DownloadReader) {
     Copy-Pinned "$DownloadCache/Cpp2IL-upstream-win-x64.zip" 'payload/Cpp2IL-upstream-win-x64.zip' 'C7568016465827312C20979B6B004EAED8742CE14EA0E03878A4DEEA66B9F1EA'
 }
@@ -90,7 +90,7 @@ foreach ($name in @('Il2CppAssemblyGenerator.csproj','RumbleBindingCache.cs','Ru
 foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch','unityexplorer-persistent-scene.patch','unityexplorer-manual-audio-properties.patch','steam-binding-cache.patch','preferences-create-parent.patch','mod-load-isolation.patch','explorer-selection.patch','validate-injected-signatures.patch','binding-generator.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
 foreach ($name in @('ThirdPartyChanges.md','Installation.md','SteamPlay.md','MenuCompatibility.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
 [void][IO.Directory]::CreateDirectory("$kit/docs/evidence")
-foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json','menu-coverage-26953873.csv','menu-actions-26953873.csv','mod-load-isolation-26953873.json','dev9-inspector-26953873.json','dev11-explorer-26953873.json','dev11-ddol-26953873.png')) {
+foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json','menu-coverage-26953873.csv','menu-actions-26953873.csv','mod-load-isolation-26953873.json','dev9-inspector-26953873.json','dev11-explorer-26953873.json','dev11-ddol-26953873.png','dev13-span-26984129.json','dev13-ddol-26984129.png')) {
     Copy-Item -LiteralPath "$PSScriptRoot/../docs/evidence/$name" -Destination "$kit/docs/evidence"
 }
 
@@ -99,7 +99,7 @@ Write-SourceArchive $InteropSource '81a6f78c8b653e0da4a3420ac4cd00819e8b6292' 'I
 ) @('Il2CppInterop.Runtime/Runtime/VersionSpecific/Assembly/Assembly_108_0.cs','Il2CppInterop.Runtime/Runtime/VersionSpecific/Class/Class_108_0.cs')
 Write-SourceArchive $UniverseSource '9c422939d5863c3b52113dc917c6dc15b63fde40' 'UniverseLib-Rumble-patched' @('src','build.ps1','LICENSE','README.md')
 Write-SourceArchive $ExplorerSource '90126c3112e2df569c0eec4a408a93f8f7d30b31' 'UnityExplorer-Rumble-patched' @('src','build.ps1','LICENSE','README.md','THIRDPARTY_LICENSES.md')
-Write-SourceArchive $GeneratorSource 'dbda1cb353b0f4253345dc45136d170b9e50a5a0' 'BindingGenerator-patched' @('Il2CppInterop.Common','Il2CppInterop.Generator','Directory.Build.props','global.json','logo','LICENSE','README.md') @('Il2CppInterop.Generator/Passes/RumbleGuiStyleConstructor.cs')
+Write-SourceArchive $GeneratorSource 'dbda1cb353b0f4253345dc45136d170b9e50a5a0' 'BindingGenerator-patched' @('Il2CppInterop.Common','Il2CppInterop.Generator','Directory.Build.props','global.json','logo','LICENSE','README.md') @('Il2CppInterop.Generator/Passes/RumbleGuiStyleConstructor.cs','Il2CppInterop.Generator/Utils/NativeSpanPinning.cs')
 foreach ($license in @(@($InteropSource,'Il2CppInterop-LGPL-3.0.txt'),@($UniverseSource,'UniverseLib-LGPL-2.1.txt'),@($Cpp2ILSource,'Cpp2IL-MIT.txt'))) {
     Copy-Item -LiteralPath (Join-Path $license[0] 'LICENSE') -Destination (Join-Path "$kit/licenses" $license[1])
 }

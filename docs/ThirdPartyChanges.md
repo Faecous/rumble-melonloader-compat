@@ -121,3 +121,9 @@ Supercopia's `UECrashFix 1.0.0-dev.1` identified both the Rigidbody flag test an
 | Windows installer and shared Proton installer | Accept a stock generator configuration that has settings but lacks the first successful generation's fingerprints. Merge the five binding settings into the generator table, keep unrelated settings, and record the original for rollback. |
 
 This release changes the shared loader, compatibility helper and installer. It uses the same UnityExplorer, UniverseLib, UiF and RumbleModUI repairs as dev.11. The RMAPI and LoaderSkipper changes take effect in memory.
+
+## Changes in dev.13
+
+Il2CppInterop.Generator 1.5.3 restored Unity's string marshalling with an IL2CPP span proxy. Its method signature lost the read-only return modifier, and its object representation differed from the CLR value type that Unity's fixed block expected. This broke calls including `Input.GetAxis(string)`, `Input.GetKeyDown(string)` and `AudioMixer.FindSnapshot(string)`.
+
+The generator now preserves the CLR span, its original methods and the pinned character reference when a local only reads a managed string. For an incoming native span used as a pointer, it uses the proxy's native buffer and element count and keeps the owning proxy alive through the fixed block. An empty span passes a null data pointer. Across the tested Unity assemblies this repairs 238 managed-string pin calls and 140 native pin calls. The installer regenerates all 183 bindings on upgrade. [Generator source](../source/BindingGenerator/Il2CppInterop.Generator/Utils/UnstripTranslator.cs) · [Native span handling](../source/BindingGenerator/Il2CppInterop.Generator/Utils/NativeSpanPinning.cs) · [Regression test](../tests/StringSpanBindings/Program.cs)

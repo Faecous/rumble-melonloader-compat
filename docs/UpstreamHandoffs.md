@@ -84,3 +84,9 @@ One Proton session registered 40 mods and reached the Gym. Nine error entries de
 | ModUI | An HTTP request exceeded its 20-second timeout. The log does not establish why the endpoint was unreachable. Check the version-service request independently of menu rendering. |
 
 The session also logged 73 unsupported managed method signatures during IL2CPP registration, seven missing skin-texture properties, one fallback class-initialization signature and one deprecated OBS configuration warning. Headset input, multiplayer RPCs and individual mod features were outside this startup check.
+
+## RMAPI 5.5.0 on RUMBLE 0.6
+
+UlvakSkillz's 5.5.0 refreshes the full object registry. Compared with 5.4.4 it adds 1,101 `GetGameObject()` methods, removes 176 old Gym getters and changes the bodies of 115 retained getters. The additions cover 1,098 Gym objects and three DontDestroyOnLoad objects. Of the retained getters, 41 changed in the Gym and 74 in DontDestroyOnLoad.
+
+Outside the registry, the only changed method body was `Create.SetupAPIItems()`. Its source for the interaction button moved from `Statictutorials/RUMBLEStarterGuide/NextPageButton/InteractionButton` to `OnboardingTutorial/ReplayTutorialSlabYard/InteractionButton`. The 5.5.0 DLL targets Il2CppInterop.Runtime 1.5.3. It ran its own lookups in the Gym. The loader still applies its 14 name-based repairs only to the two recognized 5.4.x DLLs.

@@ -118,7 +118,7 @@ $cliZip = Get-PinnedFile 'il2cppinterop.cli.1.5.3.nupkg' 'https://api.nuget.org/
 $cli = "$work/cli/tools/net6.0/any"
 if ($BinaryPayload) {
     $bindingGenerator = Join-Path $BinaryPayload 'Il2CppInterop.Generator.dll'
-    if ((Get-FileHash -LiteralPath $bindingGenerator).Hash -ne 'EF86AAB3D70C42C9F81F5A22B09D8165622CA686D82855BEC7FB4221335AE679') { throw 'The binding generator differs from the release hash.' }
+    if ((Get-FileHash -LiteralPath $bindingGenerator).Hash -ne '3C73310C47DDEEECF504790FA71B0002A1DCC1CB796360744376FAB48F5C56E8') { throw 'The binding generator differs from the release hash.' }
 } else {
     $bindingSource = Join-Path $work 'binding-generator'
     & (Join-Path $PSScriptRoot 'Build-BindingGenerator.ps1') -OutputDirectory $bindingSource

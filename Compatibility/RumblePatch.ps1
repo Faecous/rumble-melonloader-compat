@@ -7,7 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$package = '0.7.3-rumble108.2-dev.12'
+$package = '0.7.3-rumble108.2-dev.13'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 $steam = Get-ItemProperty -LiteralPath 'HKCU:/Software/Valve/Steam' -ErrorAction SilentlyContinue
 Write-Host 'RUMBLE Patch Installer - locating Steam and checking the installed game.'
