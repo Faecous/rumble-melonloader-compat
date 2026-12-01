@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Loader>$(GameRoot)/MelonLoader/net6</Loader>
+    <Bindings>$(GameRoot)/MelonLoader/Il2CppAssemblies</Bindings>
+    <ReplayModAssembly Condition="'$(ReplayModAssembly)' == ''">$(GameRoot)/Mods/ReplayMod.dll</ReplayModAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="MelonLoader" HintPath="$(Loader)/MelonLoader.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(Loader)/0Harmony.dll" Private="false" />
+    <Reference Include="Il2CppInterop.Runtime" HintPath="$(Loader)/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="Il2Cppmscorlib" HintPath="$(Bindings)/Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="Il2CppRUMBLE.Runtime" HintPath="$(Bindings)/Il2CppRUMBLE.Runtime.dll" Private="false" />
+    <Reference Include="Il2CppPhotonUnityNetworking" HintPath="$(Bindings)/Il2CppPhotonUnityNetworking.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(Bindings)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.VFXModule" HintPath="$(Bindings)/UnityEngine.VFXModule.dll" Private="false" />
+    <Reference Include="ReplayMod" HintPath="$(ReplayModAssembly)" Private="false" />
+  </ItemGroup>
+</Project>

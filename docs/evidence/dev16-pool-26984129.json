@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-01",
+  "steamBuild": 26984129,
+  "gameVersion": "0.6.1",
+  "unity": "6000.6.6f1",
+  "metadata": 108,
+  "gameAssemblySha256": "2661CECA69CCD4A759A323C6D16523813C405123053775FFEEBAAD04B89CA2B9",
+  "upstreamIl2CppInteropRevision": "81a6f78c8b653e0da4a3420ac4cd00819e8b6292",
+  "dependencies": { "RumbleModdingAPI": "5.5.0", "UiF": "0.10.3" },
+  "releasedMods": {
+    "ReplayMod": { "version": "1.2.4", "sha256": "8C3C945457B689C902841099779763FE65A9FFC2299A6C4008478404DEFAE93F" },
+    "DieHarder": { "version": "2.0.17", "sha256": "F0071AF13D7603FEC516E887B722061755F7CD877B114C3E8E0974C254134D68" }
+  },
+  "dev16Libraries": {
+    "privatePilotHarmonySupportSha256": "746372E9E7CCEA6814D3AE87715B5EDD0757B497B18B570F16641691BECD3A4D",
+    "publicHarmonySupportSha256": "6151844F4EB0F55F7356F129F06F8A1B72ABC7FBB17ACC42B584CD30345BFEA3",
+    "injectedTypeNameRuntimeSha256": "3AD26F87E01168F57BE4D62A7977D137A7322239BE5C95A5947349AE156AFF25"
+  },
+  "privatePilotWindowsControls": {
+    "method": "Each run used a separate game copy. Selected Harmony registrations were skipped in memory in the isolation runs. The released mod files kept their original hashes.",
+    "sceneCheck": "RumbleProbe observed the loaded Gym and found the MatchConsole. The baseline observer logged 22 active Gym samples over 105 seconds.",
+    "runs": [
+      { "mod": null, "skippedFetchOverloads": [], "result": "Gym" },
+      { "mod": "DieHarder", "skippedFetchOverloads": [], "result": "process exited", "exception": "0xC0000005" },
+      { "mod": "DieHarder", "skippedFetchOverloads": ["Vector3, Quaternion"], "result": "Gym" },
+      { "mod": "ReplayMod", "skippedFetchOverloads": [], "result": "process exited", "exception": "0xC0000005" },
+      { "mod": "ReplayMod", "skippedFetchOverloads": ["Vector3, Quaternion"], "result": "process exited", "exception": "0xC0000005" },
+      { "mod": "ReplayMod", "skippedFetchOverloads": ["Vector3, Quaternion", "parameterless"], "result": "Gym" }
+    ],
+    "firstPositionedCallDiagnostic": {
+      "nativeCallerMethodMatchedCanonicalMethod": true,
+      "nativeCallerGenericContextMatchedCanonicalContext": true,
+      "registrationSnapshotMatchedLiveGenericContext": false,
+      "nativeArgumentCount": 2,
+      "nativeMethodFlags": 2,
+      "hasFullGenericSharingSignature": false
+    }
+  },
+  "publicWindows": {
+    "version": "0.7.3-rumble108.2-dev.16",
+    "installer": {
+      "upgradeFrom": "private type-name-only dev.16",
+      "bindingsPrepared": 183,
+      "changedFilesVerified": 330,
+      "rollbackRestoredPilotHarmonyAndRuntimeHashes": true
+    },
+    "player": {
+      "scene": "Gym",
+      "activeMatchConsoleObserved": true,
+      "modsLoadedTogether": ["ReplayMod", "DieHarder"],
+      "registrationsVerified": { "parameterless": ["ReplayMod"], "positioned": ["ReplayMod", "DieHarder"] },
+      "callsObservedBeforeFixture": { "parameterless": 26, "positioned": 0 },
+      "bothFetchesReturnedTheExpectedNativeObject": true,
+      "postfixReceivedSuppliedPositionAndRotation": true,
+      "nativeTransformMatchedSuppliedPose": true,
+      "replayModVfxPlayRateBeforeAndAfter": [0.25, 1.0],
+      "recordedEvent": { "countAdded": 1, "type": "OneShotFX", "effect": "Ricochet", "position": [1.25, 2.5, -3.75], "rotationMatched": true },
+      "injectedTypeNameCasesPassed": ["injected component", "array of injected components", "stock Transform", "closed native generic list of the injected component"],
+      "addedAndRetrievedSameNativeComponent": true
+    }
+  },
+  "publicProton": {
+    "version": "0.7.3-rumble108.2-dev.16-linux.1",
+    "system": "Debian 13.8 x86-64, GE-Proton 11-14",
+    "installer": { "bindingsInstalled": 183, "changedFilesVerified": 426, "reportedReady": true },
+    "player": {
+      "mode": "Windows x64 player under Proton with -batchmode -nographics",
+      "scene": "Loader",
+      "testSceneOverride": "RUMBLE_COMPAT_POOL_TEST_SCENE=Loader",
+      "modsLoadedTogether": ["ReplayMod", "DieHarder"],
+      "loadedLibraryAndModHashesMatchedWindows": true,
+      "registrationsVerified": { "parameterless": ["ReplayMod"], "positioned": ["ReplayMod", "DieHarder"] },
+      "callsObservedBeforeFixture": { "parameterless": 0, "positioned": 0 },
+      "bothFetchesReturnedTheExpectedNativeObject": true,
+      "postfixReceivedSuppliedPositionAndRotation": true,
+      "nativeTransformMatchedSuppliedPose": true,
+      "replayModVfxPlayRateBeforeAndAfter": [0.25, 1.0],
+      "injectedTypeNameCasesPassed": 4,
+      "addedAndRetrievedSameNativeComponent": true,
+      "gymRecordingExercised": false
+    }
+  },
+  "packageVerification": {
+    "windowsBundled": { "entries": 93, "sourceFiles": 454, "sha256": "71B29986C9CC9DF8A8D275B1E6B984EF10C6B0BE74859D837FA9EB1A1506BCA7" },
+    "windowsCompact": { "entries": 92, "sourceFiles": 454, "sha256": "16A8556D4199CF0BE05E858C5335456CE1C1724B31057ADAB7A32082C9586046" },
+    "proton": { "entries": 660, "sha256": "0DC350AAE0EC1FEEECEF3578C57EB5ACBCD949862EE7681BF1D0AE034C04057C" },
+    "publicHarmonySupportMatchedIndependentSourceBuild": true,
+    "windowsRollbackRegressionPassed": true,
+    "windowsProtonReaderCacheRegressionPassed": true,
+    "linuxLauncherTestsPassed": 15
+  },
+  "coverageLimits": [
+    "DieHarder 2.0.17 registers the pool postfix but disables gameplay effects on RUMBLE 0.6.1 through its own version check.",
+    "ReplayMod's positioned event was verified in memory in the Windows Gym. Full replay save and playback, headset play and multiplayer were outside the test."
+  ]
+}

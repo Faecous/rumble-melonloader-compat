@@ -1,5 +1,26 @@
 # Third-party change log
 
+## 2026-12-01 · Pool hooks in public dev.16
+
+TacoSlayer identified the positioned `Pool<PooledMonoBehaviour>.FetchFromPool` hook in DieHarder 2.0.17 and ReplayMod 1.2.4. ReplayMod also patches the parameterless overload. On Steam build 26984129 each original Windows mod DLL triggered an access violation during Gym startup with the private dev.16. Skipping DieHarder's single pool hook, or both of ReplayMod's pool hooks, allowed the same DLLs to reach the Gym. Skipping only ReplayMod's positioned hook still crashed.
+
+Il2CppInterop at revision `81a6f78c8b653e0da4a3420ac4cd00819e8b6292` copied the native method record at Harmony registration. At the first failing pool call the game supplied the expected method, but its live runtime generic context (RGCTXData) differed from that saved copy. On Unity 6000.6 the patched wrapper takes a call-local copy of the current record and redirects its code pointer to the original game implementation. The change applies to ordinary inflated methods on closed generic types that use this base record layout. Fully shared generic methods use a different layout. [Upstream](https://github.com/BepInEx/Il2CppInterop/tree/81a6f78c8b653e0da4a3420ac4cd00819e8b6292) · [Exact source patch](../Compatibility/patches/live-generic-method-context.patch)
+
+Public HarmonySupport SHA-256 is `6151844F4EB0F55F7356F129F06F8A1B72ABC7FBB17ACC42B584CD30345BFEA3`. Both original mod DLLs loaded together in the Windows Gym. Both fetches returned the expected object, the positioned fetch preserved its pose, and ReplayMod's parameterless postfix reset VFX playback speed. DieHarder's own version guard still disabled its effects. [Regression source and results](https://github.com/Faecous/rumble-melonloader-compat/blob/v0.7.3-rumble108.2-dev.16/docs/TestHistory.md)
+
+## Injected class type names in dev.16
+
+On Steam build `26984129` (Unity `6000.6.6f1`, metadata 108), Supercopia traced a native access violation from reflection on mod-injected classes to Unity's new type-name metadata lookup. The dev.16 patch applies to the kit's existing Il2CppInterop revision `81a6f78c8b653e0da4a3420ac4cd00819e8b6292` after its layout, enum and registration-signature patches. It fills Unity's 48-byte name-info result from the registered class on the Windows x64 player used by Windows and Steam Proton. The existing class resolver still serves its other callers. Discovery requires a unique matching helper reached from the exported name function. A mismatch logs a warning once and skips this hook. [Upstream revision](https://github.com/BepInEx/Il2CppInterop/tree/81a6f78c8b653e0da4a3420ac4cd00819e8b6292) · [Exact source patch](../Compatibility/patches/injected-type-names.patch)
+
+| Library | dev.15 SHA-256 | Private type-name-only dev.16 SHA-256 |
+| --- | --- | --- |
+| Il2CppInterop.Runtime.dll | `B3D4BEF6C9F8DDB2544348238636D01418EB84B0713003121F2BDDA428609194` | `3AD26F87E01168F57BE4D62A7977D137A7322239BE5C95A5947349AE156AFF25` |
+| Il2CppInterop.HarmonySupport.dll | `F4CDF454EBF299E2B45B02DE86FBC70BE43D1C97791603DD294AA6D20BF9BB61` | `746372E9E7CCEA6814D3AE87715B5EDD0757B497B18B570F16641691BECD3A4D` |
+
+The Windows player logged the dev.16 runtime hash and returned the full and assembly-qualified names for a newly injected component, its array and a stock Transform. Adding and retrieving the injected component returned the same native pointer. In the Gym, Probe found RMAPI's manager and UniverseLib returned `RumbleModdingAPI.RMAPI.Utilities+DoNotDisable`. In a solo private Park, Explorer opened its reflection inspector. Probe found 192 `AdvancedSkin` instances. On one attached to `WrappedWall`, Photon's `SupportClass.GetMethods` with `Photon.Pun.PunRPC` returned an empty method list and the player continued.
+
+ClassInjector registers the nested RMAPI component under its namespace and simple native name. UniverseLib can still log a type-resolution warning before returning the correct managed wrapper. AdvancedStructureSkins 2.0.5 also reported a missing Harmony target for its explosion patch. The Park check exercised the name lookup on the host. Joining another player's session and observing remote skin replication still require two players.
+
 ## 2026-11-27 · Public Windows test kit
 
 Steam RUMBLE `0.6`, build `26953873`, runs Unity `6000.6.6f1` with IL2CPP metadata `108`. The kit uses official MelonLoader `0.7.3`. [Game release notes](https://steamcommunity.com/games/890550/announcements/detail/714545101887505045)

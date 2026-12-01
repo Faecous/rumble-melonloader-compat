@@ -34,6 +34,8 @@ $interop = Get-PinnedTree 'Il2CppInterop' 'https://github.com/BepInEx/Il2CppInte
 Run 'apply-community-layouts' git @('-C',$interop,'apply',$community)
 Run 'apply-enum-opt-out' git @('-C',$interop,'apply',"$patches/respect-native-enums.patch")
 Run 'validate-injected-signatures' git @('-C',$interop,'apply',"$patches/validate-injected-signatures.patch")
+Run 'inject-type-names' git @('-C',$interop,'apply',"$patches/injected-type-names.patch")
+Run 'live-generic-method-context' git @('-C',$interop,'apply',"$patches/live-generic-method-context.patch")
 Run 'build-interop' dotnet @('build',"$interop/Il2CppInterop.HarmonySupport/Il2CppInterop.HarmonySupport.csproj",'-c','Release',
     '-p:VersionPrefix=1.5.3','-p:VersionSuffix=rumble108.2','-p:Deterministic=true','-p:DebugType=embedded',"-p:PathMap=$interop=/_/Il2CppInterop")
 foreach ($name in @('Il2CppInterop.Common.dll','Il2CppInterop.Runtime.dll','Il2CppInterop.HarmonySupport.dll')) {

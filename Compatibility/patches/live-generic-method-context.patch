@@ -1,0 +1,78 @@
+diff --git a/Il2CppInterop.HarmonySupport/Il2CppDetourMethodPatcher.cs b/Il2CppInterop.HarmonySupport/Il2CppDetourMethodPatcher.cs
+index 2accee3..e7a9420 100644
+--- a/Il2CppInterop.HarmonySupport/Il2CppDetourMethodPatcher.cs
++++ b/Il2CppInterop.HarmonySupport/Il2CppDetourMethodPatcher.cs
+@@ -15,6 +15,8 @@ using MonoMod.Cil;
+ using MonoMod.Utils;
+ using ValueType = Il2CppSystem.ValueType;
+ using Void = Il2CppSystem.Void;
++using CilOp = Mono.Cecil.Cil.OpCodes;
++using NativeMethodLayout = Il2CppInterop.Runtime.Runtime.VersionSpecific.MethodInfo.NativeMethodInfoStructHandler_29_2;
+ 
+ namespace Il2CppInterop.HarmonySupport;
+ 
+@@ -159,6 +161,17 @@ internal unsafe class Il2CppDetourMethodPatcher : MethodPatcher
+         dmd.Definition.Name = "UnhollowedWrapper_" + dmd.Definition.Name;
+         var cursor = new ILCursor(new ILContext(dmd.Definition));
+ 
++        Mono.Cecil.Cil.VariableDefinition liveMethodInfo = null;
++        if (NeedsLiveClassContext())
++        {
++            // localloc requires an empty evaluation stack. Reserve one record per wrapper invocation.
++            liveMethodInfo = new(dmd.Definition.Module.TypeSystem.IntPtr);
++            dmd.Definition.Body.Variables.Add(liveMethodInfo);
++            cursor.Emit(CilOp.Ldc_I4, UnityVersionHandler.MethodSize());
++            cursor.Emit(CilOp.Conv_U);
++            cursor.Emit(CilOp.Localloc);
++            cursor.Emit(CilOp.Stloc, liveMethodInfo);
++        }
+ 
+         // Remove il2cpp_object_get_virtual_method
+         if (cursor.TryGotoNext(x => x.MatchLdarg(0),
+@@ -179,14 +192,42 @@ internal unsafe class Il2CppDetourMethodPatcher : MethodPatcher
+                 .Remove();
+         }
+ 
+-        // Replace original IL2CPPMethodInfo pointer with a modified one that points to the trampoline
+-        cursor
+-            .Emit(Mono.Cecil.Cil.OpCodes.Ldc_I8, modifiedNativeMethodInfo.Pointer.ToInt64())
+-            .Emit(Mono.Cecil.Cil.OpCodes.Conv_I);
++        if (liveMethodInfo != null)
++        {
++            // Unity 6000.6 fills the class RGCTX after the hook can already be installed.
++            cursor.Emit(CilOp.Ldloc, liveMethodInfo);
++            cursor.Emit(CilOp.Ldc_I8, originalNativeMethodInfo.Pointer.ToInt64()).Emit(CilOp.Conv_I);
++            cursor.Emit(CilOp.Ldc_I4, UnityVersionHandler.MethodSize());
++            cursor.Emit(CilOp.Cpblk);
++
++            // methodPointer is the first field of this layout. Keep the current trampoline
++            // for the original call and leave Unity's published metadata untouched.
++            cursor.Emit(CilOp.Ldloc, liveMethodInfo);
++            cursor.Emit(CilOp.Ldc_I8, modifiedNativeMethodInfo.Pointer.ToInt64()).Emit(CilOp.Conv_I);
++            cursor.Emit(CilOp.Ldind_I);
++            cursor.Emit(CilOp.Stind_I);
++            cursor.Emit(CilOp.Ldloc, liveMethodInfo);
++        }
++        else
++        {
++            cursor.Emit(CilOp.Ldc_I8, modifiedNativeMethodInfo.Pointer.ToInt64()).Emit(CilOp.Conv_I);
++        }
+ 
+         return dmd;
+     }
+ 
++    private bool NeedsLiveClassContext()
++    {
++        if (Il2CppInteropRuntime.Instance.UnityVersion is not { Major: 6000, Minor: 6 } ||
++            Original.IsGenericMethod || Original.DeclaringType?.IsConstructedGenericType != true ||
++            originalNativeMethodInfo is not NativeMethodLayout.NativeStructWrapper { IsInflated: true })
++            return false;
++
++        // Fully shared methods have a larger native record and a different invoker.
++        var method = (NativeMethodLayout.Il2CppMethodInfo_29_2*)originalNativeMethodInfo.MethodInfoPointer;
++        return (method->_bitfield0 & NativeMethodLayout.Il2CppMethodInfo_29_2.Bitfield0.has_full_generic_sharing_signature) == 0;
++    }
++
+     // Tries to guess whether a function needs a return buffer for the return struct, in all cases except win64 it's undefined behaviour
+     private static bool IsReturnBufferNeeded(int size)
+     {

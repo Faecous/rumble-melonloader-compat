@@ -1,5 +1,9 @@
 # Source, credits and build inputs
 
+TacoSlayer isolated the pool hook shared by ReplayMod and DieHarder. Public dev.16 adds a HarmonySupport fix that reads Unity's current generic type information when a patched method invokes the original. It covers both published `FetchFromPool` overloads. [Source patch](Compatibility/patches/live-generic-method-context.patch) · [Change record](docs/ThirdPartyChanges.md)
+
+Dev.16 repairs native type-name lookup for classes registered by Il2CppInterop. Supercopia traced the failing Unity 6000.6 lookup and identified the native result layout. The Interop build applies the new patch after the existing signature checks and rebuilds Runtime and HarmonySupport together. [Source patch](Compatibility/patches/injected-type-names.patch) · [Fingerprints and game checks](docs/ThirdPartyChanges.md#injected-class-type-names-in-dev16)
+
 Dev.11 adds a startup check to MelonLoader for the supported Explorer and UniverseLib pair and extends the Gym workaround to RMAPI 5.4.2. The Explorer and UniverseLib binaries are the tested dev.9 builds. Dev.9 updated Il2CppInterop.Generator, UniverseLib and UnityExplorer for physics inspection, audio inspection and material previews. Supercopia's earlier UECrashFix identified the Rigidbody flag test and the internal AudioSource getter. `SHA256SUMS.txt` identifies the exact contents of this kit. [Maintainer changelog](docs/ThirdPartyChanges.md#changes-in-dev11)
 
 | Component | Provenance |

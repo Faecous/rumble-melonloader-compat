@@ -10,9 +10,9 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-VERSION = '0.7.3-rumble108.2-dev.15-linux.2'
+VERSION = '0.7.3-rumble108.2-dev.16-linux.1'
 NAME = 'RUMBLE-MelonLoader-' + VERSION + '-proton-x64.zip'
-WINDOWS_SHA = '12b12e9219d10625290c8c5001f9b749ee815c008ad32716904da8db15ed02e3'
+WINDOWS_SHA = '71b29986c9cc9df8a8d275b1e6b984ef10c6b0be74859d837fa9eb1a1506bca7'
 RUNNER_SHA = '7fa9bc9ca4ee7ee255c4b23a3832b33d0e991ccd69f3a55dc5b3cfe028869692'
 PROTONTRICKS_SHA = 'dbf393dcd647811ee1ff96582daee1606470afe65e48e1ba3fba36ab65b0d61c'
 PROTONTRICKS_URL = ('https://files.pythonhosted.org/packages/88/5a/'

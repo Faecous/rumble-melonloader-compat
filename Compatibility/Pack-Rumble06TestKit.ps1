@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 if (!$OutputFile) {
     $suffix = if ($DownloadReader) { '-small' } else { '' }
-    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.15-win-x64$suffix.zip"
+    $OutputFile = Join-Path $PSScriptRoot "RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.16-win-x64$suffix.zip"
 }
 $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('RumbleKit-' + [guid]::NewGuid().ToString('N'))
@@ -51,8 +51,8 @@ function Write-SourceArchive([string]$Tree,[string]$Commit,[string]$Name,[string
 
 $payloadFiles = [ordered]@{
     'MelonLoader/net6/Il2CppInterop.Common.dll'='AFCF3F33C51893A870AC6D6C9C99CC89D736301F5B5971C2F5BC7DC2A396149E'
-    'MelonLoader/net6/Il2CppInterop.Runtime.dll'='B3D4BEF6C9F8DDB2544348238636D01418EB84B0713003121F2BDDA428609194'
-    'MelonLoader/net6/Il2CppInterop.HarmonySupport.dll'='F4CDF454EBF299E2B45B02DE86FBC70BE43D1C97791603DD294AA6D20BF9BB61'
+    'MelonLoader/net6/Il2CppInterop.Runtime.dll'='3AD26F87E01168F57BE4D62A7977D137A7322239BE5C95A5947349AE156AFF25'
+    'MelonLoader/net6/Il2CppInterop.HarmonySupport.dll'='6151844F4EB0F55F7356F129F06F8A1B72ABC7FBB17ACC42B584CD30345BFEA3'
 }
 foreach ($rel in $payloadFiles.Keys) {
     Copy-Pinned (Join-Path $BinaryRoot $rel) ('payload/' + [IO.Path]::GetFileName($rel)) $payloadFiles[$rel]
@@ -87,7 +87,7 @@ foreach ($name in @('Build-RumbleModUI.ps1','ModUI-2.1.2-screen-overlay.delta.js
 [void][IO.Directory]::CreateDirectory("$kit/Compatibility/StartupCompatibility")
 Get-ChildItem -LiteralPath "$PSScriptRoot/StartupCompatibility" -File | Copy-Item -Destination "$kit/Compatibility/StartupCompatibility"
 foreach ($name in @('Il2CppAssemblyGenerator.csproj','RumbleBindingCache.cs','RumbleExplorerSelection.cs')) { Copy-Item -LiteralPath "$PSScriptRoot/SteamGenerator/$name" -Destination "$kit/Compatibility/SteamGenerator" }
-foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch','unityexplorer-persistent-scene.patch','unityexplorer-manual-audio-properties.patch','steam-binding-cache.patch','preferences-create-parent.patch','mod-load-isolation.patch','explorer-selection.patch','validate-injected-signatures.patch','binding-generator.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
+foreach ($name in @('respect-native-enums.patch','unity-6000.6-scene-roots.patch','unityexplorer-persistent-scene.patch','unityexplorer-manual-audio-properties.patch','steam-binding-cache.patch','preferences-create-parent.patch','mod-load-isolation.patch','explorer-selection.patch','validate-injected-signatures.patch','injected-type-names.patch','live-generic-method-context.patch','binding-generator.patch')) { Copy-Item -LiteralPath "$PSScriptRoot/patches/$name" -Destination "$kit/Compatibility/patches" }
 foreach ($name in @('ThirdPartyChanges.md','Installation.md','SteamPlay.md','MenuCompatibility.md')) { Copy-Item -LiteralPath "$PSScriptRoot/../docs/$name" -Destination "$kit/docs" }
 [void][IO.Directory]::CreateDirectory("$kit/docs/evidence")
 foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json','menu-coverage-26953873.csv','menu-actions-26953873.csv','mod-load-isolation-26953873.json','dev9-inspector-26953873.json','dev11-explorer-26953873.json','dev11-ddol-26953873.png','dev13-span-26984129.json','dev13-ddol-26984129.png')) {
@@ -96,7 +96,7 @@ foreach ($name in @('automatic-bindings-26953873.json','steam-play-26953873.json
 
 Write-SourceArchive $InteropSource '81a6f78c8b653e0da4a3420ac4cd00819e8b6292' 'Il2CppInterop-patched' @(
     'Il2CppInterop.Common','Il2CppInterop.Runtime','Il2CppInterop.HarmonySupport','Directory.Build.props','global.json','logo','README.md','LICENSE'
-) @('Il2CppInterop.Runtime/Runtime/VersionSpecific/Assembly/Assembly_108_0.cs','Il2CppInterop.Runtime/Runtime/VersionSpecific/Class/Class_108_0.cs')
+) @('Il2CppInterop.Runtime/Runtime/VersionSpecific/Assembly/Assembly_108_0.cs','Il2CppInterop.Runtime/Runtime/VersionSpecific/Class/Class_108_0.cs','Il2CppInterop.Runtime/Injection/Hooks/GlobalMetadata_GetTypeNameInfoFromType_Hook.cs')
 Write-SourceArchive $UniverseSource '9c422939d5863c3b52113dc917c6dc15b63fde40' 'UniverseLib-Rumble-patched' @('src','build.ps1','LICENSE','README.md')
 Write-SourceArchive $ExplorerSource '90126c3112e2df569c0eec4a408a93f8f7d30b31' 'UnityExplorer-Rumble-patched' @('src','build.ps1','LICENSE','README.md','THIRDPARTY_LICENSES.md')
 Write-SourceArchive $GeneratorSource 'dbda1cb353b0f4253345dc45136d170b9e50a5a0' 'BindingGenerator-patched' @('Il2CppInterop.Common','Il2CppInterop.Generator','Directory.Build.props','global.json','logo','LICENSE','README.md') @('Il2CppInterop.Generator/Passes/RumbleGuiStyleConstructor.cs','Il2CppInterop.Generator/Utils/NativeSpanPinning.cs')

@@ -1,5 +1,7 @@
 # RUMBLE patch for Linux and Proton
 
+Dev.16-linux.1 includes the ReplayMod and DieHarder pool-crash fix and the injected-component type-name fix. If you tested the earlier private dev.16, run this installer once to update HarmonySupport.
+
 Close RUMBLE, extract this ZIP and run the following from the extracted folder.
 
 ```bash
@@ -26,4 +28,4 @@ bash "Install RUMBLE Patch.sh" --restore steam06-YYYYMMDD-HHMMSS-XXXXXXXX
 
 Restore checks the saved files and returns the game's Wine override to its recorded value if the installer changed it. Steam, Protontricks and shared runtime prerequisites are managed separately.
 
-The game DLLs and generator come from Windows dev.15. The ZIP lists their sources in `SOURCES.md`. It also includes Microsoft's PowerShell 7.2.24 Windows runner and the unmodified Python files and license from the upstream Protontricks 1.15.1 wheel. In the game, `MelonLoader/Latest.log` records binding generation or reuse and the selected Explorer DLLs. [PowerShell release](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Protontricks source](https://github.com/Matoking/protontricks/tree/1.15.1) · [Upstream Python distribution](https://pypi.org/project/protontricks/1.15.1/#files)
+The game DLLs and generator come from Windows dev.16, including the repair for type-name lookup on injected classes. The ZIP lists their sources in `SOURCES.md`. It also includes Microsoft's PowerShell 7.2.24 Windows runner and the unmodified Python files and license from the upstream Protontricks 1.15.1 wheel. In the game, `MelonLoader/Latest.log` records binding generation or reuse and the selected Explorer DLLs. [PowerShell release](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Protontricks source](https://github.com/Matoking/protontricks/tree/1.15.1) · [Upstream Python distribution](https://pypi.org/project/protontricks/1.15.1/#files)

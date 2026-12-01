@@ -6,9 +6,11 @@ This patch lets MelonLoader run C# mods on the Steam version of RUMBLE 0.6. It r
 
 | Platform | Installer ZIP | Setup and rollback |
 | --- | --- | --- |
-| Windows x64 | [Download for Windows](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.15/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.15-win-x64.zip) | [Windows guide](docs/Installation.md) |
-| Linux x86-64 with Steam Proton | [Download for Linux (Proton)](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.15-linux.2/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.15-linux.2-proton-x64.zip) | [Linux guide](https://github.com/Faecous/rumble-melonloader-compat/blob/v0.7.3-rumble108.2-dev.15-linux.2/Compatibility/Proton/README.md) |
+| Windows x64 | [Download for Windows](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.16/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.16-win-x64.zip) | [Windows guide](docs/Installation.md) |
+| Linux x86-64 with Steam Proton | [Download for Linux (Proton)](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.16-linux.1/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.16-linux.1-proton-x64.zip) | [Linux guide](Compatibility/Proton/README.md) |
 
 Both kits require the Windows x64 build of MelonLoader 0.7.3 in the RUMBLE folder. Close the game, extract your ZIP and run the installer once. Then press **Play** in Steam.
 
 [Compatibility test history](docs/TestHistory.md)
+
+Dev.16 fixes the Gym crash when ReplayMod 1.2.4 or DieHarder 2.0.17 hooks the object pool. It also fixes reflection on mod-injected component names in UnityExplorer and Photon. If you installed the privately shared dev.16, run the public installer once to pick up the pool fix. DieHarder 2.0.17 still disables its effects on RUMBLE 0.6.1 through its own version check. [Tests and changelog](docs/TestHistory.md)

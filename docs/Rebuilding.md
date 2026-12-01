@@ -1,8 +1,16 @@
 # Verify or rebuild the public DLLs
 
+## Check the pool hooks in dev.16
+
+Install ReplayMod 1.2.4, DieHarder 2.0.17 and their dependencies in a disposable patched game. Run `dotnet build tests/PooledFetch -c Release -p:GameRoot="<game folder>"`, place `PooledFetch.dll` in that game's Mods folder and enter the Gym. Look for `PASS both pool overloads` and `PASS ReplayMod recorded one positioned ricochet` in MelonLoader's log. The witness checks both mods' Harmony registrations, the returned object's identity and pose, the VFX speed reset and the event ReplayMod added to its recording. For a headless offline player, set `RUMBLE_COMPAT_POOL_TEST_SCENE=Loader` to check the pool and VFX in the Loader scene. The recording check requires ReplayMod's initialized Gym session. [Source](../tests/PooledFetch/PoolCheck.cs)
+
+## Check injected class names in dev.16
+
+Build the disposable witness with `dotnet build tests/InjectedTypeNames -c Release -p:GameRoot="<patched game folder>"` and copy its DLL to the test profile's Mods folder. Start the player and check its MelonLoader log for the loaded Interop SHA-256, the full and assembly-qualified names of the component, its array, a stock Transform and a native generic list containing the component, and `PASS injected type names and component round trip`. The witness checks that the new hook was installed before reading injected names. [Runtime fingerprints](ThirdPartyChanges.md#injected-class-type-names-in-dev16)
+
 ## Linux Proton kit
 
-Run `python3 Compatibility/Proton/package.py verify <linux-zip>` from the matching tag to verify the ZIP and each member. Build it with `python3 Compatibility/Proton/package.py build <bundled-windows-dev.15-zip> <PowerShell-7.2.24-win-fxdependent.zip>`. The packager verifies those two archives and the original Protontricks 1.15.1 wheel before unpacking. Pass `--protontricks-wheel <wheel>` for an offline build. Run `python3 tests/test_proton_launcher.py` on Linux for the native and simulated Flatpak dispatch tests. [Linux release checksums](../manifests/0.7.3-rumble108.2-dev.15-linux.2/) · [Microsoft runner](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Upstream wheel](https://pypi.org/project/protontricks/1.15.1/#files)
+Run `python3 Compatibility/Proton/package.py verify <linux-zip>` from the matching tag to verify the ZIP and each member. Build it with `python3 Compatibility/Proton/package.py build <bundled-windows-dev.16-zip> <PowerShell-7.2.24-win-fxdependent.zip>`. The packager verifies those two archives and the original Protontricks 1.15.1 wheel before unpacking. Pass `--protontricks-wheel <wheel>` for an offline build. Run `python3 tests/test_proton_launcher.py` on Linux for the native and simulated Flatpak dispatch tests. [Linux release checksums](../manifests/0.7.3-rumble108.2-dev.16-linux.1/) · [Microsoft runner](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Upstream wheel](https://pypi.org/project/protontricks/1.15.1/#files)
 
 The Linux installer lets the Windows .NET host use its prefix temporary directory when `DOTNET_BUNDLE_EXTRACT_BASE_DIR` contains a Unix path such as `/home/user/.cache/dotnet_bundle_extract`. Run `pwsh -File tests/Test-ProtonReaderCache.ps1` with PowerShell 7 for Windows to check the installer with a Unix path, a Windows drive path, a network share and the default setting.
 
@@ -22,15 +30,15 @@ The rollback test checked all 428 entries against the saved receipt. It recovere
 
 ## Windows kits
 
-Check out `v0.7.3-rumble108.2-dev.15` to verify the dev.15 kit. For older ZIPs, use their matching tags. For the original privately shared ZIPs, use `v0.7.3-rumble108.2-dev.1`. Each tag contains the exact sources, patches and checksum lists for that version.
+Check out `v0.7.3-rumble108.2-dev.16` to verify the public dev.16 kit. For older releases, use their matching tags. Each tag contains the sources, patches and checksum lists for that release.
 
 To check a generated binding set, run `dotnet run --project tests/StringSpanBindings -p:GameRoot="<RUMBLE folder>" -- "<RUMBLE folder>"` with .NET 6 installed. The test resolves the emitted member references, checks pinning across a compacting garbage collection and scans Unity modules for calls through the old span proxies.
 
 ```powershell
 git clone https://github.com/Faecous/rumble-melonloader-compat.git
 cd rumble-melonloader-compat
-git checkout v0.7.3-rumble108.2-dev.15
-.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.15-win-x64-small.zip'
+git checkout v0.7.3-rumble108.2-dev.16
+.\Verify-Kit.ps1 -Zip 'C:\Downloads\RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.16-win-x64-small.zip'
 ```
 
 The verifier reads the ZIP without launching its scripts. It compares the archive and every entry with the checksums in Git. It also compares the packaged launchers, patches, notices and every file in the four library source archives against the checkout. [Versioned manifests](../manifests/)
@@ -43,7 +51,7 @@ $out = Join-Path $env:TEMP ('rumble-managed-' + (Get-Date -Format 'yyyyMMdd-HHmm
 Get-ChildItem "$out\profile" -Recurse -File | Get-FileHash
 ```
 
-Compare the four library hashes with the corresponding `payload/` entries in the public manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) Â· [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.15/contents-small.txt)
+Compare the four library hashes with the corresponding `payload/` entries in the kit manifest. The build script fetches pinned upstream revisions, applies the layout, enum, native registration, injected type-name, live generic method context and UniverseLib patches and maps compiler source paths to `/_/Il2CppInterop` and `/_/UniverseLib`. Two builds in different directories on the same PC produced the same four SHA-256 values. Other SDK versions can produce different binaries. [Build script](../Compatibility/Build-RumbleLibraries.ps1) · [Compact kit contents](../manifests/0.7.3-rumble108.2-dev.16/contents-small.txt)
 
 ## Reproduce the additional dev.4 components
 

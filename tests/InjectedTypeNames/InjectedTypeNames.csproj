@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Loader>$(GameRoot)/MelonLoader/net6</Loader>
+    <Bindings>$(GameRoot)/MelonLoader/Il2CppAssemblies</Bindings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="MelonLoader" HintPath="$(Loader)/MelonLoader.dll" Private="false" />
+    <Reference Include="Il2CppInterop.Runtime" HintPath="$(Loader)/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="Il2Cppmscorlib" HintPath="$(Bindings)/Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(Bindings)/UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+</Project>

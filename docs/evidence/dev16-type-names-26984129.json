@@ -1,0 +1,111 @@
+{
+  "steamBuild": 26984129,
+  "unity": "6000.6.6f1",
+  "metadata": 108,
+  "gameAssemblySha256": "2661CECA69CCD4A759A323C6D16523813C405123053775FFEEBAAD04B89CA2B9",
+  "previousRuntimeSha256": "B3D4BEF6C9F8DDB2544348238636D01418EB84B0713003121F2BDDA428609194",
+  "windows": {
+    "kit": "0.7.3-rumble108.2-dev.16",
+    "player": {
+      "runtimeSha256": "3AD26F87E01168F57BE4D62A7977D137A7322239BE5C95A5947349AE156AFF25",
+      "names": [
+        {
+          "fullName": "RumbleCompat.Tests.NameWitness",
+          "assemblyQualifiedName": "RumbleCompat.Tests.NameWitness, InjectedMonoTypes, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"
+        },
+        {
+          "fullName": "RumbleCompat.Tests.NameWitness[]",
+          "assemblyQualifiedName": "RumbleCompat.Tests.NameWitness[], InjectedMonoTypes, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"
+        },
+        {
+          "fullName": "UnityEngine.Transform",
+          "assemblyQualifiedName": "UnityEngine.Transform, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"
+        },
+        {
+          "fullName": "System.Collections.Generic.List`1[[RumbleCompat.Tests.NameWitness, InjectedMonoTypes, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "assemblyQualifiedName": "System.Collections.Generic.List`1[[RumbleCompat.Tests.NameWitness, InjectedMonoTypes, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"
+        }
+      ],
+      "addGetSameNativeInstance": true
+    },
+    "privatePark": {
+      "scene": "Park",
+      "component": "AdvancedStructureSkins.Skins.AdvancedSkin",
+      "object": "BoulderBall",
+      "active": true,
+      "photonViewID": 1005,
+      "nativeFullName": "AdvancedStructureSkins.Skins.AdvancedSkin",
+      "nativeQualifiedName": "AdvancedStructureSkins.Skins.AdvancedSkin, InjectedMonoTypes, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "rpcAttribute": "Photon.Pun.PunRPC",
+      "methodCount": 0,
+      "nestedManagedName": "RumbleModdingAPI.RMAPI.Utilities+DoNotDisable",
+      "inspector": "UnityExplorer.Inspectors.ReflectionInspector",
+      "sceneAfter": "Park"
+    },
+    "dlls": {
+      "rmapiVersion": "5.5.0",
+      "advancedStructureSkinsVersion": "2.0.5",
+      "explorerVersion": "4.13.1",
+      "probeVersion": "0.1.0"
+    },
+    "rollback": {
+      "from": "dev.16",
+      "to": "dev.15",
+      "bindingsPrepared": 183,
+      "changedFilesVerifiedByInstaller": 330,
+      "filesInventoried": 621,
+      "inventorySha256BeforeAndAfter": "26AE7360D617FD2B7270047E9A238C1DADE2C9E979C28E3B633287C591DE5B96",
+      "allHashesRestored": true
+    }
+  },
+  "proton": {
+    "kit": "0.7.3-rumble108.2-dev.16-linux.1",
+    "playerMode": "Headless Windows x64 player under GE-Proton 11-14 on Debian",
+    "player": {
+      "runtimeSha256": "3AD26F87E01168F57BE4D62A7977D137A7322239BE5C95A5947349AE156AFF25",
+      "names": [
+        {
+          "fullName": "RumbleCompat.Tests.NameWitness",
+          "assemblyQualifiedName": "RumbleCompat.Tests.NameWitness, InjectedMonoTypes, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"
+        },
+        {
+          "fullName": "RumbleCompat.Tests.NameWitness[]",
+          "assemblyQualifiedName": "RumbleCompat.Tests.NameWitness[], InjectedMonoTypes, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"
+        },
+        {
+          "fullName": "UnityEngine.Transform",
+          "assemblyQualifiedName": "UnityEngine.Transform, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"
+        },
+        {
+          "fullName": "System.Collections.Generic.List`1[[RumbleCompat.Tests.NameWitness, InjectedMonoTypes, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "assemblyQualifiedName": "System.Collections.Generic.List`1[[RumbleCompat.Tests.NameWitness, InjectedMonoTypes, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"
+        }
+      ],
+      "addGetSameNativeInstance": true
+    },
+    "linuxLauncherTestsPassed": 15,
+    "rollback": {
+      "from": "dev.16-linux.1",
+      "to": "dev.15-linux.2",
+      "bindingsPrepared": 183,
+      "changedFilesVerifiedByInstaller": 330,
+      "filesInventoried": 600,
+      "inventorySha256BeforeAndAfter": "AFDF0C58D609AE23BC2B323997AAF7ACDB230EAB430E6B1229CB12A01573942C",
+      "allHashesRestored": true
+    }
+  },
+  "limitations": [
+    "No second authenticated player joined the Park.",
+    "UniverseLib can warn about the flattened native name of the nested RMAPI class before returning its correct managed type.",
+    "AdvancedStructureSkins 2.0.5 separately reported its missing OnExplodePatch target."
+  ],
+  "nativeTargetValidation": {
+    "currentHelperRecognized": true,
+    "truncatedHelperRejected": true,
+    "otherFunctionsRejected": [
+      "il2cpp_type_get_name",
+      "Type::GetName",
+      "Type::GetNameInternal"
+    ]
+  }
+}
