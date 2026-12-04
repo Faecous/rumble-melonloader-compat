@@ -21,11 +21,13 @@ done
 if [[ -n $restore && ! $restore =~ ^steam06-[0-9]{8}-[0-9]{6}-[[:xdigit:]]{8}(-import-[[:xdigit:]]{32})?$ ]]; then
     echo 'Use the dated subfolder name from RUMBLE/backups for rollback.' >&2; exit 2
 fi
-if [[ ! -f "$kit/Compatibility/Proton/in-prefix.sh" || ! -f "$kit/tools/PowerShell/pwsh.dll" ]]; then
+if [[ ! -f "$kit/Compatibility/Proton/in-prefix.sh" || ! -f "$kit/Compatibility/Proton/steam-edition.sh" || ! -f "$kit/tools/PowerShell/pwsh.dll" ]]; then
     echo 'Extract the entire Linux patch ZIP, then run the installer from the extracted folder.' >&2; exit 1
 fi
+. "$kit/Compatibility/Proton/steam-edition.sh"
+if [[ -n $library ]]; then library=$(cd -- "$library" && pwd -P); fi
+if [[ -z $restore ]]; then rumble_check_libraries "$library"; fi
 if [[ -n $library ]]; then
-    library=$(cd -- "$library" && pwd -P)
     [[ -f "$library/steamapps/appmanifest_890550.acf" ]] || { echo "RUMBLE's Steam manifest is missing in $library/steamapps." >&2; exit 1; }
 fi
 

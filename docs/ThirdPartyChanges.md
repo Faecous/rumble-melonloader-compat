@@ -1,5 +1,11 @@
 # Third-party change log
 
+## 2026-12-04 · Full-game installation check in dev.17
+
+The Windows and Linux installers build on the [public dev.16 patcher](https://github.com/Faecous/rumble-melonloader-compat/commit/97168759f58fff8ef852aecea17841e16cde0793). Steam distributes both editions from the same Windows depot. The installers match the selected folder to its Steam app manifest. They prefer the full game when both editions are installed and report “This patcher supports the full version of RUMBLE only.” for the demo. This change is confined to the installer scripts. The third-party loader DLLs are the public dev.16 builds. [Steam demo announcement](https://store.steampowered.com/news/app/890550/view/714545736599995888)
+
+The Windows regression covers automatic and manual selection, preparation, direct installation, an unregistered copy and rollback. The Linux launcher tests cover demo-only and mixed libraries and refusal before changing the Proton prefix. The demo cases use local Steam-library fixtures. A detached copy has no Steam installation record, so setup directs the player to the registered full-game folder. [Windows check](../tests/Test-SteamEdition.ps1) · [Linux checks](../tests/test_proton_launcher.py)
+
 ## 2026-12-01 · Pool hooks in public dev.16
 
 TacoSlayer identified the positioned `Pool<PooledMonoBehaviour>.FetchFromPool` hook in DieHarder 2.0.17 and ReplayMod 1.2.4. ReplayMod also patches the parameterless overload. On Steam build 26984129 each original Windows mod DLL triggered an access violation during Gym startup with the private dev.16. Skipping DieHarder's single pool hook, or both of ReplayMod's pool hooks, allowed the same DLLs to reach the Gym. Skipping only ReplayMod's positioned hook still crashed.

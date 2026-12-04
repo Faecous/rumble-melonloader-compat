@@ -4,10 +4,12 @@ This patch lets MelonLoader run C# mods on the Steam version of RUMBLE 0.6. It r
 
 ## Downloads
 
+This patcher supports the full version of RUMBLE only. If both Steam editions are installed, it selects the full game.
+
 | Platform | Installer ZIP | Setup and rollback |
 | --- | --- | --- |
-| Windows x64 | [Download for Windows](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.16/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.16-win-x64.zip) | [Windows guide](docs/Installation.md) |
-| Linux x86-64 with Steam Proton | [Download for Linux (Proton)](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.16-linux.1/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.16-linux.1-proton-x64.zip) | [Linux guide](Compatibility/Proton/README.md) |
+| Windows x64 | [Bundled installer](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.17/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.17-win-x64.zip) · [Small installer](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.17/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.17-win-x64-small.zip) | [Windows guide](docs/Installation.md) |
+| Linux x86-64 with Steam Proton | [Download for Linux (Proton)](https://github.com/Faecous/rumble-melonloader-compat/releases/download/v0.7.3-rumble108.2-dev.17-linux.1/RUMBLE-MelonLoader-0.7.3-rumble108.2-dev.17-linux.1-proton-x64.zip) | [Linux guide](Compatibility/Proton/README.md) |
 
 Both kits require the Windows x64 build of MelonLoader 0.7.3 in the RUMBLE folder. Close the game, extract your ZIP and run the installer once. Then press **Play** in Steam.
 

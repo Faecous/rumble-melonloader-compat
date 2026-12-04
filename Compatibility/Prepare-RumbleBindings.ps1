@@ -13,8 +13,10 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
-if ($BinaryPayload) { $BinaryPayload = (Resolve-Path -LiteralPath $BinaryPayload).Path }
+. (Join-Path $PSScriptRoot 'RumbleSteamEdition.ps1')
 $GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path
+Assert-RumbleFullGame $GameRoot
+if ($BinaryPayload) { $BinaryPayload = (Resolve-Path -LiteralPath $BinaryPayload).Path }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 if ((Test-Path -LiteralPath $OutputDirectory) -or $OutputDirectory.StartsWith($GameRoot + '\',[StringComparison]::OrdinalIgnoreCase)) {
     throw 'Choose a new output directory outside the installed game.'

@@ -1,6 +1,6 @@
 # RUMBLE 0.6 Steam patch
 
-Public dev.16 includes the ReplayMod and DieHarder pool-crash fix and the injected-component type-name fix. If you tested the earlier private dev.16, run this installer once to update HarmonySupport.
+This patcher supports the full version of RUMBLE only. If Steam has both editions installed, the installer selects the full game. For a manual installation, choose the folder opened by **Manage → Browse local files** on the full game's Steam library entry.
 
 Close RUMBLE, extract this ZIP and double-click **Install RUMBLE Patch.cmd**. When the installer says **Installed**, close it and play RUMBLE through Steam. The extracted folder can then be removed.
 

@@ -1,5 +1,7 @@
 # Install for Steam
 
+The dev.17 installer supports the full Steam edition of RUMBLE. It checks the selected installation before preparing any files. If Steam has both editions installed, it selects the full game. For a manual selection, open the full game's **Manage → Browse local files** in Steam and use that folder.
+
 Close RUMBLE. Extract the kit and double-click **Install RUMBLE Patch.cmd** once. Wait for **Installed**, then open RUMBLE with Steam's **Play** button or your usual Steam shortcut. You can remove the extracted kit. No Steam launch options are required.
 
 Both kits install the same files. The larger ZIP includes the Cpp2IL reader. The small ZIP downloads it on first setup. Prerequisites are Windows x64, MelonLoader 0.7.3 x64 and the .NET 6 x64 runtime. This release targets Unity `6000.6.6f1` and IL2CPP metadata `108`. [Official MelonLoader](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.3) Â· [.NET 6 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/6.0)

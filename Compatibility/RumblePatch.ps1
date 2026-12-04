@@ -8,34 +8,24 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$package = '0.7.3-rumble108.2-dev.16'
+$package = '0.7.3-rumble108.2-dev.17'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
+. (Join-Path $PSScriptRoot 'RumbleSteamEdition.ps1')
 $steam = Get-ItemProperty -LiteralPath 'HKCU:/Software/Valve/Steam' -ErrorAction SilentlyContinue
-Write-Host 'RUMBLE Patch Installer - locating Steam and checking the installed game.'
-
-if (!$GameRoot -and $steam.SteamPath) {
-    $libraries = @($steam.SteamPath)
-    $vdf = Join-Path $steam.SteamPath 'steamapps/libraryfolders.vdf'
-    if (Test-Path -LiteralPath $vdf) {
-        foreach ($line in Get-Content -LiteralPath $vdf) {
-            if ($line -match '^\s*"path"\s+"([^"]+)"') { $libraries += $Matches[1].Replace('\\','\') }
-        }
-    }
-    foreach ($library in ($libraries | Select-Object -Unique)) {
-        if (![IO.Directory]::Exists($library)) { continue }
-        $manifest = Join-Path $library 'steamapps/appmanifest_890550.acf'
-        if (!(Test-Path -LiteralPath $manifest)) { continue }
-        if ((Get-Content -Raw -LiteralPath $manifest) -match '"installdir"\s+"([^"]+)"') {
-            $candidate = Join-Path $library ('steamapps/common/' + $Matches[1])
-            if (Test-Path -LiteralPath (Join-Path $candidate 'RUMBLE.exe')) { $GameRoot = $candidate; break }
-        }
-    }
+try {
+    if (!$GameRoot) { $GameRoot = Find-RumbleSteamGame $steam.SteamPath }
+    if (!$GameRoot) { $GameRoot = (Read-Host 'Enter the Steam game folder containing RUMBLE.exe').Trim().Trim('"') }
+    $GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path
+    Assert-RumbleFullGame $GameRoot
+} catch [NotSupportedException] {
+    # Script callers handle the error. The double-click installer prints just the support message.
+    if ($MyInvocation.ScriptName) { throw }
+    [Console]::Error.WriteLine($_.Exception.Message)
+    exit 1
 }
-if (!$GameRoot) { $GameRoot = (Read-Host 'Enter the Steam game folder containing RUMBLE.exe').Trim().Trim('"') }
-$GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path
+Write-Host 'RUMBLE Patch Installer - checking the installed game.'
 $gameExe = Join-Path $GameRoot 'RUMBLE.exe'
 $core = Join-Path $GameRoot 'MelonLoader/net6/MelonLoader.dll'
-if (!(Test-Path -LiteralPath $gameExe)) { throw "RUMBLE.exe was not found in $GameRoot" }
 if (!(Test-Path -LiteralPath $core) -or (Get-Item -LiteralPath $core).VersionInfo.FileVersion -ne '0.7.3.0') {
     throw 'Install official MelonLoader 0.7.3 x64 in this game folder first. See README.md.'
 }

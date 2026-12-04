@@ -2,10 +2,18 @@
 set -euo pipefail
 
 die() { echo "$*" >&2; exit 1; }
+kit=${RUMBLE_PATCH_KIT:?Run the installer in the extracted kit}
+. "$kit/Compatibility/Proton/steam-edition.sh"
+if [[ ${STEAM_APPID:-} == 5408790 && -z ${RUMBLE_PATCH_RESTORE:-} ]]; then die "$rumble_full_version_message"; fi
 [[ ${STEAM_APPID:-} == 890550 && -n ${WINEPREFIX:-} && -d $WINEPREFIX/drive_c ]] || die 'Open RUMBLE once through Steam with Proton, close it, then run the Linux installer.'
 game=${STEAM_APP_PATH:?Protontricks did not provide the game directory}
-kit=${RUMBLE_PATCH_KIT:?Run the installer in the extracted kit}
 [[ -f "$game/RUMBLE.exe" ]] || die 'RUMBLE.exe is missing. For an external Flatpak library, pass --steam-library with its path.'
+if [[ -z ${RUMBLE_PATCH_RESTORE:-} ]]; then
+    library="$game/../../.."
+    demo=$(rumble_steam_game "$library" 5408790) || demo=
+    full=$(rumble_steam_game "$library" 890550) || full=
+    [[ ! $game -ef $demo && $game -ef $full ]] || die "$rumble_full_version_message"
+fi
 if [[ -z ${RUMBLE_PATCH_RESTORE:-} && (! -f "$game/version.dll" || ! -f "$game/MelonLoader/net6/MelonLoader.dll") ]]; then
     die 'Extract the official MelonLoader 0.7.3 Windows x64 release into your RUMBLE game folder first (MelonLoader and version.dll).'
 fi

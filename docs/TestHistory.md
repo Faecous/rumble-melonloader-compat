@@ -1,5 +1,11 @@
 # Compatibility test history
 
+## Dev.17 full-game installer
+
+Both Windows ZIPs and the Linux ZIP printed the single full-version message and exited with status 1 for a demo-library fixture. The Windows tests ran under PowerShell 5.1 and 7. The 18 Linux launcher tests passed on Debian 13, including discovery across Steam libraries and a manually selected demo library. The demo cases used Valve's published app identity and installation layout. [Windows regression](../tests/Test-SteamEdition.ps1) · [Linux regressions](../tests/test_proton_launcher.py)
+
+The packaged installers each generated 183 bindings and verified 426 changed files, on an isolated Windows copy of full-game Steam build `26984129` and in a disposable Linux Steam/Proton environment. After rollback, all 426 files on each platform matched their original contents or were absent as recorded before installation.
+
 ## Public dev.16 pool hooks
 
 On Steam build 26984129, ReplayMod 1.2.4 and DieHarder 2.0.17 each crashed the Windows Gym on the private dev.16. The public Windows installer upgraded that same dev.16 in place. The Gym then loaded with both released DLLs and all three mod hooks active. Both fetches returned the expected pooled object. ReplayMod reset its VFX speed and recorded exactly one ricochet with the supplied position and rotation. Rolling the installation back restored the pilot HarmonySupport and Runtime hashes. DieHarder 2.0.17 still disables its effects on RUMBLE 0.6.1 through its own version check. [Test results](evidence/dev16-pool-26984129.json) · [Regression witness](../tests/PooledFetch/PoolCheck.cs) · [Cause and source change](ThirdPartyChanges.md#2026-12-01--pool-hooks-in-public-dev16)

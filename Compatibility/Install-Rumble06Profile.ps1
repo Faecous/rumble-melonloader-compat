@@ -10,9 +10,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
+. (Join-Path $PSScriptRoot 'RumbleSteamEdition.ps1')
 . (Join-Path $PSScriptRoot 'RumbleRollback.ps1')
 . (Join-Path $PSScriptRoot 'RumbleProviderPatch.ps1')
 $GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path
+if ($PSCmdlet.ParameterSetName -eq 'Install') { Assert-RumbleFullGame $GameRoot }
 $gameExe = Join-Path $GameRoot 'RUMBLE.exe'
 if (!(Test-Path -LiteralPath $gameExe)) { throw "Missing $gameExe" }
 $algorithm = [Security.Cryptography.SHA256]::Create()

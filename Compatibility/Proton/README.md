@@ -1,6 +1,6 @@
 # RUMBLE patch for Linux and Proton
 
-Dev.16-linux.1 includes the ReplayMod and DieHarder pool-crash fix and the injected-component type-name fix. If you tested the earlier private dev.16, run this installer once to update HarmonySupport.
+This patcher supports the full version of RUMBLE only. When both editions are installed, it selects the full game's Proton prefix. If you specify an external Steam library, choose the one containing the full game.
 
 Close RUMBLE, extract this ZIP and run the following from the extracted folder.
 

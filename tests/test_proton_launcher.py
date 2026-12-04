@@ -9,6 +9,7 @@ import unittest
 
 SOURCE = Path(__file__).resolve().parents[1] / 'Compatibility' / 'Proton' / 'Install RUMBLE Patch.sh'
 DATE = 'steam06-20261127-120000-a1b2c3d4'
+FULL_ONLY = 'This patcher supports the full version of RUMBLE only.'
 STUB = '''#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
@@ -53,6 +54,7 @@ class Launcher(unittest.TestCase):
         self.kit = t / "RUMBLE tester's $(false) Kit"
         (self.kit / 'Compatibility/Proton').mkdir(parents=True)
         (self.kit / 'Compatibility/Proton/in-prefix.sh').touch()
+        shutil.copyfile(SOURCE.parent / 'steam-edition.sh', self.kit / 'Compatibility/Proton/steam-edition.sh')
         (self.kit / 'tools/PowerShell').mkdir(parents=True)
         (self.kit / 'tools/PowerShell/pwsh.dll').touch()
         self.entry = self.kit / SOURCE.name
@@ -81,6 +83,52 @@ class Launcher(unittest.TestCase):
 
     def calls(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()]
+
+    def steam_game(self, library, app, folder):
+        game = library / 'steamapps/common' / folder
+        game.mkdir(parents=True)
+        (game / 'RUMBLE.exe').touch()
+        (library / f'steamapps/appmanifest_{app}.acf').write_text(
+            f'"AppState"\n{{\n\t"appid" "{app}"\n\t"installdir" "{folder}"\n}}\n')
+        return game
+
+    def test_demo_only_in_external_library_before_protontricks(self):
+        external = Path(self.temp.name) / 'Second library'
+        self.steam_game(external, '5408790', 'RUMBLE Demo')
+        (self.steam / 'steamapps/libraryfolders.vdf').write_text(f'\t\t"path" "{external}"\n')
+        self.env['STEAM_DIR'] = str(self.steam)
+        for args in ((), ('--steam-library', str(external))):
+            result = self.launch(*args)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stderr.strip(), FULL_ONLY)
+            self.assertFalse(self.log.exists())
+
+    def test_both_editions_in_different_libraries(self):
+        external = Path(self.temp.name) / "Player's full library"
+        self.steam_game(self.steam, '5408790', 'First game')
+        self.steam_game(external, '890550', 'Second game')
+        encoded_path = str(external).replace("'", "\\'")
+        (self.steam / 'steamapps/libraryfolders.vdf').write_text(f'\t\t"path" "{encoded_path}"\n')
+        self.env['STEAM_DIR'] = str(self.steam)
+        self.runner('protontricks')
+        result = self.launch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(all(call[0][-1] == '890550' for call in self.calls()))
+        result = self.launch('--steam-library', str(self.steam))
+        self.assertEqual(result.stderr.strip(), FULL_ONLY)
+
+    def test_demo_prefix_exits_before_runtime_or_cache_setup(self):
+        demo = self.steam_game(self.steam, '5408790', 'RUMBLE Demo')
+        self.steam_game(self.steam, '890550', 'RUMBLE')
+        prefix = Path(self.temp.name) / 'prefix'
+        (prefix / 'drive_c').mkdir(parents=True)
+        for app in ('5408790', '890550'):
+            env = dict(self.env, STEAM_APPID=app, STEAM_APP_PATH=str(demo), WINEPREFIX=str(prefix),
+                       RUMBLE_PATCH_KIT=str(self.kit))
+            result = subprocess.run(['bash', str(SOURCE.parent / 'in-prefix.sh')], env=env, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stderr.strip(), FULL_ONLY)
+            self.assertEqual(list((prefix / 'drive_c').iterdir()), [])
 
     def test_native_and_missing_runtime(self):
         self.runner('protontricks')
@@ -215,7 +263,7 @@ class Launcher(unittest.TestCase):
         self.assertFalse(self.log.exists())
 
     def test_broken_proton_host_does_not_request_another_runtime_install(self):
-        game = Path(self.temp.name) / 'RUMBLE'
+        game = self.steam_game(self.steam, '890550', 'RUMBLE')
         (game / 'MelonLoader/net6').mkdir(parents=True)
         for name in ('RUMBLE.exe', 'version.dll', 'MelonLoader/net6/MelonLoader.dll'):
             (game / name).touch()
