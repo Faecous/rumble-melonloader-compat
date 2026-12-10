@@ -96,7 +96,11 @@ if ($BinaryPayload -and $hasExplorer) {
 $pluginVersion = '2022.1.0-development.1743'
 $pkg = 'samboy063.cpp2il.plugin.strippedcoderegsupport'
 $pluginZip = Get-PinnedFile 'upstream-plugin.nupkg' "https://nuget.samboy.dev/v3/package/$pkg/$pluginVersion/$pkg.$pluginVersion.nupkg" 'F059DFE7BA308E1EC99D82E2D93252CADA95CF0B2ACAACE3C0FCECF83656E000'
-$unityZip = Get-PinnedFile 'unity-6000.6.6-managed.zip' 'https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/6000.6.6/Managed.zip' '5B088D32314CE08307E47CD2159D7AA4E9CA91EF03E54DEA8BDBD68E11139E23'
+$unityZip = if ($inputs.UnityDependenciesVersion -eq '6000.6.11') {
+    Get-PinnedFile 'unity-6000.6.11-managed.zip' 'https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/6000.6.11/Managed.zip' 'DBA6011B150634859AF833B2C2A58CD08AF47D10672198E5056392118844ABB9'
+} else {
+    Get-PinnedFile 'unity-6000.6.6-managed.zip' 'https://github.com/LavaGang/MelonLoader.UnityDependencies/releases/download/6000.6.6/Managed.zip' '5B088D32314CE08307E47CD2159D7AA4E9CA91EF03E54DEA8BDBD68E11139E23'
+}
 [IO.Compression.ZipFile]::ExtractToDirectory($unityZip,$unity)
 [IO.Compression.ZipFile]::ExtractToDirectory($pluginZip,"$work/plugin")
 Copy-Required "$work/plugin/lib/net10.0/Cpp2IL.Plugin.StrippedCodeRegSupport.dll" "$cpp/Plugins/Cpp2IL.Plugin.StrippedCodeRegSupport.dll"
@@ -193,7 +197,7 @@ $options.runtimeOptions.configProperties | Add-Member -MemberType NoteProperty -
 [IO.File]::WriteAllText($runtimeconfig,($options | ConvertTo-Json -Depth 20))
 $outputs = @(Get-ChildItem -LiteralPath $bindings -File | Sort-Object Name | ForEach-Object Name)
 if (!($config -match '^RumbleMetadataHash\s*=')) { $config += 'RumbleMetadataHash = ""' }
-$settings = [ordered]@{GameAssemblyHash='"' + $nativeHash + '"'; RumbleMetadataHash='"' + $inputs.MetadataHash + '"'; UnityVersion='"6000.6.6"'; DeobfuscationRegex='"[A-Z]{11}"'; OldFiles='[ ' + (($outputs | ForEach-Object { '"' + $_ + '"' }) -join ', ') + ' ]'}
+$settings = [ordered]@{GameAssemblyHash='"' + $nativeHash + '"'; RumbleMetadataHash='"' + $inputs.MetadataHash + '"'; UnityVersion='"' + $inputs.UnityDependenciesVersion + '"'; DeobfuscationRegex='"[A-Z]{11}"'; OldFiles='[ ' + (($outputs | ForEach-Object { '"' + $_ + '"' }) -join ', ') + ' ]'}
 foreach ($key in $settings.Keys) {
     if (@($config -match "^$key\s*=").Count -ne 1) { throw "Missing or ambiguous existing generator key $key" }
     $config = @($config | ForEach-Object { if ($_ -match "^$key\s*=") { "$key = $($settings[$key])" } else { $_ } })

@@ -12,8 +12,8 @@ internal static class RumbleBindingCache
     {
         var player = Path.Combine(gameRoot, "UnityPlayer.dll");
         var unity = FileVersionInfo.GetVersionInfo(player).ProductVersion?.Split(' ')[0];
-        if (unity != "6000.6.6f1")
-            throw new InvalidDataException($"The RUMBLE compatibility patch supports Unity 6000.6.6f1. Found {unity}.");
+        if (unity is not ("6000.6.6f1" or "6000.6.11f1"))
+            throw new InvalidDataException($"The RUMBLE compatibility patch supports Unity 6000.6.6f1 and 6000.6.11f1. Found {unity}.");
 
         using var file = File.OpenRead(Path.Combine(il2CppData, "Metadata", "global-metadata.dat"));
         using var reader = new BinaryReader(file);

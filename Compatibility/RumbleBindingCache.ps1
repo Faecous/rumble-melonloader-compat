@@ -2,7 +2,10 @@
 # Shared by the Steam installer and binding preparation.
 function Get-RumbleGameInput([string]$GameRoot) {
     $unity = (Get-Item -LiteralPath (Join-Path $GameRoot 'UnityPlayer.dll')).VersionInfo.ProductVersion
-    if ($unity -notmatch '^6000\.6\.6f1\b') { throw "This patch supports Unity 6000.6.6f1. Found $unity." }
+    $unityVersion = ($unity -split ' ', 2)[0]
+    if ($unityVersion -cnotin @('6000.6.6f1', '6000.6.11f1')) {
+        throw "This patch supports Unity 6000.6.6f1 and 6000.6.11f1. Found $unity."
+    }
     $metadataPath = Join-Path $GameRoot 'RUMBLE_Data/il2cpp_data/Metadata/global-metadata.dat'
     $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($metadataPath))
     try {
@@ -10,6 +13,7 @@ function Get-RumbleGameInput([string]$GameRoot) {
     } finally { $reader.Dispose() }
     [pscustomobject]@{
         Unity = $unity
+        UnityDependenciesVersion = $unityVersion.Split('f')[0]
         NativeHash = (Get-FileHash -LiteralPath (Join-Path $GameRoot 'GameAssembly.dll') -Algorithm SHA512).Hash
         MetadataHash = (Get-FileHash -LiteralPath $metadataPath -Algorithm SHA256).Hash
     }
@@ -29,7 +33,7 @@ function Test-RumbleSupportedLoaderCore([string]$Hash) {
 function Get-RumbleSteamComponents {
     [ordered]@{
         'MelonLoader/net6/MelonLoader.dll' = '4EEF67A9129CF41F14F66228457260E09D3A0F98ABABE96B9B3FE21B40D67D09'
-        'MelonLoader/Dependencies/Il2CppAssemblyGenerator/Il2CppAssemblyGenerator.dll' = 'F1947E869C8CD5DAE2A21AAE8A189C656398342A7E12ADBB0FC6B0AAFCEF9C43'
+        'MelonLoader/Dependencies/Il2CppAssemblyGenerator/Il2CppAssemblyGenerator.dll' = '42A419B715D725A91B2DB60340A9C1C9C33BB032AB16AE653A9756788AF73E2D'
         'MelonLoader/Dependencies/Il2CppAssemblyGenerator/RumbleStartupCompatibility.dll' = '7F9C5BD80698B81FC3D24CBD4FC2EFD3631E93066AA14B9B55B2FC2F2F577C3A'
         'MelonLoader/Dependencies/RumbleExplorer/UnityExplorer.ML.IL2CPP.CoreCLR.dll' = '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916'
         'MelonLoader/Dependencies/RumbleExplorer/UniverseLib.ML.IL2CPP.Interop.dll' = 'C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306'

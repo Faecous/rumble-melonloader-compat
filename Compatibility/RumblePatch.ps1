@@ -8,7 +8,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$package = '0.7.3-rumble108.2-dev.17'
+$package = '0.7.3-rumble108.2-dev.18'
 . (Join-Path $PSScriptRoot 'RumbleBindingCache.ps1')
 . (Join-Path $PSScriptRoot 'RumbleSteamEdition.ps1')
 $steam = Get-ItemProperty -LiteralPath 'HKCU:/Software/Valve/Steam' -ErrorAction SilentlyContinue

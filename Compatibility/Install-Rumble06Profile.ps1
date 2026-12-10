@@ -185,7 +185,8 @@ if (!$explicitDump -and !$useDump) {
     Write-Verbose 'Installing verified bindings without the optional intermediate Cpp2IL dump.'
 }
 $cfg = Get-Content -LiteralPath (Join-Path $ProfileRoot "$generator/Config.cfg")
-if ($cfg -notcontains 'UnityVersion = "6000.6.6"') { throw 'Prepared profile has a different Unity dependency version.' }
+$expectedUnityConfig = 'UnityVersion = "{0}"' -f $inputs.UnityDependenciesVersion
+if ($cfg -notcontains $expectedUnityConfig) { throw 'Prepared profile has a different Unity dependency version.' }
 $options = Get-Content -Raw -LiteralPath (Join-Path $ProfileRoot "$runtime/MelonLoader.runtimeconfig.json") | ConvertFrom-Json
 if ($options.runtimeOptions.configProperties.'Il2CppInterop.DisableEnumInjection' -ne $true) { throw 'Expected the tested native enum extension opt-out.' }
 

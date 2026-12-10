@@ -1,5 +1,12 @@
 # Third-party change log
 
+## 2026-12-10 · Unity 6000.6.11f1 local startup test
+
+Built MelonLoader’s Steam binding generator from upstream revision `982ed9981ac5b0619648a2e79bcc02fd8861db33` and the local compatibility patch. The generator SHA-256 changed from `F1947E869C8CD5DAE2A21AAE8A189C656398342A7E12ADBB0FC6B0AAFCEF9C43` to `42A419B715D725A91B2DB60340A9C1C9C33BB032AB16AE653A9756788AF73E2D`. [Upstream revision](https://github.com/LavaGang/MelonLoader/tree/982ed9981ac5b0619648a2e79bcc02fd8861db33) · [Startup check](../Compatibility/SteamGenerator/RumbleBindingCache.cs) · [Installer checks](../Compatibility/RumbleBindingCache.ps1) · [Unity archive pin](../Compatibility/Prepare-RumbleBindings.ps1)
+
+The rebuilt generator accepts both Unity `6000.6.6f1` and `6000.6.11f1`. The installer selects a SHA-256-pinned Unity reference archive for the detected version and continues to verify metadata format `108`. On Windows Steam build `27290972`, MelonLoader generated 184 bindings, saved matching game and metadata hashes, and reached the Gym. The two startup errors came from VolleyballCourt’s reference to `CombatManager._ProcessPlayerHitEvent_d__91` and VolleyballReplay’s dependency on VolleyballCourt. The new bindings expose `_ProcessPlayerHitEvent_d__92`. Flight Convenience disabled its hooks and Mixed Ownership fell back to stock replication through their existing game-version guards. Fresh installer preparation with the pinned release dependencies produced a separate verified cache of 184 bindings. Gameplay and Proton startup were outside these checks.
+
+
 ## 2026-12-04 · Full-game installation check in dev.17
 
 The Windows and Linux installers build on the [public dev.16 patcher](https://github.com/Faecous/rumble-melonloader-compat/commit/97168759f58fff8ef852aecea17841e16cde0793). Steam distributes both editions from the same Windows depot. The installers match the selected folder to its Steam app manifest. They prefer the full game when both editions are installed and report “This patcher supports the full version of RUMBLE only.” for the demo. This change is confined to the installer scripts. The third-party loader DLLs are the public dev.16 builds. [Steam demo announcement](https://store.steampowered.com/news/app/890550/view/714545736599995888)

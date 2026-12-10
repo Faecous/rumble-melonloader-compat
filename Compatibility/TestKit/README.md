@@ -6,7 +6,7 @@ Close RUMBLE, extract this ZIP and double-click **Install RUMBLE Patch.cmd**. Wh
 
 Keep installing mods as you do today. Steam uses the same game folder, and each mod continues to read and write its usual files.
 
-Requires Windows x64, Steam RUMBLE on Unity `6000.6.6f1` with IL2CPP metadata `108`, MelonLoader `0.7.3` x64 and the .NET 6 x64 runtime. The installer uses Windows PowerShell already included with Windows.
+Requires Windows x64, Steam RUMBLE on Unity `6000.6.6f1` or `6000.6.11f1` with IL2CPP metadata `108`, MelonLoader `0.7.3` x64 and the .NET 6 x64 runtime. The installer uses Windows PowerShell already included with Windows.
 
 If a mod fails to load, the console and `MelonLoader/Latest.log` name the component and the missing DLL or other cause. RUMBLE continues with the compatible mods.
 

@@ -1,6 +1,6 @@
 # Install for Steam
 
-The dev.17 installer supports the full Steam edition of RUMBLE. It checks the selected installation before preparing any files. If Steam has both editions installed, it selects the full game. For a manual selection, open the full game's **Manage → Browse local files** in Steam and use that folder.
+The dev.18 installer supports the full Steam edition of RUMBLE on Unity 6000.6.6f1 and 6000.6.11f1. It checks the selected installation before preparing any files. If Steam has both editions installed, it selects the full game. For a manual selection, open the full game's **Manage → Browse local files** in Steam and use that folder.
 
 Close RUMBLE. Extract the kit and double-click **Install RUMBLE Patch.cmd** once. Wait for **Installed**, then open RUMBLE with Steam's **Play** button or your usual Steam shortcut. You can remove the extracted kit. No Steam launch options are required.
 
