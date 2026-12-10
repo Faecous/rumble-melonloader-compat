@@ -34,7 +34,7 @@ function Get-RumbleSteamComponents {
     [ordered]@{
         'MelonLoader/net6/MelonLoader.dll' = '4EEF67A9129CF41F14F66228457260E09D3A0F98ABABE96B9B3FE21B40D67D09'
         'MelonLoader/Dependencies/Il2CppAssemblyGenerator/Il2CppAssemblyGenerator.dll' = '42A419B715D725A91B2DB60340A9C1C9C33BB032AB16AE653A9756788AF73E2D'
-        'MelonLoader/Dependencies/Il2CppAssemblyGenerator/RumbleStartupCompatibility.dll' = '7F9C5BD80698B81FC3D24CBD4FC2EFD3631E93066AA14B9B55B2FC2F2F577C3A'
+        'MelonLoader/Dependencies/Il2CppAssemblyGenerator/RumbleStartupCompatibility.dll' = '52C9722E8456274B403E2DA6CBEF8CBE6B0E97C4396B83B898434928987BF0B2'
         'MelonLoader/Dependencies/RumbleExplorer/UnityExplorer.ML.IL2CPP.CoreCLR.dll' = '900474FEF3A032210BB8C79E175818F240E75B8FB89FC73E51C7B699676AA916'
         'MelonLoader/Dependencies/RumbleExplorer/UniverseLib.ML.IL2CPP.Interop.dll' = 'C7020555807FE90A4CD14262F32278E3B3559319632564AEC9486D2721372306'
     }

@@ -1,4 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net6.0</TargetFramework><OutputType>Exe</OutputType><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><CheckEolTargetFramework>false</CheckEolTargetFramework></PropertyGroup>
-  <ItemGroup><Compile Include="../../LoaderSkipperGuard.cs" Link="LoaderSkipperGuard.cs" /><Compile Include="../../StartupRequest.cs" Link="StartupRequest.cs" /></ItemGroup>
-</Project>

@@ -1,6 +1,8 @@
 # Install for Steam
 
-The dev.18 installer supports the full Steam edition of RUMBLE on Unity 6000.6.6f1 and 6000.6.11f1. It checks the selected installation before preparing any files. If Steam has both editions installed, it selects the full game. For a manual selection, open the full game's **Manage → Browse local files** in Steam and use that folder.
+Dev.18.1 removes the patcher’s XR input check from LoaderSkipper. To upgrade, close the game, extract the new kit into a fresh folder, run its installer once and relaunch. LoaderSkipper controls when it requests the Gym, including when the headset is disconnected. When a local hand has missing input bindings, the patcher skips its hand-presence read for that call.
+
+The dev.18.1 installer supports the full Steam edition of RUMBLE on Unity 6000.6.6f1 and 6000.6.11f1. It checks the selected installation before preparing any files. If Steam has both editions installed, it selects the full game. For a manual selection, open the full game's **Manage → Browse local files** in Steam and use that folder.
 
 Close RUMBLE. Extract the kit and double-click **Install RUMBLE Patch.cmd** once. Wait for **Installed**, then open RUMBLE with Steam's **Play** button or your usual Steam shortcut. You can remove the extracted kit. No Steam launch options are required.
 

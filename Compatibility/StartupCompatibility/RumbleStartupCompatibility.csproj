@@ -7,7 +7,7 @@
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/_/StartupCompatibility</PathMap>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
-    <InformationalVersion>0.7.3-rumble108.2-dev.15</InformationalVersion>
+    <InformationalVersion>0.7.3-rumble108.2-dev.18.1</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Bindings>$(GameRoot)/MelonLoader/Il2CppAssemblies</Bindings>
     <Loader>$(GameRoot)/MelonLoader/net6</Loader>
@@ -15,6 +15,6 @@
   <ItemGroup>
     <Compile Remove="Tests/**/*.cs" />
     <Reference Include="$(Loader)/MelonLoader.dll;$(Loader)/0Harmony.dll;$(Loader)/Il2CppInterop.Runtime.dll" Private="false" />
-    <Reference Include="$(Bindings)/Il2Cppmscorlib.dll;$(Bindings)/Il2CppRUMBLE.Runtime.dll;$(Bindings)/Il2CppBucketheadEntertainment.Plugins.dll;$(Bindings)/UnityEngine.CoreModule.dll;$(Bindings)/UnityEngine.SubsystemsModule.dll;$(Bindings)/Unity.InputSystem.dll;$(Bindings)/Unity.XR.Management.dll;$(Bindings)/UnityEngine.XRModule.dll" Private="false" />
+    <Reference Include="$(Bindings)/Il2Cppmscorlib.dll;$(Bindings)/Il2CppRUMBLE.Runtime.dll;$(Bindings)/Il2CppBucketheadEntertainment.Plugins.dll;$(Bindings)/UnityEngine.CoreModule.dll;$(Bindings)/Unity.InputSystem.dll" Private="false" />
   </ItemGroup>
 </Project>

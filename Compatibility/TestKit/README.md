@@ -1,5 +1,7 @@
 # RUMBLE 0.6 Steam patch
 
+Dev.18.1 removes the patcher’s XR input check from LoaderSkipper. To upgrade, close the game, extract the new kit into a fresh folder, run its installer once and relaunch. LoaderSkipper controls when it requests the Gym, including when the headset is disconnected. When a local hand has missing input bindings, the patcher skips its hand-presence read for that call.
+
 This patcher supports the full version of RUMBLE only. If Steam has both editions installed, the installer selects the full game. For a manual installation, choose the folder opened by **Manage → Browse local files** on the full game's Steam library entry.
 
 Close RUMBLE, extract this ZIP and double-click **Install RUMBLE Patch.cmd**. When the installer says **Installed**, close it and play RUMBLE through Steam. The extracted folder can then be removed.

@@ -12,16 +12,21 @@ public static class StartupCompatibility
     public static void Install(MelonLogger.Instance logger)
     {
         // The generator invokes this on the main thread, after the IL2CPP support module is ready.
-        InstallForVersion(Application.version, message => logger.Msg(message), message => logger.Error(message));
+        InstallForVersion(Application.version, message => logger.Msg($"[RumbleStartupCompatibility] {message}"),
+            message => logger.Error($"[RumbleStartupCompatibility] {message}"), HandPresenceGuard.Install);
     }
 
-    internal static void InstallForVersion(string gameVersion, Action<string> log, Action<string> error)
+    internal static void InstallForVersion(string gameVersion, Action<string> log, Action<string> error,
+        Action<Action<string>> installGameGuard)
     {
         if (!Version.TryParse(gameVersion, out var version) || version.Major != 0 || version.Minor != 6)
         {
             log($"RUMBLE startup adapters skipped for game version '{gameVersion}'. This build supports the 0.6 series.");
             return;
         }
+
+        try { installGameGuard(log); }
+        catch (Exception ex) { error($"Could not install the hand-presence input guard. {ex}"); }
 
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         {
@@ -36,11 +41,6 @@ public static class StartupCompatibility
                     InstallKnown(assembly, new Guid("6c59038c-b6c4-4159-b208-0555886a908c"),
                         "E9464F042E68BAB1725075427FE6B8E50CB58E54FC2B41C2F7C0AD3989AB186B",
                         "rumble.compatibility.grassenabler.optional-preference", GrassEnablerSave.Install, log, error);
-                    break;
-                case "LoaderSkipper":
-                    InstallKnown(assembly, new Guid("22efc0e9-8826-426b-96f9-14ddf15e5923"),
-                        "90E7562FFC3CB2FF33F173E4D9824D9B86CDCE642E7B557ABB21602CE096209C",
-                        "rumble.compatibility.loaderskipper.input", LoaderSkipperGuard.Install, log, error);
                     break;
                 case "RumbleModdingAPI" when assembly.ManifestModule.ModuleVersionId == RmapiRpcDiscovery.UpstreamModule:
                     InstallKnown(assembly, RmapiRpcDiscovery.UpstreamModule,

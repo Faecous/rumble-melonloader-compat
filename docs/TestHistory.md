@@ -1,5 +1,9 @@
 # Compatibility test history
 
+## Dev.18.1 headset-free Gym test
+
+Stock LoaderSkipper reached the Gym with a disconnected headset, no tracked controllers and no input companion. Both recurring hand-read exceptions dropped to zero in the Windows comparison. [Test details and remaining input errors](ThirdPartyChanges.md#2026-12-10--loaderskipper-and-hand-presence-in-dev181)
+
 ## Dev.17 full-game installer
 
 Both Windows ZIPs and the Linux ZIP printed the single full-version message and exited with status 1 for a demo-library fixture. The Windows tests ran under PowerShell 5.1 and 7. The 18 Linux launcher tests passed on Debian 13, including discovery across Steam libraries and a manually selected demo library. The demo cases used Valve's published app identity and installation layout. [Windows regression](../tests/Test-SteamEdition.ps1) · [Linux regressions](../tests/test_proton_launcher.py)

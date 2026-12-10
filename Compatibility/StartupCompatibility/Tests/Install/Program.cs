@@ -2,8 +2,8 @@ using System.Reflection;
 using System.Runtime.Loader;
 
 // Each invocation runs in a fresh process so a previous Harmony detour cannot satisfy this test.
-if (args.Length != 7)
-    throw new ArgumentException("Arguments: helper.dll, MelonLoader/net6, bindings, RMAPI.dll or -, LoaderSkipper.dll or -, expected RMAPI hook count, expected LoaderSkipper hook count.");
+if (args.Length != 6)
+    throw new ArgumentException("Arguments: helper.dll, MelonLoader/net6, bindings, RMAPI.dll or -, LoaderSkipper.dll or -, expected RMAPI hook count.");
 
 var helperPath = Path.GetFullPath(args[0]);
 var directories = new[] { args[1], args[2] }.Select(Path.GetFullPath).ToArray();
@@ -52,46 +52,51 @@ void CheckLookup(MethodBase method)
         operands.OfType<MethodInfo>().Any(m => m.Name == "GetChild" && m.DeclaringType?.FullName == "UnityEngine.Transform"))
         throw new Exception("Incorrect rewritten child lookup on " + type);
 }
-void Apply(string version) => install.Invoke(null, new object[] { version, (Action<string>)Console.WriteLine, (Action<string>)errors.Add });
-void AssertCounts(int rmapi, int skipper)
+int gameGuardCalls = 0;
+void Apply(string version) => install.Invoke(null, new object[] {
+    version, (Action<string>)Console.WriteLine, (Action<string>)errors.Add,
+    (Action<Action<string>>)(_ => gameGuardCalls++)
+});
+void AssertCounts(int rmapi)
 {
     var methods = ((IEnumerable<MethodBase>)allPatched.Invoke(null, null)!).ToList();
     var rmapiMethods = methods.Where(m => m.DeclaringType?.Assembly.GetName().Name == "RumbleModdingAPI").ToList();
     var skipperMethods = methods.Where(m => m.DeclaringType?.Assembly.GetName().Name == "LoaderSkipper").ToList();
-    if (rmapiMethods.Count != rmapi || skipperMethods.Count != skipper)
-        throw new Exception($"Expected {rmapi}/{skipper} patched methods, got {rmapiMethods.Count}/{skipperMethods.Count}.");
-    foreach (var method in rmapiMethods.Concat(skipperMethods))
+    if (rmapiMethods.Count != rmapi || skipperMethods.Count != 0)
+        throw new Exception($"Expected {rmapi}/0 patched methods, got {rmapiMethods.Count}/{skipperMethods.Count}.");
+    foreach (var method in rmapiMethods)
     {
-        bool isApi = rmapiMethods.Contains(method);
-        var owner = "rumble.compatibility.loaderskipper.input";
-        if (isApi && method.Name == "GetGameObject")
+        string owner;
+        if (method.Name == "GetGameObject")
         {
             CheckLookup(method);
             owner = "rumble.compatibility.rmapi.gym";
         }
-        else if (isApi && method.Name == "Initialize" && method.DeclaringType?.FullName == "RumbleModdingAPI.RMAPI.PhotonRPCs+PhotonRpcInjector")
+        else if (method.Name == "Initialize" && method.DeclaringType?.FullName == "RumbleModdingAPI.RMAPI.PhotonRPCs+PhotonRpcInjector")
         {
             owner = "rumble.compatibility.rmapi.rpc-discovery";
         }
-        else if (isApi || method.Name != "StartGymLoad") throw new Exception("Unexpected patched method " + method);
+        else throw new Exception("Unexpected patched method " + method);
         var info = patchInfo.Invoke(null, new object[] { method })!;
-        var patches = (System.Collections.IEnumerable)info.GetType().GetField(isApi ? "Transpilers" : "Postfixes")!.GetValue(info)!;
+        var patches = (System.Collections.IEnumerable)info.GetType().GetField("Transpilers")!.GetValue(info)!;
         int count = patches.Cast<object>().Count(p => (string?)p.GetType().GetField("owner")!.GetValue(p) == owner);
         if (count != 1) throw new Exception($"Expected one owned patch on {method}, found {count}.");
     }
     if (errors.Count > 0) throw new Exception(string.Join(Environment.NewLine, errors));
 }
 Apply("0.5.1.8");
-AssertCounts(0, 0);
+AssertCounts(0);
 Apply("0.60");
 Apply("0.7");
-AssertCounts(0, 0);
+AssertCounts(0);
+if (gameGuardCalls != 0) throw new Exception("Game guard requested on an unsupported version.");
 Apply("0.6.0.1"); // Steam build 26983328 reports this four-part version.
-AssertCounts(int.Parse(args[5]), int.Parse(args[6]));
+AssertCounts(int.Parse(args[5]));
 Apply("0.6.1");
-AssertCounts(int.Parse(args[5]), int.Parse(args[6]));
+AssertCounts(int.Parse(args[5]));
 Apply("0.6");
-AssertCounts(int.Parse(args[5]), int.Parse(args[6]));
+AssertCounts(int.Parse(args[5]));
 Apply("0.6");
-AssertCounts(int.Parse(args[5]), int.Parse(args[6]));
-Console.WriteLine($"PASS version selection and repeat registration on 0.6.0.1, 0.6.1 and 0.6: RMAPI={args[5]}, LoaderSkipper={args[6]}.");
+AssertCounts(int.Parse(args[5]));
+if (gameGuardCalls != 4) throw new Exception("Game guard missing from supported startup.");
+Console.WriteLine($"PASS version selection and repeat registration on 0.6.0.1, 0.6.1 and 0.6: RMAPI={args[5]}, LoaderSkipper=0.");

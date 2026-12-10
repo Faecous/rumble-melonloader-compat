@@ -11,8 +11,10 @@ function Invoke-Dotnet {
     & dotnet @args
     if ($LASTEXITCODE -ne 0) { throw "dotnet exited with code $LASTEXITCODE" }
 }
+if ((Get-FileHash -LiteralPath $LoaderSkipper).Hash -ne '90E7562FFC3CB2FF33F173E4D9824D9B86CDCE642E7B557ABB21602CE096209C') {
+    throw 'Pass the official LoaderSkipper 3.2.0 DLL to exercise the previously guarded build.'
+}
 Invoke-Dotnet build "$project/RumbleStartupCompatibility.csproj" -c Release "-p:GameRoot=$GameRoot" "-p:Bindings=$Bindings" --nologo
-Invoke-Dotnet run --project "$PSScriptRoot/Timing/Timing.csproj" -c Release
 Invoke-Dotnet build "$PSScriptRoot/Install/Install.csproj" -c Release --nologo
 $helper = "$project/bin/Release/net6.0/RumbleStartupCompatibility.dll"
 $check = "$PSScriptRoot/Install/bin/Release/net6.0/Install.dll"
@@ -25,10 +27,10 @@ $rmapiHash = (Get-FileHash -LiteralPath $Rmapi -Algorithm SHA256).Hash
 $expectedHooks = if ($legacyRmapi -contains $rmapiHash) { 14 }
     elseif ($rmapiHash -eq '2970B7B454B1EA8AC7AB2F3B83397B4ADB58B27C5F4BBC96C481FFAE9CE7EAB2') { 1 }
     else { 0 }
-Invoke-Dotnet $check $helper $loader $Bindings '-' '-' 0 0
-Invoke-Dotnet $check $helper $loader $Bindings $Rmapi '-' $expectedHooks 0
-Invoke-Dotnet $check $helper $loader $Bindings '-' $LoaderSkipper 0 1
-Invoke-Dotnet $check $helper $loader $Bindings $Rmapi $LoaderSkipper $expectedHooks 1
+Invoke-Dotnet $check $helper $loader $Bindings '-' '-' 0
+Invoke-Dotnet $check $helper $loader $Bindings $Rmapi '-' $expectedHooks
+Invoke-Dotnet $check $helper $loader $Bindings '-' $LoaderSkipper 0
+Invoke-Dotnet $check $helper $loader $Bindings $Rmapi $LoaderSkipper $expectedHooks
 
 # One appended byte preserves the module ID and IL while changing the assembly file hash.
 $scratch = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString('N')))
@@ -37,7 +39,7 @@ try {
     Copy-Item -LiteralPath $Rmapi -Destination $altered
     $file = [IO.File]::Open($altered, [IO.FileMode]::Append)
     try { $file.WriteByte(0) } finally { $file.Dispose() }
-    Invoke-Dotnet $check $helper $loader $Bindings $altered $LoaderSkipper 0 1
+    Invoke-Dotnet $check $helper $loader $Bindings $altered $LoaderSkipper 0
 } finally {
     if (Test-Path -LiteralPath $altered) { Remove-Item -LiteralPath $altered }
     Remove-Item -LiteralPath $scratch.FullName

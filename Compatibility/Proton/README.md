@@ -1,5 +1,7 @@
 # RUMBLE patch for Linux and Proton
 
+Dev.18.1 removes the patcher’s XR input check from LoaderSkipper. To upgrade, close the game, extract the new kit into a fresh folder, run its installer once and relaunch. LoaderSkipper controls when it requests the Gym, including when the headset is disconnected. When a local hand has missing input bindings, the patcher skips its hand-presence read for that call.
+
 This patcher supports the full version of RUMBLE only. When both editions are installed, it selects the full game's Proton prefix. If you specify an external Steam library, choose the one containing the full game.
 
 Close RUMBLE, extract this ZIP and run the following from the extracted folder.
@@ -28,4 +30,4 @@ bash "Install RUMBLE Patch.sh" --restore steam06-YYYYMMDD-HHMMSS-XXXXXXXX
 
 Restore checks the saved files and returns the game's Wine override to its recorded value if the installer changed it. Steam, Protontricks and shared runtime prerequisites are managed separately.
 
-The loader DLLs and generator come from Windows dev.18 and support Unity 6000.6.6f1 and 6000.6.11f1 on Steam. The ZIP lists their sources in `SOURCES.md`. It also includes Microsoft's PowerShell 7.2.24 Windows runner and the unmodified Python files and license from the upstream Protontricks 1.15.1 wheel. In the game, `MelonLoader/Latest.log` records binding generation or reuse and the selected Explorer DLLs. [PowerShell release](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Protontricks source](https://github.com/Matoking/protontricks/tree/1.15.1) · [Upstream Python distribution](https://pypi.org/project/protontricks/1.15.1/#files)
+The loader DLLs and generator come from Windows dev.18.1 and support Unity 6000.6.6f1 and 6000.6.11f1 on Steam. The ZIP lists their sources in `SOURCES.md`. It also includes Microsoft's PowerShell 7.2.24 Windows runner and the unmodified Python files and license from the upstream Protontricks 1.15.1 wheel. In the game, `MelonLoader/Latest.log` records binding generation or reuse and the selected Explorer DLLs. [PowerShell release](https://github.com/PowerShell/PowerShell/releases/tag/v7.2.24) · [Protontricks source](https://github.com/Matoking/protontricks/tree/1.15.1) · [Upstream Python distribution](https://pypi.org/project/protontricks/1.15.1/#files)
